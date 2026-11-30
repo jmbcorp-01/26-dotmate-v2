@@ -95,7 +95,7 @@ export default function Motion() {
         const r = reel.getBoundingClientRect();
         const q = Math.max(0, Math.min(1, (h - r.top) / (h * 0.9)));
         reel.style.transform = `scale(${(0.82 + 0.18 * q).toFixed(4)})`;
-        const img = reel.querySelector<HTMLElement>("img");
+        const img = reel.querySelector<HTMLElement>("img, video");
         if (img) img.style.transform = `scale(${(1.12 - 0.12 * q).toFixed(4)}) translateY(${((1 - q) * -3).toFixed(2)}%)`;
       });
     };
@@ -114,7 +114,7 @@ export default function Motion() {
         window.removeEventListener("resize", onScroll);
         reels.forEach((reel) => {
           reel.style.transform = "";
-          const img = reel.querySelector<HTMLElement>("img");
+          const img = reel.querySelector<HTMLElement>("img, video");
           if (img) img.style.transform = "";
         });
       });

@@ -15,6 +15,9 @@ export type Project = {
   summary: string; // 목록 카드에 쓰는 요약
   image?: string; // 상세 페이지 대표 화면 (사이트 캡처)
   thumb?: string; // 목록 카드 썸네일 (로고 기반, public/portfolio/thumb/). 없으면 image 사용
+  video?: { src: string; poster: string }; // 대표 영상 (21:9 가로 영상, 소리 없음). 있으면 메인과 상세에서 image 대신 재생
+  gallery?: { src: string; alt: string }[]; // 상세 페이지 앱 화면 (세로 캡처)
+  reelTitle?: string; // 메인 대표 사례 제목 (줄바꿈 위치는 | 로 표시). 없으면 title
   imageNote?: string; // 대표 이미지 설명 (예: 비공개 사례의 대체 이미지)
   url?: string; // 공개 사이트 주소
   ax?: boolean; // AX 전환 사례 여부 (기존 구축 사례는 false)
@@ -30,6 +33,58 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    slug: "saenggak",
+    client: "생각 (Saenggak)",
+    category: "소셜 플랫폼",
+    service: "app",
+    industry: "소셜·커뮤니티",
+    year: 2026,
+    month: 11,
+    period: "2026년 11월",
+    title: "AI 시대, 사람이 직접 쓴 생각만 남는 SNS",
+    reelTitle: "AI 시대,|사람이 직접 쓴 생각만 남는 SNS",
+    summary:
+      "AI가 쓴 글과 붙여넣기를 막고, 사람이 손으로 친 생각만 기록하고 나누는 플랫폼입니다. 글마다 쓰는 데 걸린 시간이 함께 남고, 웹과 iOS·Android 앱으로 한국어와 영어를 지원합니다.",
+    image: "/portfolio/saenggak/poster.jpg",
+    thumb: "/portfolio/thumb/saenggak.png",
+    video: { src: "/portfolio/saenggak/header.mp4", poster: "/portfolio/saenggak/poster.jpg" },
+    gallery: [
+      { src: "/portfolio/saenggak/app-1.jpg", alt: "시작 화면: 사람이 직접 쓴 생각만" },
+      { src: "/portfolio/saenggak/app-2.jpg", alt: "피드: 하루 한 생각, 다른 언어 글은 번역되어 보임" },
+      { src: "/portfolio/saenggak/app-3.jpg", alt: "글쓰기: 붙여넣기 차단, 타이핑 시간 기록" },
+      { src: "/portfolio/saenggak/app-4.jpg", alt: "게시 결과: 비슷한 생각을 한 사람 수와 처음 쓴 문장" },
+      { src: "/portfolio/saenggak/app-5.jpg", alt: "의미 검색: 단어가 달라도 비슷한 생각 찾기" },
+      { src: "/portfolio/saenggak/app-6.jpg", alt: "프로필: 쓴 날이 쌓이면 팔로우가 열림" },
+    ],
+    url: "https://saenggak.app/",
+    problem: [
+      "AI가 글을 대신 써 주면서, SNS에 올라오는 글이 사람의 생각인지 기계가 만든 문장인지 구분하기 어려워졌습니다.",
+      "좋아요와 팔로워 경쟁 속에서 짧더라도 자기 생각을 꾸준히 기록하고 나누는 공간이 사라지고 있었습니다.",
+    ],
+    solution: [
+      "붙여넣기와 AI 글을 막고, 사람이 직접 타이핑한 글만 올라가는 SNS를 기획부터 설계, 개발까지 만들었습니다.",
+      "글마다 쓰는 데 걸린 시간을 함께 보여 줘, 그 글이 사람의 손으로 쓰였다는 것을 누구나 확인할 수 있게 했습니다.",
+      "비슷한 생각을 한 사람의 수는 보여 주되 누구인지는 숨기고, 아무도 쓴 적 없는 문장에는 'First' 표시를 붙였습니다.",
+      "웹과 iOS·Android 앱을 함께 출시하고, 한국어와 영어 글이 서로 번역되어 한 피드에서 읽히도록 했습니다.",
+    ],
+    metrics: [
+      { value: "100%", label: "사람이 직접 타이핑한 글" },
+      { value: "3", label: "웹·iOS·Android 동시 지원" },
+      { value: "2", label: "지원 언어 (한국어·영어)" },
+    ],
+    results: [
+      "AI 글과 붙여넣기 없이, 하루 한 줄이라도 사람이 직접 쓴 생각만 쌓이는 플랫폼이 열렸습니다.",
+      "타이핑 시간, 'First' 문장, 익명 공감 수로 글을 쓴 사람의 존재가 화면에 그대로 기록됩니다.",
+      "saenggak.app 웹과 App Store, Google Play 앱으로 서비스하고 있습니다.",
+    ],
+    tech: [
+      { title: "직접 타이핑 인증", body: "붙여넣기를 막고 AI가 쓴 글을 걸러내며, 글마다 쓰는 데 걸린 시간을 함께 남깁니다." },
+      { title: "의미 검색", body: "문장의 뜻을 AI로 분석해, 쓰는 단어가 달라도 비슷한 생각을 찾아 줍니다." },
+      { title: "공감 수와 'First' 문장", body: "비슷한 생각을 한 사람 수를 익명으로 보여 주고, 처음 쓰인 표현을 찾아 표시합니다." },
+      { title: "자동 번역과 꾸준히 쓰기", body: "다른 언어로 쓴 글을 번역해 피드에 보여 주고, 쓴 날이 쌓이면 팔로우 기능이 열립니다." },
+    ],
+  },
+  {
     slug: "noriva",
     client: "Noriva",
     category: "글로벌 웹툰 플랫폼",
@@ -39,6 +94,7 @@ export const projects: Project[] = [
     month: 11,
     period: "2026년 11월 (개발 중)",
     title: "한국 역사와 설화를 담은 글로벌 K-웹툰 플랫폼",
+    reelTitle: "한국 역사와 설화를 담은|글로벌 K-웹툰 플랫폼",
     summary:
       "시장 분석, 소재 발굴, 저작권 검증, 작화 검증처럼 제작을 늦추던 작업을 AI가 맡아 작품 출시 기간을 70% 이상 줄인 글로벌 웹툰 플랫폼입니다.",
     image: "/portfolio/noriva.jpg",

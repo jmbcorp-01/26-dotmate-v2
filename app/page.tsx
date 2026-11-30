@@ -6,6 +6,7 @@ import { sortedProjects, getProject } from "@/lib/portfolio";
 import CtaBand from "@/components/CtaBand";
 import Phrase from "@/components/Phrase";
 import JsonLd from "@/components/JsonLd";
+import ReelVideo from "@/components/ReelVideo";
 import { faqs } from "@/lib/faq";
 import { site, pageMeta, orgId } from "@/lib/site";
 
@@ -59,7 +60,7 @@ const serviceLabel: Record<string, string> = { commerce: "커머스", erp: "ERP"
 const shortClient = (c: string) => c.replace(/^\(주\)\s*/, "");
 
 // 대표 사례와 수치. 숫자는 lib/portfolio.ts의 metrics에서 가져옵니다.
-const reelSlug = "noriva";
+const reelSlugs = ["saenggak", "noriva"];
 const numSlugs: { slug: string; pick: string }[] = [
   { slug: "noriva", pick: "70%+" },
   { slug: "matchum", pick: "90%+" },
@@ -69,8 +70,10 @@ const numSlugs: { slug: string; pick: string }[] = [
 
 export default function Home() {
   const works = sortedProjects();
-  const reel = getProject(reelSlug);
-  const reelMetric = reel?.metrics?.[0];
+  const reels = reelSlugs.flatMap((slug) => {
+    const p = getProject(slug);
+    return p ? [p] : [];
+  });
   const nums = numSlugs.flatMap(({ slug, pick }) => {
     const p = getProject(slug);
     const m = p?.metrics?.find((x) => x.value === pick);
@@ -110,35 +113,42 @@ export default function Home() {
         </div>
       </section>
 
-      {reel && (
-        <section className="sec reel">
-          <div className="wrap">
-            <Link href={`/portfolio/${reel.slug}/`} className="feature">
-              <div className="reel-frame" data-reel>
-                <img src={reel.image} alt={`${reel.client} ${reel.category} 화면`} />
-              </div>
-              <div className="reel-cap">
-                <div>
-                  <p className="mono">
-                    Case study · {reel.client} · {reel.year}
-                  </p>
-                  <h2>
-                    <Phrase text={reel.title.replace("담은 ", "담은|")} />
-                  </h2>
+      {reels.map((reel) => {
+        const reelMetric = reel.metrics?.[0];
+        return (
+          <section key={reel.slug} className="sec reel">
+            <div className="wrap">
+              <Link href={`/portfolio/${reel.slug}/`} className="feature">
+                <div className={reel.video ? "reel-frame reel-wide" : "reel-frame"} data-reel>
+                  {reel.video ? (
+                    <ReelVideo src={reel.video.src} poster={reel.video.poster} label={`${reel.client} ${reel.category} 소개 영상`} />
+                  ) : (
+                    <img src={reel.image} alt={`${reel.client} ${reel.category} 화면`} />
+                  )}
                 </div>
-                {reelMetric && (
-                  <div className="metric-pair">
-                    <div>
-                      <b>{reelMetric.value}</b>
-                      <span>{reelMetric.label}</span>
-                    </div>
+                <div className="reel-cap">
+                  <div>
+                    <p className="mono">
+                      Case study · {reel.client} · {reel.year}
+                    </p>
+                    <h2>
+                      <Phrase text={reel.reelTitle ?? reel.title} />
+                    </h2>
                   </div>
-                )}
-              </div>
-            </Link>
-          </div>
-        </section>
-      )}
+                  {reelMetric && (
+                    <div className="metric-pair">
+                      <div>
+                        <b>{reelMetric.value}</b>
+                        <span>{reelMetric.label}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Link>
+            </div>
+          </section>
+        );
+      })}
 
       <section id="services" className="sec svc">
         <div className="wrap">

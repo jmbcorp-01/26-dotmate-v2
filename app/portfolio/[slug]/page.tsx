@@ -6,6 +6,7 @@ import { services } from "@/lib/services";
 import AxName from "@/components/AxName";
 import CtaBand from "@/components/CtaBand";
 import JsonLd from "@/components/JsonLd";
+import ReelVideo from "@/components/ReelVideo";
 import { site, pageMeta, orgId } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -118,16 +119,38 @@ export default async function CasePage({ params }: Props) {
               </dd>
             </div>
           </dl>
-          {p.image && (
+          {(p.video || p.image) && (
             <figure className="case-figure">
-              <div className="reel-frame" data-reel>
-                <img src={p.image} alt={`${p.client} ${p.title} 대표 화면`} />
+              <div className={p.video ? "reel-frame reel-wide" : "reel-frame"} data-reel>
+                {p.video ? (
+                  <ReelVideo src={p.video.src} poster={p.video.poster} label={`${p.client} 소개 영상`} />
+                ) : (
+                  <img src={p.image} alt={`${p.client} ${p.title} 대표 화면`} />
+                )}
               </div>
               {p.imageNote && <figcaption className="muted">{p.imageNote}</figcaption>}
             </figure>
           )}
         </div>
       </section>
+
+      {p.gallery && p.gallery.length > 0 && (
+        <section className="sec">
+          <div className="wrap">
+            <div className="sec-top rv">
+              <h2>앱 화면</h2>
+              <span className="mono">Screens</span>
+            </div>
+            <ul className="case-gallery">
+              {p.gallery.map((g) => (
+                <li key={g.src} className="rv">
+                  <img src={g.src} alt={g.alt} loading="lazy" width={600} height={1304} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section className="sec">
         <div className="wrap">
