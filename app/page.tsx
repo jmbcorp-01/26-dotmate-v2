@@ -7,6 +7,7 @@ import CtaBand from "@/components/CtaBand";
 import Phrase from "@/components/Phrase";
 import JsonLd from "@/components/JsonLd";
 import ReelVideo from "@/components/ReelVideo";
+import SelfCheck from "@/components/SelfCheck";
 import { faqs } from "@/lib/faq";
 import { site, pageMeta, orgId } from "@/lib/site";
 
@@ -58,6 +59,14 @@ const steps = [
 
 const serviceLabel: Record<string, string> = { commerce: "커머스", erp: "ERP", app: "앱", web: "웹" };
 const shortClient = (c: string) => c.replace(/^\(주\)\s*/, "");
+
+// 같은 AI, 다른 결과: 개인이 쓰는 AI와 시스템 안에서 일하는 AI의 차이.
+const gap = [
+  { k: "회사 데이터", a: "필요할 때마다 찾아서 복사해 붙여넣습니다.", b: "시스템이 필요한 데이터를 직접 읽습니다." },
+  { k: "결과 품질", a: "누가 어떻게 묻느냐에 따라 달라집니다.", b: "정해진 구조 안에서 매번 같은 수준으로 나옵니다." },
+  { k: "사람의 일", a: "복사, 질문, 붙여넣기, 검수, 수정까지 사람이 합니다.", b: "마지막에 한 번 검수합니다." },
+  { k: "쌓이는 것", a: "개인의 대화 기록이 남습니다.", b: "회사의 데이터와 개선 기록이 쌓입니다." },
+];
 
 // 대표 사례와 수치. 숫자는 lib/portfolio.ts의 metrics에서 가져옵니다.
 const reelSlugs = ["saenggak", "noriva"];
@@ -113,6 +122,41 @@ export default function Home() {
         </div>
       </section>
 
+
+      <section className="sec same-ai" aria-label="같은 AI, 다른 결과">
+        <div className="wrap">
+          <p className="mono rv">같은 AI, 다른 결과</p>
+          <h2 className="same-h rv">
+            <Phrase text="Claude도, ChatGPT도|이미 쓰고 계실 겁니다." />
+          </h2>
+          <p className="same-lead rv">
+            <Phrase text="그런데 결과가 매번 다르고 결국 사람이 다시 고친다면,|AI의 문제가 아닙니다.|AI의 성능은 일을 시키는 사람이|시스템을 얼마나 아는지에 따라 정해집니다." />
+          </p>
+          <div className="gap-table rv" role="table" aria-label="개인이 쓰는 AI와 시스템 AI 비교">
+            <div className="gap-row gap-head" role="row">
+              <span role="columnheader" />
+              <span role="columnheader" className="mono">사람이 쓰는 AI</span>
+              <span role="columnheader" className="mono">시스템 안에서 일하는 AI</span>
+            </div>
+            {gap.map((g) => (
+              <div key={g.k} className="gap-row" role="row">
+                <strong role="rowheader">{g.k}</strong>
+                <span role="cell" className="gap-a">{g.a}</span>
+                <span role="cell">{g.b}</span>
+              </div>
+            ))}
+          </div>
+          <Link href="/portfolio/saenggak/" className="seven rv">
+            <b className="num">7일</b>
+            <span>
+              <strong>소셜 앱 &lsquo;생각&rsquo;, 기획부터 스토어 출시까지.</strong>
+              <Phrase text="웹과 iOS·Android 앱이 함께 나왔습니다.|7일은 AI가 아니라 설계한 사람의 실력입니다.|같은 AI를 써도 같은 기간에 같은 결과가 나오지 않는 이유입니다." />
+            </span>
+            <span className="arrow" aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+
       {reels.map((reel) => {
         const reelMetric = reel.metrics?.[0];
         return (
@@ -149,6 +193,8 @@ export default function Home() {
           </section>
         );
       })}
+
+      <SelfCheck />
 
       <section id="services" className="sec svc">
         <div className="wrap">

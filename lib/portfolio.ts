@@ -68,6 +68,7 @@ export const projects: Project[] = [
       "웹과 iOS·Android 앱을 함께 출시하고, 한국어와 영어 글이 서로 번역되어 한 피드에서 읽히도록 했습니다.",
     ],
     metrics: [
+      { value: "7일", label: "기획부터 스토어 출시까지" },
       { value: "100%", label: "사람이 직접 타이핑한 글" },
       { value: "3", label: "웹·iOS·Android 동시 지원" },
       { value: "2", label: "지원 언어 (한국어·영어)" },

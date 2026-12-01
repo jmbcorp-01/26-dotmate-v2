@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useData } from "@/lib/useData";
 import { manwon } from "@/lib/api";
-import { FUNNEL_TARGETS, STAGES, type Company, type Deal } from "@/lib/types";
+import { FUNNEL_TARGETS, STAGES, type Company, type Deal, type Lead } from "@/lib/types";
 
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
 export default function Dashboard() {
   const deals = useData<{ items: Deal[] }>("/deals");
+  const leads = useData<{ items: Lead[] }>("/leads");
   const companies = useData<{ items: Company[] }>("/companies");
   const error = deals.error || companies.error;
   if (error) return <p className="notice">{error}</p>;
@@ -21,13 +22,13 @@ export default function Dashboard() {
   const active = ds.filter((d) => d.stage !== "보류");
   const thisMonth = ds.filter((d) => d.createdAt.slice(0, 7) === month);
   // 이번 달에 해당 단계 이상까지 온 영업 건 수 (퍼널 누적)
-  const order = STAGES.filter((s) => s !== "보류");
+  const order = STAGES.filter((s) => s !== "보류" && s !== "신규 문의");
   // 발굴은 이번 달 새로 등록한 기업 수, 나머지는 영업 건 기준
   const newCompanies = cs.filter((c) => c.createdAt.slice(0, 7) === month).length;
   const reached = (stage: string) =>
     stage === "발굴"
       ? newCompanies
-      : thisMonth.filter((d) => d.stage !== "보류" && order.indexOf(d.stage) >= order.indexOf(stage as never)).length;
+      : thisMonth.filter((d) => d.stage !== "보류" && (order as readonly string[]).indexOf(d.stage) >= (order as readonly string[]).indexOf(stage)).length;
   const todo = active
     .filter((d) => d.nextDate || d.nextAction)
     .sort((a, b) => (a.nextDate || "9999").localeCompare(b.nextDate || "9999"))
@@ -53,6 +54,23 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
+
+      {(() => {
+        const ls = leads.data?.items || [];
+        const fresh = ls.filter((l) => l.status === "새 문의");
+        if (!ls.length) return null;
+        const inbound = ls.filter((l) => l.createdAt.slice(0, 7) === month && l.source === "인바운드").length;
+        const outbound = ls.filter((l) => l.createdAt.slice(0, 7) === month && l.source === "아웃바운드").length;
+        return (
+          <Link href="/leads/" className="card lead-alert" style={{ marginBottom: 16, display: "block" }}>
+            <p className="muted small">받은 문의</p>
+            <p className="stat">새 문의 {fresh.length}건{fresh.some((l) => l.recommendMeeting) && <span className="badge warn" style={{ marginLeft: 8 }}>대면 추천 {fresh.filter((l) => l.recommendMeeting).length}</span>}</p>
+            <p className="small muted">
+              이번 달 홈페이지 {inbound}건 · 제안 링크 {outbound}건 · 미팅 요청 {ls.filter((l) => l.createdAt.slice(0, 7) === month && l.kind === "meeting").length}건
+            </p>
+          </Link>
+        );
+      })()}
 
       <div className="grid grid-3" style={{ marginBottom: 16 }}>
         <div className="card">

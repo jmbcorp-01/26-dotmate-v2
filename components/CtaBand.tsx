@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Phrase from "@/components/Phrase";
 
-// 페이지 마지막의 무료 진단 안내. title의 "|"는 줄바꿈 위치입니다.
+// 페이지 마지막의 무료 진단 안내와 상담하기 링크. title의 "|"는 줄바꿈 위치입니다.
 export default function CtaBand({ title, body, label = "무료 .AX 진단 받기" }: { title: string; body: string; label?: string }) {
   return (
     <section className="close">
@@ -18,9 +18,14 @@ export default function CtaBand({ title, body, label = "무료 .AX 진단 받기
           <p>
             <Phrase text={body} />
           </p>
-          <Link href="/diagnosis/" className="btn">
-            {label} <span aria-hidden="true">→</span>
-          </Link>
+          <div className="close-btns">
+            <Link href="/diagnosis/" className="btn">
+              {label} <span aria-hidden="true">→</span>
+            </Link>
+            <Link href="/start/" className="btn-ghost">
+              상담하기
+            </Link>
+          </div>
         </div>
       </div>
     </section>
