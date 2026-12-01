@@ -5,14 +5,17 @@ import { useEffect, useState } from "react";
 import { ApiError, publicApi } from "@/lib/api";
 import type { PublicProposal } from "@/lib/proposal";
 import ProposalDoc from "@/components/ProposalDoc";
+import ProposalCta from "@/components/ProposalCta";
 
 export default function PublicProposalPage() {
   const [doc, setDoc] = useState<PublicProposal | null>(null);
   const [error, setError] = useState("");
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("c") || "";
     if (!code) return setError("링크 주소가 올바르지 않습니다.");
+    setCode(code);
     publicApi<PublicProposal>(`/public/p/${encodeURIComponent(code)}`)
       .then((d) => {
         setDoc(d);
@@ -57,6 +60,7 @@ export default function PublicProposalPage() {
             </button>
           </div>
           <ProposalDoc kind={doc.kind} companyName={doc.companyName} industry={doc.industry} blocks={doc.blocks} />
+          <ProposalCta code={code} companyName={doc.companyName} />
         </>
       )}
     </main>

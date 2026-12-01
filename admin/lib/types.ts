@@ -1,4 +1,5 @@
-export const STAGES = ["발굴", "진단", "미니 제안", "미팅·데모", "PoC", "본계약·운영", "보류"] as const;
+// "신규 문의": 홈페이지·제안 링크로 들어온 문의를 영업 건으로 바꾼 직후 단계 (받은 문의 화면에서 전환)
+export const STAGES = ["신규 문의", "발굴", "진단", "미니 제안", "미팅·데모", "PoC", "본계약·운영", "보류"] as const;
 export type Stage = (typeof STAGES)[number];
 
 export const INDUSTRIES = [
@@ -119,4 +120,46 @@ export type SalesPrep = {
   cost: number;
   searches: number;
   at: string;
+};
+
+// 홈페이지·제안 링크로 들어온 문의 (infra/diagnosis-form 이 저장, /leads 화면에서 응대)
+export const LEAD_KINDS = {
+  diagnosis: "무료 진단",
+  consult: "가볍게 묻기",
+  meeting: "대표 미팅 요청",
+  request: "의뢰서",
+  review: "AI 결과물 점검",
+} as const;
+export type LeadKind = keyof typeof LEAD_KINDS;
+export const LEAD_STATUS = ["새 문의", "답장함", "미팅 확정", "영업 건 전환", "보류", "종료"] as const;
+export type LeadStatus = (typeof LEAD_STATUS)[number];
+
+export type Lead = {
+  id: string;
+  kind: LeadKind;
+  status: LeadStatus;
+  source: "인바운드" | "아웃바운드";
+  route?: "" | "온라인" | "대면";
+  recommendMeeting?: boolean;
+  company: string;
+  name: string;
+  phone: string;
+  email: string;
+  message: string;
+  budget?: string;
+  page?: string;
+  ref?: string;
+  proposalTitle?: string;
+  companyId?: string;
+  companyName?: string;
+  dealId?: string;
+  memo?: string;
+  meetingAt?: string;
+  systems?: string[];
+  meeting?: { dates: string[]; slot: string; place: string; address: string; topics: string };
+  request?: { type: string; features: string[]; timeline: string; refUrl: string };
+  review?: { what: string[]; link: string };
+  selfcheck?: { industry: string; systems: string[]; aiWork: string[]; staff: string; level: number; limits: string[]; hours: number; summary: string };
+  createdAt: string;
+  updatedAt: string;
 };

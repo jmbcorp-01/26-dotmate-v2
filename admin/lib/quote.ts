@@ -1,5 +1,9 @@
 // 견적 계산. 관리자 견적 화면과 고객용 견적 링크(/q/)가 같은 계산을 씁니다.
-// 기준가 = 직접인건비(직무별 일평균임금 × 투입 일수) + 제경비 + 기술료 + 직접경비 - 할인
+// 산정 방식은 두 가지입니다.
+// - 가치 기준(value, 새 견적 기본): 공급가액 = 결과물 금액 합 + 직접경비 - 할인.
+//   인건비 줄(직무 × 투입 일수)은 대표만 보는 "원가 참고"이고 고객 견적서에는 나가지 않습니다.
+//   정부 지원사업처럼 산출 근거가 필요하면 showBasis를 켜서 대가산정 기준표를 붙입니다.
+// - 투입 기준(cost, 예전 견적): 기준가 = 직접인건비 + 제경비 + 기술료 + 직접경비(+ 결과물) - 할인
 // 지급 방식은 견적마다 고릅니다: 일시불, 구독형, 성과 연동형(거래액 수수료), 혼합형.
 
 // 2026년 적용 SW기술자 평균임금 (한국SW산업협회 2025.12 공표, 일평균임금 = 월평균임금 / 20.5일)
@@ -29,8 +33,12 @@ export type QuoteSettings = { rates: Rate[]; overheadPct: number; techFeePct: nu
 // SW사업 대가산정 가이드의 통상 범위(제경비 110~120%, 기술료 20~40%) 중 낮은 쪽을 기본값으로 둡니다.
 export const DEFAULT_SETTINGS: QuoteSettings = { rates: RATES_2026, overheadPct: 110, techFeePct: 20, rateYear: "2026", validDays: 14 };
 
+export type ItemKind = "deliverable" | "labor" | "expense";
+export type Pricing = "value" | "cost";
+export const PRICING_LABEL: Record<Pricing, string> = { value: "가치 기준 (결과물·범위)", cost: "투입 기준 (인건비 산정)" };
+
 export type QuoteItem = {
-  kind: "labor" | "expense";
+  kind: ItemKind; // deliverable: 결과물 단위 고정 금액(unit × qty), note에 포함 내용
   phase: string;
   name: string;
   role: string;
@@ -59,6 +67,8 @@ export type Payment = {
 };
 
 export type Totals = {
+  deliverable: number; // 결과물 금액 합
+  basis: number; // 대가산정 기준가(직접인건비 + 제경비 + 기술료 + 직접경비). 가치 기준에서는 원가 참고·산출 근거용
   labor: number;
   overhead: number;
   techFee: number;
@@ -78,6 +88,8 @@ export type Quote = {
   companyName: string;
   industry?: string;
   title: string;
+  pricing?: Pricing; // 없으면 예전 견적(투입 기준)
+  showBasis?: boolean; // 가치 기준일 때 고객 견적서에 산출 근거(대가산정 기준표)를 붙일지
   items: QuoteItem[];
   overheadPct: number;
   techFeePct: number;
@@ -107,6 +119,8 @@ export type PublicQuote = Pick<
   | "version"
   | "companyName"
   | "industry"
+  | "pricing"
+  | "showBasis"
   | "items"
   | "overheadPct"
   | "techFeePct"
@@ -184,19 +198,24 @@ export function defaultPayment(industry?: string): Payment {
   };
 }
 
+export const pricingOf = (q: { pricing?: Pricing }): Pricing => q.pricing || "cost";
+
 export function itemAmount(i: QuoteItem) {
   return i.kind === "labor" ? Math.round(i.unit * i.days) : Math.round(i.unit * (i.qty || 1));
 }
 
-export function calcTotals(items: QuoteItem[], overheadPct: number, techFeePct: number, discount: number): Totals {
-  const labor = items.filter((i) => i.kind === "labor").reduce((a, i) => a + itemAmount(i), 0);
+export function calcTotals(items: QuoteItem[], overheadPct: number, techFeePct: number, discount: number, pricing: Pricing = "cost"): Totals {
+  const sum = (k: ItemKind) => items.filter((i) => i.kind === k).reduce((a, i) => a + itemAmount(i), 0);
+  const labor = sum("labor");
   const overhead = Math.round((labor * overheadPct) / 100);
   const techFee = Math.round(((labor + overhead) * techFeePct) / 100);
-  const expense = items.filter((i) => i.kind === "expense").reduce((a, i) => a + itemAmount(i), 0);
-  const subtotal = labor + overhead + techFee + expense;
+  const expense = sum("expense");
+  const deliverable = sum("deliverable");
+  const basis = labor + overhead + techFee + expense;
+  const subtotal = pricing === "value" ? deliverable + expense : basis + deliverable;
   const supply = Math.max(0, Math.floor((subtotal - discount) / 10000) * 10000); // 공급가액은 만 원 미만 절사
   const vat = Math.round(supply * 0.1);
-  return { labor, overhead, techFee, expense, subtotal, discount: subtotal - supply, supply, vat, total: supply + vat }; // 할인에는 만 원 미만 절사분이 포함됩니다
+  return { deliverable, basis, labor, overhead, techFee, expense, subtotal, discount: subtotal - supply, supply, vat, total: supply + vat }; // 할인에는 만 원 미만 절사분이 포함됩니다
 }
 
 // 지급 방식별 금액 (공급가액 기준, 부가세 별도)
@@ -243,7 +262,50 @@ export function planFor(type: PayType, supply: number, p: Payment): PayPlan {
   return { type, upfront, monthly, months, total: Math.min(upfront + monthly * months, upfront + cap), rate, minMonthly, cap };
 }
 
-// 새 견적을 시작할 때 쓰는 단계별 기본 구성 (투입 일수는 견적마다 고칩니다)
+// 가치 기준 견적의 결과물 기본 구성. 금액은 견적마다 정합니다(0원으로 들어갑니다).
+export const VALUE_PRESETS: { key: string; label: string; items: { phase: string; name: string; note: string }[] }[] = [
+  {
+    key: "app-mvp",
+    label: "앱 MVP 빠른 출시",
+    items: [
+      { phase: "앱 MVP", name: "웹·iOS·Android 앱 출시", note: "핵심 기능 설계, 화면, 개발, 스토어 등록까지" },
+      { phase: "앱 MVP", name: "AI 핵심 기능", note: "서비스의 차별점이 되는 AI 기능 1~2개" },
+      { phase: "운영", name: "출시 후 첫 달 안정화", note: "오류 수정, 사용 데이터 확인, 개선 1회" },
+    ],
+  },
+  {
+    key: "ai-ops",
+    label: "사내 AI 작업 시스템화",
+    items: [
+      { phase: "설계", name: "AI 업무 흐름 설계", note: "지금 AI로 하는 업무를 분석해 시스템 구조로 다시 설계" },
+      { phase: "구축", name: "업무 시스템 연결", note: "쇼핑몰·ERP 데이터 연결, 권한, 검수 화면, 기록" },
+      { phase: "운영", name: "운영 정착", note: "직원 교육, 결과 품질 점검, 개선" },
+    ],
+  },
+  {
+    key: "commerce",
+    label: ".AX 커머스",
+    items: [
+      { phase: ".AX 커머스", name: "AI 상품 등록", note: "사진과 기본 정보로 상세페이지, 옵션, 검색 키워드 생성" },
+      { phase: ".AX 커머스", name: "AI 상담", note: "주문·배송·교환 문의 1차 응대와 상담 내역 정리" },
+    ],
+  },
+  {
+    key: "erp",
+    label: ".AX ERP",
+    items: [
+      { phase: ".AX ERP", name: "문서 자동 입력", note: "거래명세서, 세금계산서, 발주서를 읽어 시스템에 입력" },
+      { phase: ".AX ERP", name: "대화형 조회", note: "메뉴를 찾지 않고 말로 묻고 답 받기" },
+    ],
+  },
+];
+
+export function valuePresetItems(key: string): QuoteItem[] {
+  const p = VALUE_PRESETS.find((x) => x.key === key);
+  return (p?.items || []).map((i) => ({ kind: "deliverable" as const, phase: i.phase, name: i.name, role: "", days: 0, unit: 0, qty: 1, amount: 0, note: i.note }));
+}
+
+// 인건비 산정 구성: 가치 기준에서는 원가 참고, 투입 기준에서는 견적 금액이 됩니다 (투입 일수는 견적마다 고칩니다)
 export const PRESETS: { key: string; label: string; items: { kind: "labor" | "expense"; phase: string; name: string; role?: string; days?: number; unit?: number; qty?: number }[] }[] = [
   {
     key: "consulting",
@@ -288,6 +350,14 @@ export function presetItems(key: string, rates: Rate[]): QuoteItem[] {
     return { ...item, amount: itemAmount(item) };
   });
 }
+
+export const DEFAULT_TERMS_VALUE = [
+  "견적 금액은 부가세 별도입니다.",
+  "금액은 투입 시간이 아니라 결과물과 범위를 기준으로 정했습니다. 일정이 앞당겨져도 금액은 같고, 범위가 바뀌면 다시 협의합니다.",
+  "AI API, 서버 등 사용량에 따라 달라지는 비용은 실제 사용량 기준으로 정산합니다.",
+  "성과 연동형의 거래액은 이 프로젝트로 만든 시스템에서 결제가 완료된 금액(취소·환불 제외)을 기준으로 매월 정산합니다.",
+  "세부 범위와 일정은 계약서에서 확정합니다.",
+].join("\n");
 
 export const DEFAULT_TERMS = [
   "견적 금액은 부가세 별도입니다.",

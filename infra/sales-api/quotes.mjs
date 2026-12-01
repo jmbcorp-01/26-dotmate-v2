@@ -18,7 +18,7 @@ const n = (v, min = 0, max = 1e12) => {
 
 function cleanItems(items) {
   return (Array.isArray(items) ? items : []).slice(0, 80).map((i) => ({
-    kind: i?.kind === "labor" ? "labor" : "expense",
+    kind: ["deliverable", "labor"].includes(i?.kind) ? i.kind : "expense",
     phase: s(i?.phase, 60),
     name: s(i?.name, 120),
     role: s(i?.role, 40),
@@ -26,7 +26,7 @@ function cleanItems(items) {
     unit: n(i?.unit),
     qty: n(i?.qty, 0, 10000),
     amount: n(i?.amount),
-    note: s(i?.note, 200),
+    note: s(i?.note, 300),
   }));
 }
 
@@ -49,7 +49,7 @@ function cleanPayment(p = {}) {
 }
 
 const cleanTotals = (t = {}) =>
-  Object.fromEntries(["labor", "overhead", "techFee", "expense", "subtotal", "discount", "supply", "vat", "total"].map((k) => [k, n(t[k], -1e12)]));
+  Object.fromEntries(["deliverable", "basis", "labor", "overhead", "techFee", "expense", "subtotal", "discount", "supply", "vat", "total"].map((k) => [k, n(t[k], -1e12)]));
 
 const cleanCost = (c = {}) => ({ labor: n(c.labor), outsource: n(c.outsource), api: n(c.api), other: n(c.other), note: s(c.note, 500) });
 
@@ -77,6 +77,9 @@ export function makeQuoteRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, 
   };
   const body = (b, prev = {}) => ({
     title: s(b.title, 120) || prev.title || "견적서",
+    // 가치 기준(value): 결과물 금액이 견적가, 인건비 줄은 원가 참고. 값이 없는 예전 견적은 투입 기준(cost)
+    pricing: b.pricing !== undefined ? (b.pricing === "value" ? "value" : "cost") : prev.pricing || "cost",
+    showBasis: b.showBasis !== undefined ? b.showBasis === true : prev.showBasis === true,
     items: b.items ? cleanItems(b.items) : prev.items || [],
     overheadPct: b.overheadPct !== undefined ? n(b.overheadPct, 0, 300) : prev.overheadPct ?? 110,
     techFeePct: b.techFeePct !== undefined ? n(b.techFeePct, 0, 100) : prev.techFeePct ?? 20,
@@ -203,16 +206,20 @@ export function makeQuoteRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, 
     return q;
   }
 
+  // 가치 기준 견적은 산출 근거를 켜지 않으면 인건비 줄(직무·투입 일수·단가)과 기준가를 고객에게 보내지 않습니다.
+  const hideBasis = (q) => q.pricing === "value" && !q.showBasis;
   const publicShape = (q) => ({
     title: q.title,
     version: q.version,
     companyName: q.companyName,
     industry: q.industry,
-    items: q.items,
+    pricing: q.pricing || "cost",
+    showBasis: q.showBasis === true,
+    items: hideBasis(q) ? (q.items || []).filter((i) => i.kind !== "labor") : q.items,
     overheadPct: q.overheadPct,
     techFeePct: q.techFeePct,
     discount: q.discount,
-    totals: q.totals,
+    totals: hideBasis(q) ? { ...q.totals, basis: 0, labor: 0, overhead: 0, techFee: 0 } : q.totals,
     payment: q.payment,
     scope: q.scope,
     terms: q.terms,

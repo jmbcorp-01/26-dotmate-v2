@@ -36,6 +36,7 @@ function QrCode({ text }: { text: string }) {
 
 const NAV = [
   { href: "/", label: "대시보드" },
+  { href: "/leads/", label: "받은 문의" },
   { href: "/pipeline/", label: "영업 파이프라인" },
   { href: "/prospects/", label: "타겟 DB" },
   { href: "/companies/", label: "타겟 기업" },

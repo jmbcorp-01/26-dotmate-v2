@@ -14,6 +14,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { makeProposalRoutes } from "./proposals.mjs";
 import { makeQuoteRoutes } from "./quotes.mjs";
+import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
 
 const TABLE = process.env.TABLE_NAME || "dotmate-sales";
 const REGION = process.env.AWS_REGION || "ap-northeast-2";
@@ -41,7 +42,8 @@ export function useLocalDev(fakeDb, user) {
 
 // ---------- 공통 ----------
 
-export const STAGES = ["발굴", "진단", "미니 제안", "미팅·데모", "PoC", "본계약·운영", "보류"];
+// "신규 문의": 홈페이지·제안 링크로 들어온 문의를 영업 건으로 바꾼 직후 단계
+export const STAGES = ["신규 문의", "발굴", "진단", "미니 제안", "미팅·데모", "PoC", "본계약·운영", "보류"];
 export const INDUSTRIES = [
   "화장품·뷰티",
   "이커머스·유통",
@@ -527,6 +529,10 @@ let quoteRoutes;
 const quotes = () =>
   (quoteRoutes ??= makeQuoteRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, newId, str, getCompany, addActivity }));
 
+let leadRoutes;
+const leads = () =>
+  (leadRoutes ??= makeLeadRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, newId, str, getCompany, putCompany, addActivity, INDUSTRIES }));
+
 // ---------- 타겟 DB (국민연금 가입 사업장 자료) ----------
 // 관리자 화면이 공공데이터포털의 월간 CSV를 읽어 산업별로 분류한 행을 500개씩 보내고, 여기서는 저장·검색·등록만 합니다.
 
@@ -748,8 +754,9 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (seg[0] === "companies" && seg.length === 3 && seg[2] === "prep" && method === "POST") return prepRoute(seg[1], user);
   if (seg[0] === "proposals") return proposals().authed(method, seg, body, user);
   if (seg[0] === "quotes" || (seg[0] === "settings" && seg[1] === "quote")) return quotes().authed(method, seg, body, user);
+  if (seg[0] === "leads") return leads()(method, seg, body, user);
 
-  if (method === "GET" && path === "/meta") return { stages: STAGES, industries: INDUSTRIES, scoreItems: SCORE_ITEMS, activityTypes: ACTIVITY_TYPES };
+  if (method === "GET" && path === "/meta") return { stages: STAGES, industries: INDUSTRIES, scoreItems: SCORE_ITEMS, activityTypes: ACTIVITY_TYPES, leadStatus: LEAD_STATUS };
   if (method === "GET" && path === "/me") return { email: user.email };
 
   // 기업

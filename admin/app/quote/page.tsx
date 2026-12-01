@@ -7,9 +7,13 @@ import { api, errorText } from "@/lib/api";
 import { useData } from "@/lib/useData";
 import { useQuoteSettings } from "@/lib/quoteApi";
 import {
+  DEFAULT_TERMS,
+  DEFAULT_TERMS_VALUE,
   PAY_DESC,
   PAY_LABEL,
   PRESETS,
+  PRICING_LABEL,
+  VALUE_PRESETS,
   QUOTE_STATUS,
   calcTotals,
   eokMan,
@@ -17,9 +21,12 @@ import {
   krw,
   planFor,
   presetItems,
+  pricingOf,
   suggestRate,
+  valuePresetItems,
   type PayType,
   type Payment,
+  type Pricing,
   type Quote,
   type QuoteItem,
 } from "@/lib/quote";
@@ -76,7 +83,7 @@ export default function QuoteEditor() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const totals = useMemo(() => (q ? calcTotals(q.items, q.overheadPct, q.techFeePct, q.discount) : null), [q]);
+  const totals = useMemo(() => (q ? calcTotals(q.items, q.overheadPct, q.techFeePct, q.discount, pricingOf(q)) : null), [q]);
 
   if (error) return <p className="notice">{error}</p>;
   if (!q || !data || !totals) return <p className="muted">불러오는 중...</p>;
@@ -93,6 +100,10 @@ export default function QuoteEditor() {
   const plan = planFor(q.payment.type, totals.supply, q.payment);
   const cost = q.costMemo.labor + q.costMemo.outsource + q.costMemo.api + q.costMemo.other;
   const phases = [...new Set(q.items.map((i) => i.phase))];
+  const pricing = pricingOf(q);
+  // 가치 기준: 결과물·직접경비 줄은 위 표, 인건비 줄은 원가 참고 표. 투입 기준: 모든 줄을 산정 항목 표에.
+  const shownIdx = q.items.flatMap((i, k) => (i.kind !== "labor" ? [k] : []));
+  const laborIdx = pricing === "value" ? q.items.flatMap((i, k) => (i.kind === "labor" ? [k] : [])) : q.items.map((_, k) => k);
 
   async function run(label: string, fn: () => Promise<void>) {
     setBusy(label);
@@ -105,7 +116,7 @@ export default function QuoteEditor() {
       setBusy("");
     }
   }
-  const payload = () => ({ ...q, totals });
+  const payload = () => ({ ...q, pricing, totals });
   const save = () =>
     run("save", async () => {
       await api(`/quotes/${q.id}`, { method: "PUT", body: payload() });
@@ -144,11 +155,13 @@ export default function QuoteEditor() {
     }
   }
 
-  const addRow = (kind: "labor" | "expense") => {
+  const addRow = (kind: "deliverable" | "labor" | "expense") => {
     const role = settings.rates.find((r) => r.role === "응용SW개발자") || settings.rates[0];
     setItems([
       ...q.items,
-      kind === "labor"
+      kind === "deliverable"
+        ? { kind, phase: phases[phases.length - 1] || "결과물", name: "", role: "", days: 0, unit: 0, qty: 1, amount: 0, note: "" }
+        : kind === "labor"
         ? { kind, phase: phases[phases.length - 1] || "AX PoC", name: "", role: role.role, days: 5, unit: role.daily, qty: 1, amount: 0, note: "" }
         : { kind, phase: phases[phases.length - 1] || "AX PoC", name: "", role: "", days: 0, unit: 0, qty: 1, amount: 0, note: "" },
     ]);
@@ -259,7 +272,108 @@ export default function QuoteEditor() {
         <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }} className="grid">
           <section className="card form">
             <div className="spread">
-              <h2 style={{ margin: 0, fontSize: 16 }}>산정 항목</h2>
+              <h2 style={{ margin: 0, fontSize: 16 }}>견적 방식</h2>
+              <div className="row" role="radiogroup" aria-label="견적 방식">
+                {(["value", "cost"] as Pricing[]).map((m) => (
+                  <button
+                    type="button"
+                    key={m}
+                    role="radio"
+                    aria-checked={pricing === m}
+                    className={`btn small${pricing === m ? "" : " ghost"}`}
+                    onClick={() => {
+                      if (pricing === m) return;
+                      const terms = q.terms === DEFAULT_TERMS && m === "value" ? DEFAULT_TERMS_VALUE : q.terms === DEFAULT_TERMS_VALUE && m === "cost" ? DEFAULT_TERMS : q.terms;
+                      upd({ pricing: m, terms });
+                    }}
+                  >
+                    {PRICING_LABEL[m]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="small muted">
+              {pricing === "value"
+                ? "고객에게는 결과물과 금액만 보입니다. 빨리 끝낼수록 손해가 되지 않도록 투입 일수가 아니라 결과물과 범위로 값을 정합니다. 인건비 산정은 아래 원가 참고에서 마진 확인용으로 씁니다."
+                : "예전 방식입니다. 직무별 일 단가 × 투입 일수로 금액을 만들고, 고객 견적서에 산정 내역이 그대로 보입니다."}
+            </p>
+          </section>
+
+          {pricing === "value" && (
+            <section className="card form">
+              <div className="spread">
+                <h2 style={{ margin: 0, fontSize: 16 }}>결과물 (고객에게 보임)</h2>
+                <div className="row">
+                  {VALUE_PRESETS.map((p) => (
+                    <button key={p.key} type="button" className="btn ghost small" onClick={() => setItems([...q.items, ...valuePresetItems(p.key)])}>
+                      + {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {shownIdx.length === 0 && <p className="small muted">위 버튼으로 결과물 기본 구성을 넣거나 결과물 줄을 추가하고 금액을 정하세요.</p>}
+              {shownIdx.length > 0 && (
+                <div className="table-wrap">
+                  <table className="quote-items">
+                    <thead>
+                      <tr>
+                        <th>단계</th>
+                        <th>결과물</th>
+                        <th>포함 내용</th>
+                        <th>금액</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shownIdx.map((k) => {
+                        const i = q.items[k];
+                        return (
+                          <tr key={k}>
+                            <td>
+                              <input aria-label="단계" value={i.phase} onChange={(e) => setItem(k, { phase: e.target.value })} style={{ width: 110 }} />
+                            </td>
+                            <td>
+                              <input aria-label="결과물" value={i.name} onChange={(e) => setItem(k, { name: e.target.value })} style={{ width: 190 }} />
+                              {i.kind === "expense" && <div className="small muted">직접경비</div>}
+                            </td>
+                            <td>
+                              <input aria-label="포함 내용" value={i.note} onChange={(e) => setItem(k, { note: e.target.value })} style={{ width: 260 }} />
+                            </td>
+                            <td>
+                              <input type="number" aria-label="금액" value={i.unit || ""} placeholder="0" onChange={(e) => setItem(k, { unit: Number(e.target.value), qty: 1 })} style={{ width: 130 }} />
+                            </td>
+                            <td>
+                              <button type="button" className="btn ghost small" onClick={() => setItems(q.items.filter((_, j) => j !== k))}>
+                                삭제
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <div className="row">
+                <button type="button" className="btn ghost small" onClick={() => addRow("deliverable")}>
+                  + 결과물 줄
+                </button>
+                <button type="button" className="btn ghost small" onClick={() => addRow("expense")}>
+                  + 직접경비 줄 (AI API, 서버, 라이선스 등)
+                </button>
+              </div>
+              <div className="grid grid-3">
+                <Num label="할인 금액" value={q.discount} onChange={(v) => upd({ discount: v })} suffix="원" />
+              </div>
+              <p className="small muted">
+                결과물 {krw(totals.deliverable)} + 직접경비 {krw(totals.expense)} = {krw(totals.subtotal)} → 공급가액 <strong>{krw(totals.supply)}</strong> (만 원 미만 절사)
+              </p>
+            </section>
+          )}
+
+          <section className="card form">
+            <div className="spread">
+              <h2 style={{ margin: 0, fontSize: 16 }}>{pricing === "value" ? "원가 참고: 인건비 산정 (고객에게 안 보임)" : "산정 항목"}</h2>
               <div className="row">
                 {PRESETS.map((p) => (
                   <button key={p.key} type="button" className="btn ghost small" onClick={() => setItems([...q.items, ...presetItems(p.key, settings.rates)])}>
@@ -268,8 +382,14 @@ export default function QuoteEditor() {
                 ))}
               </div>
             </div>
-            {q.items.length === 0 && <p className="small muted">위 버튼으로 단계별 기본 구성을 넣고 투입 일수를 고치세요. 개발 인건비는 직무를 고르면 일 단가가 자동으로 들어갑니다.</p>}
-            {q.items.length > 0 && (
+            {laborIdx.length === 0 && (
+              <p className="small muted">
+                {pricing === "value"
+                  ? "선택 사항입니다. 넣어 두면 대가산정 기준가와 견적가를 비교해 마진을 확인할 수 있고, 지원사업용 산출 근거로 붙일 수 있습니다."
+                  : "위 버튼으로 단계별 기본 구성을 넣고 투입 일수를 고치세요. 개발 인건비는 직무를 고르면 일 단가가 자동으로 들어갑니다."}
+              </p>
+            )}
+            {laborIdx.length > 0 && (
               <div className="table-wrap">
                 <table className="quote-items">
                   <thead>
@@ -284,49 +404,50 @@ export default function QuoteEditor() {
                     </tr>
                   </thead>
                   <tbody>
-                    {q.items.map((i, k) => (
-                      <tr key={k}>
-                        <td>
-                          <input aria-label="단계" value={i.phase} onChange={(e) => setItem(k, { phase: e.target.value })} style={{ width: 120 }} />
-                        </td>
-                        <td>
-                          <input aria-label="항목" value={i.name} onChange={(e) => setItem(k, { name: e.target.value })} style={{ width: 200 }} />
-                        </td>
-                        <td>
-                          {i.kind === "labor" ? (
-                            <select
-                              aria-label="직무"
-                              value={i.role}
-                              onChange={(e) => setItem(k, { role: e.target.value, unit: settings.rates.find((r) => r.role === e.target.value)?.daily || i.unit })}
-                            >
-                              {settings.rates.map((r) => (
-                                <option key={r.role}>{r.role}</option>
-                              ))}
-                            </select>
-                          ) : (
-                            <span className="small muted">직접경비</span>
-                          )}
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            aria-label="투입 일수"
-                            value={i.kind === "labor" ? i.days : i.qty}
-                            onChange={(e) => setItem(k, i.kind === "labor" ? { days: Number(e.target.value) } : { qty: Number(e.target.value) })}
-                            style={{ width: 80 }}
-                          />
-                        </td>
-                        <td>
-                          <input type="number" aria-label="단가" value={i.unit} onChange={(e) => setItem(k, { unit: Number(e.target.value) })} style={{ width: 120 }} />
-                        </td>
-                        <td className="small">{krw(i.amount)}</td>
-                        <td>
-                          <button type="button" className="btn ghost small" onClick={() => setItems(q.items.filter((_, j) => j !== k))}>
-                            삭제
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {laborIdx.map((k) => {
+                      const i = q.items[k];
+                      return (
+                        <tr key={k}>
+                          <td>
+                            <input aria-label="단계" value={i.phase} onChange={(e) => setItem(k, { phase: e.target.value })} style={{ width: 120 }} />
+                          </td>
+                          <td>
+                            <input aria-label="항목" value={i.name} onChange={(e) => setItem(k, { name: e.target.value })} style={{ width: 200 }} />
+                          </td>
+                          <td>
+                            {i.kind === "labor" ? (
+                              <select
+                                aria-label="직무"
+                                value={i.role}
+                                onChange={(e) => setItem(k, { role: e.target.value, unit: settings.rates.find((r) => r.role === e.target.value)?.daily || i.unit })}
+                              >
+                                {settings.rates.map((r) => (
+                                  <option key={r.role}>{r.role}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span className="small muted">{i.kind === "deliverable" ? "결과물" : "직접경비"}</span>
+                            )}
+                          </td>
+                          <td>
+                            {i.kind === "labor" ? (
+                              <input type="number" aria-label="투입 일수" value={i.days} onChange={(e) => setItem(k, { days: Number(e.target.value) })} style={{ width: 80 }} />
+                            ) : (
+                              <input type="number" aria-label="수량" value={i.qty} onChange={(e) => setItem(k, { qty: Number(e.target.value) })} style={{ width: 80 }} />
+                            )}
+                          </td>
+                          <td>
+                            <input type="number" aria-label="단가" value={i.unit} onChange={(e) => setItem(k, { unit: Number(e.target.value) })} style={{ width: 120 }} />
+                          </td>
+                          <td className="small">{krw(i.amount)}</td>
+                          <td>
+                            <button type="button" className="btn ghost small" onClick={() => setItems(q.items.filter((_, j) => j !== k))}>
+                              삭제
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -335,21 +456,38 @@ export default function QuoteEditor() {
               <button type="button" className="btn ghost small" onClick={() => addRow("labor")}>
                 + 인건비 줄
               </button>
-              <button type="button" className="btn ghost small" onClick={() => addRow("expense")}>
-                + 직접경비 줄 (AI API, 서버, 라이선스 등)
-              </button>
+              {pricing === "cost" && (
+                <button type="button" className="btn ghost small" onClick={() => addRow("expense")}>
+                  + 직접경비 줄 (AI API, 서버, 라이선스 등)
+                </button>
+              )}
             </div>
             <div className="grid grid-3">
               <Num label="제경비 (%)" value={q.overheadPct} onChange={(v) => upd({ overheadPct: v })} suffix="%" />
               <Num label="기술료 (%)" value={q.techFeePct} onChange={(v) => upd({ techFeePct: v })} suffix="%" />
-              <Num label="할인 금액" value={q.discount} onChange={(v) => upd({ discount: v })} suffix="원" />
+              {pricing === "cost" && <Num label="할인 금액" value={q.discount} onChange={(v) => upd({ discount: v })} suffix="원" />}
             </div>
-            <p className="small muted">
-              직접인건비 {krw(totals.labor)} + 제경비 {krw(totals.overhead)} + 기술료 {krw(totals.techFee)} + 직접경비 {krw(totals.expense)} = {krw(totals.subtotal)} → 공급가액{" "}
-              <strong>{krw(totals.supply)}</strong> (만 원 미만 절사)
-            </p>
+            {pricing === "cost" ? (
+              <p className="small muted">
+                직접인건비 {krw(totals.labor)} + 제경비 {krw(totals.overhead)} + 기술료 {krw(totals.techFee)} + 직접경비 {krw(totals.expense)}
+                {totals.deliverable > 0 && ` + 결과물 ${krw(totals.deliverable)}`} = {krw(totals.subtotal)} → 공급가액 <strong>{krw(totals.supply)}</strong> (만 원 미만 절사)
+              </p>
+            ) : (
+              laborIdx.length > 0 && (
+                <p className="small">
+                  대가산정 기준가 {krw(totals.basis)} (직접인건비 {krw(totals.labor)} + 제경비 {krw(totals.overhead)} + 기술료 {krw(totals.techFee)} + 직접경비 {krw(totals.expense)}) · 견적가{" "}
+                  <strong>{krw(totals.supply)}</strong>
+                  {totals.basis > 0 && ` · 기준가의 ${Math.round((totals.supply / totals.basis) * 100)}%`}
+                  {totals.supply < totals.basis && " · 견적가가 기준가보다 낮습니다. 산출 근거를 붙이면 금액이 맞지 않아 보일 수 있습니다."}
+                </p>
+              )
+            )}
+            {pricing === "value" && (
+              <label className="check-line">
+                <input type="checkbox" checked={!!q.showBasis} disabled={laborIdx.length === 0} onChange={(e) => upd({ showBasis: e.target.checked })} /> 고객 견적서에 산출 근거(대가산정 기준표) 붙이기 · 정부 지원사업 등 근거 서류가 필요할 때만
+              </label>
+            )}
           </section>
-
           <section className="card form">
             <h2 style={{ margin: 0, fontSize: 16 }}>지급 방식</h2>
             <div className="pay-pick" role="radiogroup" aria-label="지급 방식">
