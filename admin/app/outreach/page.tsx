@@ -8,6 +8,7 @@ import Link from "next/link";
 import { api, errorText } from "@/lib/api";
 import { INDUSTRIES } from "@/lib/types";
 import {
+  LANDINGS,
   OPEN_STATUS,
   PLACE_STATUS,
   SOURCE_KINDS,
@@ -196,6 +197,7 @@ function GroupForm({ group, onSaved, onCancel }: { group?: Group; onSaved: (g: G
     pitch: group?.pitch || "",
     keywords: (group?.keywords || []).join(", "),
     sources: group?.sources || (["youtube"] as SourceKind[]),
+    landing: group?.landing || "",
   });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -258,10 +260,23 @@ function GroupForm({ group, onSaved, onCancel }: { group?: Group; onSaved: (g: G
           <input value={f.tags} onChange={set("tags")} placeholder="의료, 예약, 원장 결정" />
         </label>
       </div>
-      <label>
-        <span className="small muted">결정하는 사람</span>
-        <input value={f.audience} onChange={set("audience")} placeholder="원장 본인, 마케팅 실장" />
-      </label>
+      <div className="form-2">
+        <label>
+          <span className="small muted">결정하는 사람</span>
+          <input value={f.audience} onChange={set("audience")} placeholder="원장 본인, 마케팅 실장" />
+        </label>
+        <label>
+          <span className="small muted">메일에 붙일 업종 안내 페이지</span>
+          <select value={f.landing} onChange={set("landing")}>
+            <option value="">붙이지 않음</option>
+            {Object.entries(LANDINGS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v} (dotmate.co.kr/industry/{k}/)
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <fieldset className="row" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="small muted">찾을 곳</legend>
         {(Object.keys(SOURCE_KINDS) as SourceKind[]).map((k) => (
@@ -503,6 +518,16 @@ function GroupDetail({ group, settings, onChange, onGone }: { group: Group; sett
               <>
                 <dt>제안 포인트</dt>
                 <dd>{group.pitch}</dd>
+              </>
+            )}
+            {group.landing && LANDINGS[group.landing] && (
+              <>
+                <dt>업종 안내 페이지</dt>
+                <dd>
+                  <a href={`https://dotmate.co.kr/industry/${group.landing}/`} target="_blank" rel="noreferrer">
+                    {LANDINGS[group.landing]}
+                  </a>
+                </dd>
               </>
             )}
             {group.keywords.length > 0 && (
