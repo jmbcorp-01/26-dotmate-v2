@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMeta({
     title: ind.seoTitle,
     description: ind.seoDescription,
-    path: `/industries/${ind.slug}/`,
+    path: `/industry/${ind.slug}/`,
     image: `industry-${ind.slug}`,
   });
 }
@@ -35,7 +35,7 @@ export default async function IndustryPage({ params }: Props) {
   const ind = getIndustry(slug);
   if (!ind) notFound();
 
-  const url = `${site.url}/industries/${ind.slug}/`;
+  const url = `${site.url}/industry/${ind.slug}/`;
   const linked = ind.services.map((s) => services.find((o) => o.slug === s)!).filter(Boolean);
   const cases = ind.cases.map((c) => projects.find((p) => p.slug === c)!).filter(Boolean);
   const others = industries.filter((o) => o.slug !== ind.slug);
@@ -77,7 +77,7 @@ export default async function IndustryPage({ params }: Props) {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "홈", item: `${site.url}/` },
-          { "@type": "ListItem", position: 2, name: "업종별 AX", item: `${site.url}/industries/` },
+          { "@type": "ListItem", position: 2, name: "업종별 AX", item: `${site.url}/industry/` },
           { "@type": "ListItem", position: 3, name: ind.name, item: url },
         ],
       },
@@ -93,7 +93,7 @@ export default async function IndustryPage({ params }: Props) {
           <nav className="crumb mono" aria-label="현재 위치">
             <Link href="/">dotmate</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/industries/">업종별 AX</Link>
+            <Link href="/industry/">업종별 AX</Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{ind.name}</span>
           </nav>
@@ -268,7 +268,7 @@ export default async function IndustryPage({ params }: Props) {
             <ul>
               {others.map((o) => (
                 <li key={o.slug}>
-                  <Link href={`/industries/${o.slug}/`}>{o.name}</Link>
+                  <Link href={`/industry/${o.slug}/`}>{o.name}</Link>
                 </li>
               ))}
             </ul>
