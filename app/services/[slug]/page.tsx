@@ -8,6 +8,7 @@ import CtaBand from "@/components/CtaBand";
 import JsonLd from "@/components/JsonLd";
 import KeyVisual from "@/components/KeyVisual";
 import { projects } from "@/lib/portfolio";
+import { industries } from "@/lib/industries";
 import { site, pageMeta, orgId } from "@/lib/site";
 
 // 받침에 따라 "과/와"를 고릅니다. 한글이 아니면(예: ERP) "와".
@@ -39,6 +40,7 @@ export default async function ServicePage({ params }: Props) {
 
   const others = services.filter((o) => o.slug !== s.slug);
   const cases = projects.filter((p) => p.service === s.slug);
+  const forIndustries = industries.filter((i) => i.services.includes(s.slug));
   const [feature, ...rest] = cases;
   const idx = services.findIndex((o) => o.slug === s.slug);
   const url = `${site.url}/services/${s.slug}/`;
@@ -275,6 +277,18 @@ export default async function ServicePage({ params }: Props) {
               </li>
             ))}
           </ul>
+          {forIndustries.length > 0 && (
+            <nav className="ind-others" aria-label={`.AX ${s.name} 관련 업종`}>
+              <span className="mono">업종별로 보기</span>
+              <ul>
+                {forIndustries.map((i) => (
+                  <li key={i.slug}>
+                    <Link href={`/industries/${i.slug}/`}>{i.keyword}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </section>
 

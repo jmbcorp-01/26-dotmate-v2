@@ -14,6 +14,7 @@ export default function Footer() {
                   .AX {s.name}
                 </Link>
               ))}
+              <Link href="/industries/">업종별 AX</Link>
               <Link href="/portfolio/">포트폴리오</Link>
               <Link href="/diagnosis/">무료 .AX 진단</Link>
               <Link href="/start/">상담하기</Link>

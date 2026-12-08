@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { services } from "@/lib/services";
 import { site } from "@/lib/site";
 import { projects } from "@/lib/portfolio";
+import { industries } from "@/lib/industries";
 
 export const dynamic = "force-static";
 
@@ -18,6 +19,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     page("/", 1, "weekly"),
     ...services.map((s) => page(`/services/${s.slug}/`, 0.9)),
+    page("/industries/", 0.8),
+    ...industries.map((i) => page(`/industries/${i.slug}/`, 0.8)),
     page("/diagnosis/", 0.8),
     page("/start/", 0.7),
     ...["consult", "meeting", "request", "review"].map((k) => page(`/start/${k}/`, 0.5)),

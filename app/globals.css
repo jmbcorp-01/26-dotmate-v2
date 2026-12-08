@@ -904,3 +904,24 @@ html[data-menu-open] .consult-fab { display: none; }
   .sc-nav .btn { flex: 1; }
   .sc-next .text-link { margin-left: 0; }
 }
+
+/* 업종별 페이지 (/industries/) */
+.ind-kw { display: block; color: var(--fg); font-weight: 600; margin-bottom: 6px; }
+.ind-note {
+  margin-top: 64px; padding: 36px 40px; border: 1px solid var(--rule); border-radius: 4px;
+  display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 32px; align-items: start;
+}
+.ind-note .mono { color: var(--mute); }
+.ind-note p { line-height: 1.8; max-width: 760px; }
+.ind-others { margin-top: 72px; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 48px; }
+.ind-others .mono { color: var(--mute); padding-top: 6px; }
+.ind-others ul { display: flex; flex-wrap: wrap; gap: 10px; }
+.ind-others a {
+  display: inline-block; padding: 10px 18px; border: 1px solid var(--dim); border-radius: 999px;
+  font-size: 15px; transition: background-color .3s, color .3s;
+}
+.ind-others a:hover { background: var(--fg); color: var(--bg); }
+@media (max-width: 760px) {
+  .ind-note { grid-template-columns: 1fr; gap: 14px; padding: 28px 24px; margin-top: 48px; }
+  .ind-others { grid-template-columns: 1fr; gap: 16px; margin-top: 56px; }
+}
