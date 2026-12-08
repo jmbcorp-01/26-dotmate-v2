@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: p.title,
     description: p.summary,
     path: `/portfolio/${p.slug}/`,
-    image: "portfolio",
+    ...(p.image ? { imagePath: p.image } : { image: "portfolio" }),
   });
 }
 

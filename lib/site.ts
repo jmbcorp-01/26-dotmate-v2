@@ -12,7 +12,17 @@ export const site = {
   businessNumber: "328-31-00498",
   foundingYear: "2017",
   email: "dotmate@dotmate.co.kr",
+  ceo: "이은정",
+  phone: "031-812-0706",
+  address: {
+    region: "경기도",
+    locality: "고양시 일산동구",
+    street: "중앙로1275번길 60-30, B동 401-103호",
+  },
 };
+
+/** 한 줄 주소 (푸터, llms.txt) */
+export const fullAddress = `${site.address.region} ${site.address.locality} ${site.address.street}`;
 
 // 검색엔진 소유 확인 코드. 네이버 서치어드바이저, 구글 서치 콘솔에서 받은 "content" 값만 넣으세요.
 // 비워 두면 태그가 나가지 않습니다.
@@ -26,11 +36,14 @@ type PageMetaInput = {
   description: string;
   path: string; // "/services/erp/" 처럼 끝에 / 포함
   image?: string; // public/og/ 아래 파일 이름 (확장자 제외)
+  imagePath?: string; // 사례 대표 화면처럼 public/ 아래 다른 이미지를 쓸 때 (예: "/portfolio/kyde.jpg")
 };
 
 /** 페이지별 메타: 제목, 설명, 대표 주소(canonical), 공유 카드(OG/Twitter) */
-export function pageMeta({ title, description, path, image = "home" }: PageMetaInput): Metadata {
-  const ogImage = { url: `/og/${image}.png`, width: 1200, height: 630, alt: title ?? site.slogan };
+export function pageMeta({ title, description, path, image = "home", imagePath }: PageMetaInput): Metadata {
+  const ogImage = imagePath
+    ? { url: imagePath, alt: title ?? site.slogan }
+    : { url: `/og/${image}.png`, width: 1200, height: 630, alt: title ?? site.slogan };
   const fullTitle = title ? `${title} | ${site.name}` : site.defaultTitle;
   return {
     ...(title ? { title } : {}),
