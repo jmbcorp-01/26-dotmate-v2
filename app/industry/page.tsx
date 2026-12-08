@@ -12,12 +12,12 @@ const description =
 export const metadata: Metadata = pageMeta({
   title: "업종별 AX · 병원, 약국, 학원, 제조, 쇼핑몰 시스템 개발",
   description,
-  path: "/industries/",
+  path: "/industry/",
   image: "industries",
 });
 
 export default function IndustriesPage() {
-  const url = `${site.url}/industries/`;
+  const url = `${site.url}/industry/`;
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
@@ -33,7 +33,7 @@ export default function IndustriesPage() {
             "@type": "ListItem",
             position: i + 1,
             name: ind.keyword,
-            url: `${site.url}/industries/${ind.slug}/`,
+            url: `${site.url}/industry/${ind.slug}/`,
           })),
         },
       },
@@ -81,7 +81,7 @@ export default function IndustriesPage() {
           <ul className="svc-list">
             {industries.map((ind, i) => (
               <li key={ind.slug}>
-                <Link href={`/industries/${ind.slug}/`}>
+                <Link href={`/industry/${ind.slug}/`}>
                   <span className="no mono">{String(i + 1).padStart(2, "0")}</span>
                   <span className="nm">{ind.name}</span>
                   <span className="q">

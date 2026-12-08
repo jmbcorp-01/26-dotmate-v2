@@ -283,7 +283,7 @@ export default async function ServicePage({ params }: Props) {
               <ul>
                 {forIndustries.map((i) => (
                   <li key={i.slug}>
-                    <Link href={`/industries/${i.slug}/`}>{i.keyword}</Link>
+                    <Link href={`/industry/${i.slug}/`}>{i.keyword}</Link>
                   </li>
                 ))}
               </ul>

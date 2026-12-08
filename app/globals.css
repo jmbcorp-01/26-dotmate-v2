@@ -905,7 +905,7 @@ html[data-menu-open] .consult-fab { display: none; }
   .sc-next .text-link { margin-left: 0; }
 }
 
-/* 업종별 페이지 (/industries/) */
+/* 업종별 페이지 (/industry/) */
 .ind-kw { display: block; color: var(--fg); font-weight: 600; margin-bottom: 6px; }
 .ind-note {
   margin-top: 64px; padding: 36px 40px; border: 1px solid var(--rule); border-radius: 4px;
