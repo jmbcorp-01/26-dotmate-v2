@@ -38,6 +38,8 @@ const NAV = [
   { href: "/", label: "대시보드" },
   { href: "/leads/", label: "받은 문의" },
   { href: "/pipeline/", label: "영업 파이프라인" },
+  { href: "/outreach/", label: "홍보 대상" },
+  { href: "/partners/", label: "소개 파트너" },
   { href: "/prospects/", label: "타겟 DB" },
   { href: "/companies/", label: "타겟 기업" },
   { href: "/proposals/", label: "제안서" },
@@ -59,7 +61,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   // 고객용 문서 링크는 로그인 없이 보여줍니다.
-  if (path === "/p" || path?.startsWith("/p/") || path === "/q" || path?.startsWith("/q/")) return <>{children}</>;
+  if (["/p", "/q", "/u", "/r", "/m"].some((x) => path === x || path?.startsWith(`${x}/`))) return <>{children}</>;
   if (session === undefined) return null;
   if (!session) return <Login onDone={setSession} />;
 

@@ -68,7 +68,7 @@ function Detail({ lead, onChange }: { lead: Lead; onChange: () => void }) {
       <div className="spread">
         <div>
           <p className="small muted">
-            {fmt(l.createdAt)} · {l.source === "아웃바운드" ? `제안 링크${l.proposalTitle ? ` "${l.proposalTitle}"` : ""}` : "홈페이지"}
+            {fmt(l.createdAt)} · {l.srcLabel ? l.srcLabel : l.source === "아웃바운드" ? `제안 링크${l.proposalTitle ? ` "${l.proposalTitle}"` : ""}` : "홈페이지"}
           </p>
           <h2 style={{ margin: "4px 0" }}>
             {l.company || "(회사 미기재)"} · {l.name}

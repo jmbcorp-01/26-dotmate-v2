@@ -59,13 +59,13 @@ export type SelfCheckResult = {
   limits: string[];
   summary: string;
 };
-export function saveContext(ctx: { selfcheck?: SelfCheckResult; page?: string }) {
+export function saveContext(ctx: { selfcheck?: SelfCheckResult; page?: string; src?: string }) {
   try {
     const prev = loadContext();
     sessionStorage.setItem(KEY, JSON.stringify({ ...prev, ...ctx }));
   } catch {}
 }
-export function loadContext(): { selfcheck?: SelfCheckResult; page?: string } {
+export function loadContext(): { selfcheck?: SelfCheckResult; page?: string; src?: string } {
   try {
     return JSON.parse(sessionStorage.getItem(KEY) || "{}");
   } catch {

@@ -14,7 +14,7 @@ type Status = "idle" | "sending" | "done" | "error";
 // 메인 셀프 진단을 했거나 다른 페이지에서 넘어왔으면 그 내용도 함께 보냅니다.
 function ctx() {
   const c = loadContext();
-  return { ...(c.page ? { page: c.page } : {}), ...(c.selfcheck ? { selfcheck: { ...c.selfcheck, hours: 0 } } : {}) };
+  return { ...(c.page ? { page: c.page } : {}), ...(c.src ? { src: c.src } : {}), ...(c.selfcheck ? { selfcheck: { ...c.selfcheck, hours: 0 } } : {}) };
 }
 
 export default function DiagnosisForm() {

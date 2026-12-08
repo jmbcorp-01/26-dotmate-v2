@@ -118,7 +118,7 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const [step, setStep] = useState(0);
-  const [ctx, setCtx] = useState<{ selfcheck?: SelfCheckResult; page?: string }>({});
+  const [ctx, setCtx] = useState<{ selfcheck?: SelfCheckResult; page?: string; src?: string }>({});
   useEffect(() => setCtx(loadContext()), []);
 
   const isRequest = kind === "request";
@@ -138,6 +138,7 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
     for (const k of ["features", "what"]) body[k] = fd.getAll(k);
     body.dates = fd.getAll("dates").filter(Boolean);
     if (ctx.page) body.page = ctx.page;
+    if (ctx.src) body.src = ctx.src;
     if (ctx.selfcheck) body.selfcheck = { ...ctx.selfcheck, hours: 0 };
     if (!ENDPOINT) {
       setStatus("error");

@@ -91,6 +91,8 @@ export function parse(data) {
     email: clean(data.email, 120),
     message: clean(data.message ?? data.pain, 8000),
     ref: /^[A-Za-z0-9_-]{8,20}$/.test(data.ref || "") ? data.ref : "",
+    // 홍보 메일(o-코드)·소개 파트너(r-코드) 링크로 들어온 경우 (관리자 "홍보 대상"·"소개 파트너")
+    src: /^[or]-[A-Za-z0-9]{10}$/.test(data.src || "") ? data.src : "",
     page: clean(data.page, 200),
     budget: pick(data.budget, BUDGETS),
     selfcheck: cleanSelfcheck(data.selfcheck),
@@ -192,7 +194,36 @@ async function lookupProposal(code) {
   }
 }
 
-async function save(f, proposal) {
+// src 코드로 어느 홍보 대상·파트너에서 왔는지 찾습니다. 실패해도 접수는 계속합니다.
+async function lookupSource(src) {
+  if (!src) return null;
+  try {
+    const c = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "OCODE", sk: src.slice(2) } }));
+    const x = c.Item;
+    if (!x) return null;
+    if (x.kind === "partner") {
+      const p = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "PARTNER", sk: x.partnerId } }));
+      return p.Item ? { label: `소개: ${p.Item.name}`, partnerId: x.partnerId } : null;
+    }
+    const [g, pl] = await Promise.all([
+      db.send(new GetCommand({ TableName: TABLE, Key: { pk: "OGROUP", sk: x.groupId } })),
+      db.send(new GetCommand({ TableName: TABLE, Key: { pk: `OG#${x.groupId}`, sk: `PLACE#${x.placeId}` } })),
+    ]);
+    if (!pl.Item) return null;
+    // 홍보 대상 상태를 "회신"으로 (권한이 없으면 건너뜀)
+    if (["새로 찾음", "검토", "연락함"].includes(pl.Item.status)) {
+      await db
+        .send(new PutCommand({ TableName: TABLE, Item: { ...pl.Item, status: "회신", repliedAt: new Date().toISOString(), updatedAt: new Date().toISOString() } }))
+        .catch((e) => console.error("source_mark_failed", e?.name));
+    }
+    return { label: `홍보: ${g.Item?.name || "묶음"} / ${pl.Item.name}`, groupId: x.groupId, placeId: x.placeId, companyId: pl.Item.companyId };
+  } catch (err) {
+    console.error("source_lookup_failed", err?.name);
+    return null;
+  }
+}
+
+async function save(f, proposal, source) {
   const createdAt = new Date().toISOString();
   const id = `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
   const lead = {
@@ -200,7 +231,10 @@ async function save(f, proposal) {
     sk: id,
     id,
     ...f,
-    source: f.ref ? "아웃바운드" : "인바운드",
+    source: f.ref || source?.groupId ? "아웃바운드" : "인바운드",
+    srcLabel: source?.label,
+    partnerId: source?.partnerId,
+    outreach: source?.groupId ? { groupId: source.groupId, placeId: source.placeId } : undefined,
     proposalId: proposal?.id,
     proposalTitle: proposal?.title,
     companyId: proposal?.companyId,
@@ -253,9 +287,10 @@ export const handler = async (event) => {
   if (error) return json(400, { ok: false, error });
 
   const proposal = await lookupProposal(f.ref);
+  const source = await lookupSource(f.src);
   let leadId = "";
   try {
-    leadId = await save(f, proposal);
+    leadId = await save(f, proposal, source);
   } catch (err) {
     // 개인정보는 로그에 남기지 않음
     console.error("save_failed", err?.name, err?.message);
@@ -263,6 +298,7 @@ export const handler = async (event) => {
 
   const at = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
   const r = rows(f, at, proposal?.companyName);
+  if (source) r.splice(2, 0, ["홍보·소개 경로", source.label]);
   const link = leadId ? `${ADMIN_URL}/leads/?id=${leadId}` : "";
   const footer = `이 메일에 회신하면 고객에게 바로 답장됩니다.${link ? ` 관리자에서 보기: ${link}` : " (관리자 저장 실패: 메일로만 접수됨)"}`;
   const text = r.map(([k, v]) => `${k}: ${v}`).join("\n") + `\n\n${footer}`;
