@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { services } from "@/lib/services";
+import { site, fullAddress } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -24,12 +25,26 @@ export default function Footer() {
               <dd>닷메이트</dd>
             </div>
             <div>
+              <dt>대표</dt>
+              <dd>{site.ceo}</dd>
+            </div>
+            <div>
               <dt>사업자등록번호</dt>
               <dd>328-31-00498</dd>
             </div>
             <div>
               <dt>설립</dt>
               <dd>2017년</dd>
+            </div>
+            <div>
+              <dt>주소</dt>
+              <dd>{fullAddress}</dd>
+            </div>
+            <div>
+              <dt>대표전화</dt>
+              <dd>
+                <a href={`tel:${site.phone.replace(/-/g, "")}`}>{site.phone}</a>
+              </dd>
             </div>
             <div>
               <dt>문의</dt>

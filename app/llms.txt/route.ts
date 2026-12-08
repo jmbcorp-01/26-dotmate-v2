@@ -3,7 +3,7 @@
 import { projects } from "@/lib/portfolio";
 import { services, plain } from "@/lib/services";
 import { faqs } from "@/lib/faq";
-import { site } from "@/lib/site";
+import { site, fullAddress } from "@/lib/site";
 
 export const dynamic = "force-static";
 
@@ -16,8 +16,11 @@ export function GET() {
     "## 회사 정보",
     "",
     `- 회사명: ${site.name} (${site.nameEn}, 로고 표기 .mate)`,
+    `- 대표자: ${site.ceo}`,
     `- 사업자등록번호: ${site.businessNumber}`,
     `- 설립: ${site.foundingYear}년`,
+    `- 주소: ${fullAddress}`,
+    `- 대표전화: ${site.phone}`,
     `- 문의: ${site.email}`,
     `- 웹사이트: ${site.url}/`,
     "- 서비스 지역: 대한민국",
