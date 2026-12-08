@@ -20,6 +20,19 @@ import { SOURCE_KINDS } from "./outreach-ai.mjs";
 export const PLACE_STATUS = ["새로 찾음", "검토", "연락함", "회신", "미팅", "제외", "수신거부"];
 const OPEN_STATUS = ["새로 찾음", "검토", "연락함", "회신", "미팅"];
 export const GROUP_STATUS = ["추천", "활성", "보관"];
+// 홈페이지 업종별 안내 페이지 (dotmate.co.kr/industry/<slug>/)
+export const LANDINGS = {
+  hospital: "병원",
+  "aesthetic-clinic": "피부과·성형외과",
+  pharmacy: "약국",
+  creator: "유튜버·크리에이터",
+  "local-store": "동네 가게",
+  academy: "학원",
+  manufacturing: "제조",
+  wholesale: "도매·유통",
+  "beauty-brand": "뷰티 브랜드",
+  "agri-food": "농식품",
+};
 export const PARTNER_TYPES = ["기존 고객", "마케팅 대행사", "개인 소개자", "협력사"];
 
 const SITE = "https://dotmate.co.kr";
@@ -82,11 +95,12 @@ export function footer(sender, code, origin) {
     .join("\n");
 }
 
-export function composeMail({ sender, place, draft, links }) {
+export function composeMail({ sender, place, draft, links, landing }) {
   const subject = `(광고) ${String(draft.subject || "").replace(/^\s*\(광고\)\s*/, "")}`.trim();
   const add = [
     links.report && `무료 진단 리포트: ${ADMIN}/r/?c=${place.code}`,
     links.mock && `메인 화면 시안: ${ADMIN}/m/?c=${place.code}`,
+    landing && LANDINGS[landing] && `${LANDINGS[landing]}을 위한 닷메이트: ${SITE}/industry/${landing}/?src=o-${place.code}`,
     `무료 AX 진단 신청: ${SITE}/diagnosis/?src=o-${place.code}`,
   ].filter(Boolean);
   const origin = place.kind === "youtube" ? "유튜브 채널 정보란" : place.emailSource ? "공개된 홈페이지·게시물" : "";
@@ -141,6 +155,7 @@ export function makeOutreachRoutes(ctx) {
       whyFit: str(b.whyFit, 600) ?? prev.whyFit,
       pitch: str(b.pitch, 600) ?? prev.pitch,
       keywords: list(b.keywords, 12, 40) ?? prev.keywords ?? [],
+      landing: b.landing === "" ? "" : LANDINGS[b.landing] ? b.landing : prev.landing,
       sources: (Array.isArray(b.sources) ? b.sources.filter((x) => SOURCE_KINDS[x]).slice(0, 6) : undefined) ?? prev.sources ?? ["youtube"],
     };
   }
@@ -445,7 +460,7 @@ export function makeOutreachRoutes(ctx) {
       const groups = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "OGROUP" } });
       const withCounts = await Promise.all(groups.map(async (g) => ({ ...strip(g), counts: counts(await placesOf(g.id)) })));
       withCounts.sort((a, c) => (a.createdAt < c.createdAt ? 1 : -1));
-      return { groups: withCounts, settings: publicSettings(await settings()), sentToday: await sentToday(), sources: SOURCE_KINDS, placeStatus: PLACE_STATUS };
+      return { groups: withCounts, settings: publicSettings(await settings()), sentToday: await sentToday(), sources: SOURCE_KINDS, placeStatus: PLACE_STATUS, landings: LANDINGS };
     }
 
     // 설정
@@ -470,7 +485,7 @@ export function makeOutreachRoutes(ctx) {
     if (seg[1] === "suggest" && method === "POST") {
       const groups = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "OGROUP" } });
       const { suggestGroups } = await import("./outreach-ai.mjs");
-      const r = await withAi(() => suggestGroups({ apiKey: AI_KEY, hint: str(b.hint, 300), existing: groups.map((g) => g.name), industries: INDUSTRIES }));
+      const r = await withAi(() => suggestGroups({ apiKey: AI_KEY, hint: str(b.hint, 300), existing: groups.map((g) => g.name), industries: INDUSTRIES, landings: Object.keys(LANDINGS) }));
       const created = [];
       for (const g of r.groups) {
         try {
@@ -564,12 +579,12 @@ export function makeOutreachRoutes(ctx) {
         );
         const draft = { subject: r.subject, body: r.body, observation: r.observation, withReport: !!report, withMock, model: r.model, at: now() };
         const saved = await savePlace({ ...p, draft, status: p.status === "새로 찾음" ? "검토" : p.status });
-        return { place: strip(saved), mail: composeMail({ sender: st.sender, place: saved, draft, links: { report: !!report, mock: withMock } }), usage: await aiUsage() };
+        return { place: strip(saved), mail: composeMail({ sender: st.sender, place: saved, draft, links: { report: !!report, mock: withMock }, landing: group.landing }), usage: await aiUsage() };
       }
       if (action === "compose" && method === "POST") {
-        const [p, st] = await Promise.all([getPlace(gid, pid), settings()]);
+        const [group, p, st] = await Promise.all([getGroup(gid), getPlace(gid, pid), settings()]);
         if (!p.draft) throw new HttpError(400, "draft_required");
-        return { mail: composeMail({ sender: st.sender, place: p, draft: p.draft, links: { report: p.draft.withReport, mock: p.draft.withMock } }) };
+        return { mail: composeMail({ sender: st.sender, place: p, draft: p.draft, links: { report: p.draft.withReport, mock: p.draft.withMock }, landing: group.landing }) };
       }
       // 관리자가 자기 메일 앱으로 보낸 뒤 기록합니다.
       if (action === "sent" && method === "POST") {

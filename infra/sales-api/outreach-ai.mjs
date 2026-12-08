@@ -90,7 +90,7 @@ const webFetch = (max) => ({ type: "web_fetch_20260209", name: "web_fetch", max_
 
 // ---------- 1. 묶음 추천 ----------
 
-export async function suggestGroups({ apiKey, hint, existing, industries }) {
+export async function suggestGroups({ apiKey, hint, existing, industries, landings = [] }) {
   const schema = obj({
     groups: arr(
       obj({
@@ -103,6 +103,7 @@ export async function suggestGroups({ apiKey, hint, existing, industries }) {
         pitch: s, // 제안 포인트 (무엇을 만들어 줄지)
         keywords: arr(s), // 찾는 말 (유튜브·웹 검색어)
         sources: arr({ type: "string", enum: Object.keys(SOURCE_KINDS) }),
+        landing: { type: "string", enum: ["", ...landings] }, // 맞는 업종별 안내 페이지
       }),
     ),
   });
@@ -115,6 +116,7 @@ export async function suggestGroups({ apiKey, hint, existing, industries }) {
 - 업무용 연락처(채널 정보란의 비즈니스 메일, 홈페이지 문의 창구, 대표번호)를 공개하는 곳
 각 묶음마다 keywords에는 유튜브·웹에서 그 사람들을 찾을 검색어 4~6개, sources에는 찾기 좋은 곳 2~3개를 고르세요.
 - youtube: 유튜브 채널, naver_place: 지역 업체(네이버·지도), voucher: 정부지원사업(비대면·수출·디지털 전환 바우처) 선정 기업, jobs: 개발자를 뽑는 중소기업, store: 스마트스토어·와디즈 셀러, web: 일반 웹 검색
+landing에는 홈페이지 업종별 안내 페이지 중 맞는 것(${landings.join(", ")}), 없으면 빈 문자열.
 이미 있는 묶음과 겹치지 않게 6개를 만드세요. 이름은 구체적으로(지역·규모·상황), 문장은 짧게.`;
   const input = `${hint ? `요청: ${hint}\n` : ""}이미 있는 묶음: ${existing.length ? existing.join(", ") : "없음"}`;
   const r = await ask({ apiKey, system, input, schema, maxTokens: 6000 });

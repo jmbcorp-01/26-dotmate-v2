@@ -11,6 +11,20 @@ export const SOURCE_KINDS = {
 export type SourceKind = keyof typeof SOURCE_KINDS;
 export const SOURCE_SHORT: Record<SourceKind, string> = { youtube: "유튜브", naver_place: "지역 업체", voucher: "지원사업", jobs: "채용공고", store: "셀러", web: "웹" };
 
+// 홈페이지 업종별 안내 페이지 (dotmate.co.kr/industry/<slug>/), 제안 메일에 링크로 붙습니다.
+export const LANDINGS: Record<string, string> = {
+  hospital: "병원",
+  "aesthetic-clinic": "피부과·성형외과",
+  pharmacy: "약국",
+  creator: "유튜버·크리에이터",
+  "local-store": "동네 가게",
+  academy: "학원",
+  manufacturing: "제조",
+  wholesale: "도매·유통",
+  "beauty-brand": "뷰티 브랜드",
+  "agri-food": "농식품",
+};
+
 export const PLACE_STATUS = ["새로 찾음", "검토", "연락함", "회신", "미팅", "제외", "수신거부"] as const;
 export type PlaceStatus = (typeof PLACE_STATUS)[number];
 export const OPEN_STATUS: PlaceStatus[] = ["새로 찾음", "검토", "연락함", "회신", "미팅"];
@@ -28,6 +42,7 @@ export type Group = {
   pitch?: string;
   keywords: string[];
   sources: SourceKind[];
+  landing?: string;
   counts?: { total: number; open: number; contacted: number; replied: number };
   createdAt: string;
 };
