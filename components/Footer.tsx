@@ -16,6 +16,7 @@ export default function Footer() {
               ))}
               <Link href="/portfolio/">포트폴리오</Link>
               <Link href="/diagnosis/">무료 .AX 진단</Link>
+              <Link href="/start/">상담하기</Link>
             </nav>
           </div>
           <dl className="footer-info">

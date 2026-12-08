@@ -19,6 +19,15 @@
         "ses:SendRawEmail"
       ],
       "Resource": "arn:aws:ses:ap-northeast-2:242126391246:identity/*dotmate.co.kr"
+    },
+    {
+      "Sid": "SaveLeads",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-northeast-2:242126391246:table/dotmate-sales"
     }
   ]
 }

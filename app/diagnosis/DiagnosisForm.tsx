@@ -3,12 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { privacy } from "@/lib/privacy";
+import { loadContext } from "@/lib/start";
 
 // 접수 주소: AWS Lambda Function URL (infra/diagnosis-form 참고). 값은 .env.production 의 NEXT_PUBLIC_FORM_ENDPOINT.
 const ENDPOINT = process.env.NEXT_PUBLIC_FORM_ENDPOINT;
 const SYSTEMS = ["쇼핑몰", "ERP", "앱", "홈페이지", "기타"];
 
 type Status = "idle" | "sending" | "done" | "error";
+
+// 메인 셀프 진단을 했거나 다른 페이지에서 넘어왔으면 그 내용도 함께 보냅니다.
+function ctx() {
+  const c = loadContext();
+  return { ...(c.page ? { page: c.page } : {}), ...(c.selfcheck ? { selfcheck: { ...c.selfcheck, hours: 0 } } : {}) };
+}
 
 export default function DiagnosisForm() {
   const [status, setStatus] = useState<Status>("idle");
@@ -34,7 +41,7 @@ export default function DiagnosisForm() {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...Object.fromEntries(fd.entries()), systems }),
+        body: JSON.stringify({ ...Object.fromEntries(fd.entries()), systems, kind: "diagnosis", ...ctx() }),
       });
       if (res.status === 400) {
         const body = await res.json().catch(() => ({}));

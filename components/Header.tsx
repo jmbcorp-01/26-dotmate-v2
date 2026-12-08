@@ -14,6 +14,7 @@ const links = [
   ...services.map((s) => ({ href: `/services/${s.slug}/`, label: `.AX ${s.name}` })),
   { href: "/portfolio/", label: "포트폴리오" },
   { href: "/diagnosis/", label: "무료 .AX 진단" },
+  { href: "/start/", label: "상담하기" },
 ];
 
 const norm = (p: string) => (p.endsWith("/") ? p : `${p}/`);
