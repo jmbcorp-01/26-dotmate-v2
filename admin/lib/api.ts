@@ -35,6 +35,17 @@ const MESSAGES: Record<string, string> = {
   proposal_closed: "닫힌 문서입니다. 다시 열고 고쳐 주세요.",
   expired: "열람 기간이 끝난 링크입니다.",
   quote_locked: "발송했거나 승인된 견적은 고칠 수 없습니다. \"수정본 만들기\"로 새 버전을 만드세요.",
+  youtube_key_invalid: "Google API 키가 올바르지 않거나 YouTube Data API가 사용 설정되지 않았습니다. \"보내는 사람·검색 키\"에서 확인해 주세요.",
+  youtube_quota: "오늘 YouTube 검색 한도를 다 썼습니다. 내일 다시 하거나 Claude 웹 검색(검색 키 지우기)으로 찾으세요.",
+  youtube_unreachable: "YouTube에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  youtube_error: "YouTube 검색 중 오류가 났습니다. 잠시 후 다시 시도해 주세요.",
+  keywords_required: "검색어를 넣거나 묶음의 \"찾는 말\"을 채워 주세요.",
+  website_required: "홈페이지 주소가 있어야 진단할 수 있습니다.",
+  opted_out: "수신거부한 주소입니다. 이 곳에는 보낼 수 없습니다.",
+  daily_cap: "오늘 발송 한도를 채웠습니다. 내일 이어서 보내 주세요(한도는 \"보내는 사람\"에서 바꿀 수 있음).",
+  email_invalid: "메일 주소를 확인해 주세요.",
+  key_invalid: "API 키 형식이 아닙니다. AIza로 시작하는 키를 그대로 붙여 넣어 주세요.",
+  draft_required: "먼저 초안을 써 주세요.",
   quote_empty: "견적 금액이 0원입니다. 항목을 먼저 넣어 주세요.",
 };
 export const errorText = (e: unknown) =>

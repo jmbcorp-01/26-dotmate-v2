@@ -15,6 +15,7 @@ import {
 import { makeProposalRoutes } from "./proposals.mjs";
 import { makeQuoteRoutes } from "./quotes.mjs";
 import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
+import { makeOutreachRoutes } from "./outreach.mjs";
 
 const TABLE = process.env.TABLE_NAME || "dotmate-sales";
 const REGION = process.env.AWS_REGION || "ap-northeast-2";
@@ -227,6 +228,7 @@ export async function authenticate(header) {
 // 타겟 DB 현황: pk=PROSMETA     sk=latest
 // 제안서: pk=PROP sk=<id>, 링크 코드: pk=PCODE sk=<code>, 열람 기록: pk=PROPVIEW#<id> (proposals.mjs)
 // 영업 준비(웹 조사): pk=CO#<id> sk=PREP
+// 홍보 대상·파트너: outreach.mjs 맨 위 참고
 // 견적서: pk=QUOTE sk=<id>, 링크 코드: pk=QCODE, 열람 기록: pk=QUOTEVIEW#<id>, 설정: pk=SETTINGS sk=quote (quotes.mjs)
 
 async function queryAll(params) {
@@ -533,6 +535,32 @@ let leadRoutes;
 const leads = () =>
   (leadRoutes ??= makeLeadRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, newId, str, getCompany, putCompany, addActivity, INDUSTRIES }));
 
+let outreachRoutes;
+const outreach = () =>
+  (outreachRoutes ??= makeOutreachRoutes({
+    db,
+    TABLE,
+    HttpError,
+    GetCommand,
+    PutCommand,
+    DeleteCommand,
+    BatchWriteCommand,
+    queryAll,
+    strip,
+    now,
+    newId,
+    str,
+    num,
+    oneOf,
+    putCompany,
+    addActivity,
+    INDUSTRIES,
+    aiUsage,
+    addAiUsage,
+    AI_KEY,
+    AI_MONTHLY_USD,
+  }));
+
 // ---------- 타겟 DB (국민연금 가입 사업장 자료) ----------
 // 관리자 화면이 공공데이터포털의 월간 CSV를 읽어 산업별로 분류한 행을 500개씩 보내고, 여기서는 저장·검색·등록만 합니다.
 
@@ -755,6 +783,8 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (seg[0] === "proposals") return proposals().authed(method, seg, body, user);
   if (seg[0] === "quotes" || (seg[0] === "settings" && seg[1] === "quote")) return quotes().authed(method, seg, body, user);
   if (seg[0] === "leads") return leads()(method, seg, body, user);
+  if (seg[0] === "outreach") return outreach().authed(method, seg, body, user);
+  if (seg[0] === "partners") return outreach().partnerRoutes(method, seg, body, user);
 
   if (method === "GET" && path === "/meta") return { stages: STAGES, industries: INDUSTRIES, scoreItems: SCORE_ITEMS, activityTypes: ACTIVITY_TYPES, leadStatus: LEAD_STATUS };
   if (method === "GET" && path === "/me") return { email: user.email };
@@ -905,7 +935,7 @@ export const handler = async (event) => {
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";
   if (method === "OPTIONS") return { statusCode: 204 };
   // 고객이 여는 제안서·견적서 링크만 인증 없이 받습니다.
-  const pub = /^\/public\/(p|q)\/([^/]+)(?:\/(approve|request))?$/.exec(path);
+  const pub = /^\/public\/(p|q|u|r|m)\/([^/]+)(?:\/(approve|request))?$/.exec(path);
   if (pub) {
     try {
       const ua = event.headers?.["user-agent"] || "";
@@ -924,6 +954,10 @@ export const handler = async (event) => {
         } catch {
           throw new HttpError(400, "bad_json");
         }
+      }
+      if (pub[1] === "u" || pub[1] === "r" || pub[1] === "m") {
+        if (pub[3]) return json(405, { ok: false, error: "method_not_allowed" });
+        return json(200, await outreach().publicRoute(pub[1], pub[2], method, body, meta));
       }
       return json(200, await quotes().publicRoute(method, pub[2], pub[3], body, meta));
     } catch (err) {

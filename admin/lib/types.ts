@@ -149,6 +149,8 @@ export type Lead = {
   budget?: string;
   page?: string;
   ref?: string;
+  src?: string; // 홍보 메일(o-코드)·소개 파트너(r-코드)
+  srcLabel?: string;
   proposalTitle?: string;
   companyId?: string;
   companyName?: string;

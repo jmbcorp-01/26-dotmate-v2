@@ -1,0 +1,238 @@
+// 홍보 대상(아웃바운드 발굴)용 Claude 호출: 묶음 추천, 모이는 곳 찾기(웹 검색), 제안 메일 초안, 메인 화면 시안.
+// 사실은 출처가 있는 것만, 연락처는 회사·채널이 업무용으로 공개한 것만 다룹니다.
+import Anthropic from "@anthropic-ai/sdk";
+import { AI_MODEL, AiError, costUsd } from "./ai-score.mjs";
+
+const SEARCH_USD = 0.01; // 웹 검색 1회 ($10 / 1,000회)
+
+export const DOTMATE = `닷메이트는 2017년부터 웹·앱·쇼핑몰·사내 시스템을 만들어 온 개발 회사입니다. 중소기업과 개인 사업자의 쇼핑몰·ERP·앱·홈페이지를 AI가 일하는 시스템으로 다시 만듭니다.
+대표 사례: K-뷰티 자사몰을 쇼피파이에서 자체 몰로 옮겨 내부 운영 업무 90% 이상 감소, 농산물 경매 플랫폼 2개월 출시, MBC 14F 플랫폼 개발과 3년 운영, 대표가 AI로 직접 만든 소셜 앱 '생각'(웹·iOS·안드로이드)을 개발 5일·출시 2일 만에 출시.
+첫 상품은 무료 AX 진단입니다(30분 미팅, 1주 안에 개선점 정리). 핵심 메시지: "같은 AI, 다른 결과" — AI 결과의 품질은 시스템을 아는 사람이 어떻게 시키느냐에 달려 있습니다.
+어조: 고객을 깎아내리지 않고, 과장·지어낸 수치 없이 우리 사례로 증명합니다.`;
+
+export const SOURCE_KINDS = {
+  youtube: "유튜브",
+  naver_place: "지역 업체(네이버·지도)",
+  voucher: "정부지원사업 선정 기업",
+  jobs: "개발자 채용 중인 기업",
+  store: "스마트스토어·와디즈 셀러",
+  web: "웹 검색",
+};
+
+const s = { type: "string" };
+const n = { type: "integer" };
+const arr = (items) => ({ type: "array", items });
+const obj = (props) => ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
+
+let client = null;
+const anthropic = (apiKey) => {
+  if (!apiKey) throw new AiError("ai_key_missing");
+  client ??= new Anthropic({ apiKey, timeout: 85_000, maxRetries: 0 });
+  return client;
+};
+
+function mapError(e, cost) {
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new AiError("ai_key_invalid");
+  if (e instanceof Anthropic.RateLimitError) return Object.assign(new AiError("ai_rate_limited"), { cost });
+  if (e instanceof Anthropic.APIConnectionError) return Object.assign(new AiError("ai_unreachable"), { cost });
+  if (e instanceof Anthropic.APIError) {
+    console.error("anthropic", e.status, e.message?.slice(0, 300));
+    return Object.assign(new AiError(e.status === 400 && /credit|billing/i.test(e.message || "") ? "ai_billing" : "ai_error"), { cost });
+  }
+  return e;
+}
+
+// JSON 스키마로 답을 받습니다. 웹 도구를 쓰면 pause_turn을 이어 받고, 마지막 도구 뒤의 글을 JSON으로 읽습니다.
+async function ask({ apiKey, system, input, schema, tools = [], maxTokens = 4000, timeout = 70_000, budgetMs = 45_000 }) {
+  const c = anthropic(apiKey);
+  const messages = [{ role: "user", content: input }];
+  const acc = [];
+  const started = Date.now();
+  let cost = 0;
+  let searches = 0;
+  let res;
+  try {
+    for (let turn = 0; turn < 4; turn++) {
+      res = await c.messages.create({
+        model: AI_MODEL,
+        max_tokens: maxTokens,
+        output_config: { effort: "low", format: { type: "json_schema", schema } },
+        ...(tools.length ? { tools } : {}),
+        system,
+        messages,
+      }, { timeout });
+      const sr = res.usage?.server_tool_use?.web_search_requests || 0;
+      searches += sr;
+      cost += costUsd(res.usage) + sr * SEARCH_USD;
+      acc.push(...res.content);
+      if (res.stop_reason !== "pause_turn" || Date.now() - started > budgetMs) break;
+      messages.splice(1, messages.length - 1, { role: "assistant", content: [...acc] });
+    }
+  } catch (e) {
+    throw mapError(e, cost);
+  }
+  if (res.stop_reason === "refusal") throw Object.assign(new AiError("ai_refused"), { cost });
+  const lastTool = acc.findLastIndex((b) => b.type !== "text");
+  const text = acc
+    .slice(lastTool + 1)
+    .map((b) => b.text || "")
+    .join("");
+  try {
+    return { out: JSON.parse(text), cost, model: res.model, searches };
+  } catch {
+    console.error("anthropic bad json", res.stop_reason);
+    throw Object.assign(new AiError("ai_error"), { cost });
+  }
+}
+
+const webSearch = (max) => ({ type: "web_search_20260209", name: "web_search", max_uses: max, user_location: { type: "approximate", country: "KR" } });
+const webFetch = (max) => ({ type: "web_fetch_20260209", name: "web_fetch", max_uses: max });
+
+// ---------- 1. 묶음 추천 ----------
+
+export async function suggestGroups({ apiKey, hint, existing, industries }) {
+  const schema = obj({
+    groups: arr(
+      obj({
+        name: s, // 예: "상담 예약이 많은 강남 성형외과"
+        industry: { type: "string", enum: industries },
+        tags: arr(s),
+        audience: s, // 누가 결정하는지
+        description: s, // 이 묶음의 상황 두세 문장
+        whyFit: s, // 닷메이트가 맞는 이유
+        pitch: s, // 제안 포인트 (무엇을 만들어 줄지)
+        keywords: arr(s), // 찾는 말 (유튜브·웹 검색어)
+        sources: arr({ type: "string", enum: Object.keys(SOURCE_KINDS) }),
+      }),
+    ),
+  });
+  const system = `${DOTMATE}
+
+당신은 닷메이트의 영업 전략가입니다. 닷메이트가 먼저 연락할 "홍보 대상 묶음"을 제안하세요.
+좋은 묶음의 조건:
+- 결정권자가 대표·원장·채널 운영자 본인이라 담당자를 찾을 필요가 적은 곳 (병원, 약국, 성형외과, 학원, 중대형 유튜버, 온라인 셀러 등)
+- 예약·상담 접수, 주문·재고, 회원·강의, 굿즈 쇼핑몰처럼 개발 수요가 분명한 곳
+- 업무용 연락처(채널 정보란의 비즈니스 메일, 홈페이지 문의 창구, 대표번호)를 공개하는 곳
+각 묶음마다 keywords에는 유튜브·웹에서 그 사람들을 찾을 검색어 4~6개, sources에는 찾기 좋은 곳 2~3개를 고르세요.
+- youtube: 유튜브 채널, naver_place: 지역 업체(네이버·지도), voucher: 정부지원사업(비대면·수출·디지털 전환 바우처) 선정 기업, jobs: 개발자를 뽑는 중소기업, store: 스마트스토어·와디즈 셀러, web: 일반 웹 검색
+이미 있는 묶음과 겹치지 않게 6개를 만드세요. 이름은 구체적으로(지역·규모·상황), 문장은 짧게.`;
+  const input = `${hint ? `요청: ${hint}\n` : ""}이미 있는 묶음: ${existing.length ? existing.join(", ") : "없음"}`;
+  const r = await ask({ apiKey, system, input, schema, maxTokens: 6000 });
+  return { groups: Array.isArray(r.out.groups) ? r.out.groups.slice(0, 8) : [], cost: r.cost, model: r.model };
+}
+
+// ---------- 2. 모이는 곳 찾기 (웹 검색) ----------
+
+const FIND_HOW = {
+  youtube: "유튜브에서 이 묶음에 해당하는 한국 채널(구독자 1천 명 이상)을 찾으세요. url은 채널 주소(youtube.com/@... 또는 /channel/...). 채널 정보란이나 영상 설명에 공개된 비즈니스 메일이 보이면 email에 적으세요.",
+  naver_place: "네이버 지도·플레이스, 지역 검색에서 이 묶음에 해당하는 업체를 찾으세요. 홈페이지가 없거나 낡은 곳, 예약을 전화로만 받는 곳을 우선하고 evidence에 그 사실을 쓰세요.",
+  voucher: "중소벤처기업부·창업진흥원·정보통신산업진흥원 등의 비대면 바우처, 수출바우처, 디지털 전환·스마트 상점 지원사업 선정 결과 공고에서 이 묶음에 해당하는 기업을 찾으세요. evidence에 어떤 사업에 선정됐는지와 공고 연도를 쓰세요.",
+  jobs: "사람인·원티드·잡코리아 등에서 웹·앱 개발자나 쇼핑몰 운영 개발자를 뽑고 있는 이 묶음의 중소기업을 찾으세요. evidence에 공고 제목과 날짜를 쓰세요. 연락처는 회사 대표 연락처만.",
+  store: "네이버 스마트스토어(브랜드스토어), 와디즈 펀딩에서 이 묶음에 해당하는 셀러·브랜드를 찾으세요. 리뷰·펀딩 금액이 늘어 자사몰이나 주문 관리가 필요해 보이는 곳을 우선하고 evidence에 근거를 쓰세요.",
+  web: "웹 검색으로 이 묶음에 해당하는 사업체를 찾으세요.",
+};
+
+export async function findPlaces({ apiKey, group, kind, query, known }) {
+  const schema = obj({
+    places: arr(
+      obj({
+        name: s,
+        url: s, // 채널·플레이스·공고 등 찾은 곳 주소
+        website: s, // 공식 홈페이지 (없으면 "")
+        email: s, // 공개된 업무용 메일 (없으면 "")
+        phone: s, // 대표번호 (없으면 "")
+        contactForm: s, // 문의 폼 주소 (없으면 "")
+        subscribers: n, // 유튜브 구독자 수, 모르면 0
+        evidence: s, // 제안 근거 한 줄
+        source: s, // 연락처·근거를 확인한 출처 주소
+      }),
+    ),
+    notes: s,
+  });
+  const system = `${DOTMATE}
+
+당신은 닷메이트의 영업 리서처입니다. 주어진 홍보 대상 묶음에 해당하는 연락 후보를 웹 검색으로 찾으세요.
+${FIND_HOW[kind] || FIND_HOW.web}
+
+원칙:
+- 실제로 검색 결과에서 확인한 곳만 적으세요. 이름이나 주소, 연락처를 지어내지 마세요.
+- 연락처는 사업체·채널이 업무용으로 공개한 것만: 비즈니스 메일, 대표번호, 문의 폼. 개인 휴대폰·개인 메일·집 주소는 찾더라도 적지 마세요. 없으면 빈 문자열.
+- 이미 알고 있는 후보 목록에 있는 곳은 빼세요.
+- 8~12곳, 검색은 5회 이내.`;
+  const input = [
+    `묶음: ${group.name}`,
+    group.description && `상황: ${group.description}`,
+    group.pitch && `제안 포인트: ${group.pitch}`,
+    `검색어: ${query || (group.keywords || []).join(", ")}`,
+    known.length ? `이미 알고 있는 후보: ${known.slice(0, 80).join(", ")}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const r = await ask({ apiKey, system, input, schema, tools: [webSearch(5)], maxTokens: 8000 });
+  return { places: Array.isArray(r.out.places) ? r.out.places.slice(0, 15) : [], notes: String(r.out.notes || ""), cost: r.cost, model: r.model, searches: r.searches };
+}
+
+// ---------- 3. 제안 메일 초안 ----------
+
+export async function draftMail({ apiKey, group, place, links, read }) {
+  const schema = obj({ subject: s, body: s, observation: s });
+  const system = `${DOTMATE}
+
+당신은 닷메이트 대표 이름으로 나갈 첫 제안 메일을 씁니다. 받는 사람은 ${SOURCE_KINDS[place.kind] || "사업체"}입니다.
+규칙:
+- 첫 문장은 상대의 구체적인 상황 하나를 짚습니다(채널 주제, 사이트의 예약 단계, 상담 창구, 쇼핑몰 구조 등). 확인한 사실만 쓰고, 모르면 일반론 대신 질문으로 바꾸세요. observation에는 그 근거를 한 줄로 적으세요.
+- 그 상황에 맞는 닷메이트의 제안 한 가지와 비슷한 사례 하나를 짧게.
+- 부탁은 하나: 무료 진단(30분) 또는 회신. 함께 보낼 링크가 있으면 본문에서 "아래 링크"라고 자연스럽게 언급만 하세요(주소는 시스템이 붙입니다).
+- 존댓말, 짧은 문장, 본문 8~12줄. 이모지·느낌표·과장 금지. 가격 약속 금지.
+- 제목은 25자 이내, "(광고)"는 넣지 마세요(시스템이 붙입니다). 맺음말 서명과 회사 정보, 수신거부 안내도 쓰지 마세요(시스템이 붙입니다). 본문은 "안녕하세요, {상대 이름} 님."으로 시작하고 "닷메이트 대표 이은정 드림"으로 끝내세요.`;
+  const input = [
+    `받는 곳: ${place.name} (${SOURCE_KINDS[place.kind] || place.kind})`,
+    place.url && `주소: ${place.url}`,
+    place.website && `홈페이지: ${place.website}`,
+    place.subscribers ? `구독자: ${place.subscribers.toLocaleString("ko-KR")}명` : null,
+    place.desc && `소개: ${String(place.desc).slice(0, 800)}`,
+    place.recent?.length ? `최근 영상: ${place.recent.slice(0, 5).join(" / ")}` : null,
+    place.evidence && `찾은 근거: ${place.evidence}`,
+    place.note && `메모: ${place.note}`,
+    `묶음: ${group.name}`,
+    group.pitch && `묶음 제안 포인트: ${group.pitch}`,
+    group.whyFit && `닷메이트가 맞는 이유: ${group.whyFit}`,
+    links.report && `함께 보낼 것: 이 회사 사이트 무료 진단 리포트 (속도·모바일·검색 점수)`,
+    links.report?.summary && `리포트 요약: ${links.report.summary}`,
+    links.mock && `함께 보낼 것: 이 회사 이름을 넣어 미리 만든 메인 화면 시안`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const r = await ask({ apiKey, system, input, schema, tools: read ? [webFetch(2)] : [], maxTokens: 3000, budgetMs: 35_000 });
+  return {
+    subject: String(r.out.subject || "").replace(/^\s*\(광고\)\s*/, "").slice(0, 80),
+    body: String(r.out.body || "").slice(0, 4000),
+    observation: String(r.out.observation || "").slice(0, 300),
+    cost: r.cost,
+    model: r.model,
+  };
+}
+
+// ---------- 4. 메인 화면 시안 ----------
+
+export async function makeMock({ apiKey, group, place }) {
+  const schema = obj({ title: s, html: s, concept: s });
+  const system = `당신은 닷메이트의 웹 디자이너입니다. 받는 회사를 위해 "이렇게 바뀔 수 있다"는 메인 화면 시안 한 장을 HTML로 만듭니다.
+규칙:
+- <body> 안에 들어갈 HTML 조각과 <style> 하나만. <script>, 외부 이미지·폰트·링크, iframe, form 금지. 이미지는 CSS 그라디언트·도형으로 대신하세요.
+- 섹션 4개 이내: 상단 바, 히어로(회사 이름과 핵심 문구, 대표 버튼), 핵심 기능 3가지(예약·상담·주문 등 그 업종에 맞는 AI 기능), 하단 문의.
+- 한국어, 글꼴은 system-ui. 폭 1200px 기준이지만 모바일에서도 깨지지 않게. 전체 6,000자 이내로 간결하게.
+- 회사 정보는 주어진 것만 쓰고, 가짜 수치·후기·가격을 넣지 마세요. 버튼과 링크는 동작하지 않아도 됩니다(href="#").
+- concept에는 이 시안의 의도를 두 문장으로.`;
+  const input = [
+    `회사: ${place.name}`,
+    place.desc && `소개: ${String(place.desc).slice(0, 600)}`,
+    place.evidence && `상황: ${place.evidence}`,
+    `업종 묶음: ${group.name}`,
+    group.pitch && `제안 포인트: ${group.pitch}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const r = await ask({ apiKey, system, input, schema, maxTokens: 6000, timeout: 80_000 });
+  return { title: String(r.out.title || place.name).slice(0, 100), html: String(r.out.html || ""), concept: String(r.out.concept || "").slice(0, 400), cost: r.cost, model: r.model };
+}
