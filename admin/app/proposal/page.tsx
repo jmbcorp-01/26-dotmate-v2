@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, errorText } from "@/lib/api";
@@ -8,6 +8,9 @@ import { useData } from "@/lib/useData";
 import {
   BLOCKS,
   STATUS_LABEL,
+  imageUrl,
+  pickReferences,
+  projects,
   templateFor,
   templateForAi,
   type BlockKey,
@@ -20,7 +23,13 @@ import ProposalDoc from "@/components/ProposalDoc";
 type Detail = { proposal: Proposal; views: ProposalView[] };
 type Row = Record<string, string>;
 
-const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }) : "-");
+const fmt = (iso?: string) =>
+  iso
+    ? new Date(iso).toLocaleString("ko-KR", {
+        dateStyle: "short",
+        timeStyle: "short",
+      })
+    : "-";
 
 // 블록별 입력 칸
 const ROWS: Partial<Record<BlockKey, { key: string; label: string }[]>> = {
@@ -90,11 +99,27 @@ function BlockEditor({ k, blocks, set }: { k: BlockKey; blocks: Blocks; set: (b:
       <div className="grid" style={{ gap: 8 }}>
         <label>
           <span className="small muted">제목</span>
-          <input value={blocks.cover?.title || ""} onChange={(e) => set({ ...blocks, cover: { subtitle: "", ...blocks.cover, title: e.target.value } })} />
+          <input
+            value={blocks.cover?.title || ""}
+            onChange={(e) =>
+              set({
+                ...blocks,
+                cover: { subtitle: "", ...blocks.cover, title: e.target.value },
+              })
+            }
+          />
         </label>
         <label>
           <span className="small muted">부제</span>
-          <input value={blocks.cover?.subtitle || ""} onChange={(e) => set({ ...blocks, cover: { title: "", ...blocks.cover, subtitle: e.target.value } })} />
+          <input
+            value={blocks.cover?.subtitle || ""}
+            onChange={(e) =>
+              set({
+                ...blocks,
+                cover: { title: "", ...blocks.cover, subtitle: e.target.value },
+              })
+            }
+          />
         </label>
       </div>
     );
@@ -133,6 +158,60 @@ function tidy(b: Blocks): Blocks {
   };
 }
 
+// "같은 일을 먼저 해냈습니다" 슬라이드에 넣을 포트폴리오 고르기. 아무것도 고르지 않으면 업종 기본값을 씁니다.
+function RefPicker({
+  limit,
+  industry,
+  value,
+  disabled,
+  set,
+}: {
+  limit: number;
+  industry?: string;
+  value: string[];
+  disabled: boolean;
+  set: (v: string[]) => void;
+}) {
+  const auto = pickReferences(templateFor(industry), undefined, limit).map((x) => x.slug);
+  const toggle = (slug: string) => set(value.includes(slug) ? value.filter((s) => s !== slug) : [...value, slug]);
+  return (
+    <section className="card form block-edit">
+      <div className="spread">
+        <h2 style={{ margin: 0, fontSize: 16 }}>
+          레퍼런스 (포트폴리오) <span className="small muted">최대 {limit}개 · 고른 순서대로 나옵니다</span>
+        </h2>
+        {value.length > 0 && !disabled && (
+          <button className="btn ghost small" onClick={() => set([])}>
+            업종 기본값으로
+          </button>
+        )}
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        {value.length
+          ? `${value.length}개 골랐습니다.`
+          : `고르지 않으면 업종 기본값을 씁니다: ${auto.map((s) => projects.find((x) => x.slug === s)?.client).join(", ")}`}
+      </p>
+      <div className="ref-pick">
+        {projects.map((x) => {
+          const n = value.indexOf(x.slug);
+          return (
+            <label key={x.slug} className={n >= 0 ? "on" : value.length === 0 && auto.includes(x.slug) ? "auto" : ""}>
+              <input type="checkbox" disabled={disabled || (n < 0 && value.length >= limit)} checked={n >= 0} onChange={() => toggle(x.slug)} />
+              {imageUrl(x) && <img src={imageUrl(x)} alt="" />}
+              <span>
+                {n >= 0 && <b>{n + 1}. </b>}
+                <strong>{x.client}</strong>
+                <br />
+                <span className="muted">{x.title}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export default function ProposalEditor() {
   const router = useRouter();
   const [id, setId] = useState<string | null>(null);
@@ -150,12 +229,14 @@ export default function ProposalEditor() {
   const [copied, setCopied] = useState(false);
   const [usage, setUsage] = useState<{ usd: number; cap: number } | null>(null);
   const [instruction, setInstruction] = useState("");
+  const [refs, setRefs] = useState<string[]>([]);
 
   const p = data?.proposal;
   const load = (x: Proposal) => {
     setTitle(x.title);
     setBlocks(x.blocks || {});
     setFlags(x.flags || {});
+    setRefs(x.refs || []);
     setDirty(false);
   };
   useEffect(() => {
@@ -203,7 +284,10 @@ export default function ProposalEditor() {
 
   const save = () =>
     run("save", async () => {
-      const r = await api<Proposal>(`/proposals/${p.id}`, { method: "PUT", body: { title, blocks: tidy(blocks), flags } });
+      const r = await api<Proposal>(`/proposals/${p.id}`, {
+        method: "PUT",
+        body: { title, blocks: tidy(blocks), flags, refs },
+      });
       load(r);
       reload();
     });
@@ -212,7 +296,10 @@ export default function ProposalEditor() {
     run("ai", async () => {
       if (dirty && !confirm("저장하지 않은 수정 내용이 AI 초안으로 바뀝니다. 계속할까요?")) return;
       if (!dirty && !confirm(`지금 맞춤 블록을 AI 초안으로 바꿀까요?${instruction.trim() ? " (대표 지시문 반영)" : ""} (30초 정도 걸립니다)`)) return;
-      const r = await api<{ proposal: Proposal; usage: { usd: number; cap: number } }>(`/proposals/${p.id}/ai`, {
+      const r = await api<{
+        proposal: Proposal;
+        usage: { usd: number; cap: number };
+      }>(`/proposals/${p.id}/ai`, {
         method: "POST",
         body: { template: templateForAi(templateFor(p.industry)), instruction },
       });
@@ -224,7 +311,10 @@ export default function ProposalEditor() {
   const send = () =>
     run("send", async () => {
       if (dirty) {
-        const r = await api<Proposal>(`/proposals/${p.id}`, { method: "PUT", body: { title, blocks: tidy(blocks), flags } });
+        const r = await api<Proposal>(`/proposals/${p.id}`, {
+          method: "PUT",
+          body: { title, blocks: tidy(blocks), flags, refs },
+        });
         load(r);
       }
       await api(`/proposals/${p.id}/send`, { method: "POST", body: { days } });
@@ -295,20 +385,25 @@ export default function ProposalEditor() {
         <section className="card form" style={{ marginBottom: 16 }}>
           <label>
             <span className="small">
-              <strong>AI 지시문</strong> <span className="muted">(선택) 수집한 기업 데이터보다 먼저 따릅니다. 제안할 시스템, 범위, 단계, 기간, 비용 기준을 적어 주세요.</span>
+              <strong>AI 지시문</strong>{" "}
+              <span className="muted">(선택) 수집한 기업 데이터보다 먼저 따릅니다. 제안할 시스템, 범위, 단계, 기간, 비용 기준을 적어 주세요.</span>
             </span>
             <textarea
               rows={4}
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              placeholder={"예: 굿즈몰만이 아니라 팬 멤버십·커뮤니티·AI 상담 챗봇을 묶은 자체 팬 플랫폼으로 제안.\nPoC 없이 정밀 컨설팅 → 3개월 구축 → 운영 순서. 구축 비용은 8,000만~1.2억 원 범위.\nMBC 14F 플랫폼 운영 경험을 근거로."}
+              placeholder={
+                "예: 굿즈몰만이 아니라 팬 멤버십·커뮤니티·AI 상담 챗봇을 묶은 자체 팬 플랫폼으로 제안.\nPoC 없이 정밀 컨설팅 → 3개월 구축 → 운영 순서. 구축 비용은 8,000만~1.2억 원 범위.\nMBC 14F 플랫폼 운영 경험을 근거로."
+              }
             />
           </label>
           <div className="row">
             <button className="btn" disabled={!!busy} onClick={aiDraft}>
               {busy === "ai" ? "AI가 쓰는 중... (약 30초)" : instruction.trim() ? "지시문대로 AI 맞춤 블록 채우기" : "AI로 맞춤 블록 채우기"}
             </button>
-            {p.aiInstruction && p.aiInstruction !== instruction && <span className="small muted">지난번 지시문과 다릅니다. 채우면 새 지시문이 저장됩니다.</span>}
+            {p.aiInstruction && p.aiInstruction !== instruction && (
+              <span className="small muted">지난번 지시문과 다릅니다. 채우면 새 지시문이 저장됩니다.</span>
+            )}
           </div>
         </section>
       )}
@@ -323,7 +418,8 @@ export default function ProposalEditor() {
           </div>
         ) : unverified.length > 0 ? (
           <p className="notice" style={{ margin: 0 }}>
-            AI가 쓴 블록 {unverified.length}개를 확인해야 발송할 수 있습니다: {unverified.map((b) => b.label).join(", ")}. 사실과 다른 내용이 없는지 보고 각 블록의 &quot;확인함&quot;을 누르세요.
+            AI가 쓴 블록 {unverified.length}개를 확인해야 발송할 수 있습니다: {unverified.map((b) => b.label).join(", ")}. 사실과 다른 내용이 없는지 보고 각
+            블록의 &quot;확인함&quot;을 누르세요.
           </p>
         ) : (
           <div className="row">
@@ -348,7 +444,9 @@ export default function ProposalEditor() {
             </a>
           </div>
         )}
-        {link && <p className="small muted">링크를 메일이나 메시지로 직접 보내세요. 고객이 열면 열람 기록이 남고, 처음 열었을 때 기업 활동 기록에도 남습니다.</p>}
+        {link && (
+          <p className="small muted">링크를 메일이나 메시지로 직접 보내세요. 고객이 열면 열람 기록이 남고, 처음 열었을 때 기업 활동 기록에도 남습니다.</p>
+        )}
       </section>
 
       <div className="tabs" role="tablist">
@@ -363,35 +461,51 @@ export default function ProposalEditor() {
       {tab === "edit" && (
         <div className="grid" style={{ gap: 12 }}>
           {keys.map(({ key, label }) => (
-            <section key={key} className={`card form block-edit${flags[key] ? " doc-flag" : ""}`}>
-              <div className="spread">
-                <h2 style={{ margin: 0, fontSize: 16 }}>
-                  {label} {flags[key] && <span className="badge warn">AI 초안 · 확인 필요</span>}
-                </h2>
-                {flags[key] && !closed && (
-                  <button
-                    className="btn small"
-                    onClick={() => {
-                      const { [key]: _, ...rest } = flags;
-                      setFlags(rest);
-                      setDirty(true);
-                    }}
-                  >
-                    확인함
-                  </button>
-                )}
-              </div>
-              <fieldset disabled={closed} style={{ border: 0, padding: 0, margin: 0 }}>
-                <BlockEditor k={key} blocks={blocks} set={edit} />
-              </fieldset>
-            </section>
+            <Fragment key={key}>
+              <section className={`card form block-edit${flags[key] ? " doc-flag" : ""}`}>
+                <div className="spread">
+                  <h2 style={{ margin: 0, fontSize: 16 }}>
+                    {label} {flags[key] && <span className="badge warn">AI 초안 · 확인 필요</span>}
+                  </h2>
+                  {flags[key] && !closed && (
+                    <button
+                      className="btn small"
+                      onClick={() => {
+                        const { [key]: _, ...rest } = flags;
+                        setFlags(rest);
+                        setDirty(true);
+                      }}
+                    >
+                      확인함
+                    </button>
+                  )}
+                </div>
+                <fieldset disabled={closed} style={{ border: 0, padding: 0, margin: 0 }}>
+                  <BlockEditor k={key} blocks={blocks} set={edit} />
+                </fieldset>
+              </section>
+              {key === (p.kind === "intro" ? "cover" : "roi") && (
+                <RefPicker
+                  limit={p.kind === "intro" ? 6 : 3}
+                  industry={p.industry}
+                  value={refs}
+                  disabled={closed}
+                  set={(v) => {
+                    setRefs(v);
+                    setDirty(true);
+                  }}
+                />
+              )}
+            </Fragment>
           ))}
           {p.kind === "intro" && (
-            <p className="small muted">회사소개서는 표지 말고는 모든 기업에 같은 표준 내용(회사 개요, 경쟁력, 레퍼런스, 서비스, 수행 방법)이 들어갑니다. 미리보기에서 확인하세요.</p>
+            <p className="small muted">
+              회사소개서는 표지 말고는 모든 기업에 같은 표준 내용(회사 개요, 경쟁력, 레퍼런스, 서비스, 수행 방법)이 들어갑니다. 미리보기에서 확인하세요.
+            </p>
           )}
         </div>
       )}
-      {tab === "preview" && <ProposalDoc kind={p.kind} companyName={p.companyName} industry={p.industry} blocks={tidy(blocks)} flags={flags} />}
+      {tab === "preview" && <ProposalDoc kind={p.kind} companyName={p.companyName} industry={p.industry} blocks={tidy(blocks)} flags={flags} refs={refs} />}
 
       {data.views.length > 0 && (
         <section className="card" style={{ marginTop: 16 }}>

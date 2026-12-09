@@ -1849,3 +1849,35 @@ textarea:focus {
   border-radius: 12px;
   background: var(--white);
 }
+
+/* 제안서 편집: 레퍼런스 고르기 */
+.ref-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.ref-pick label {
+  display: grid;
+  grid-template-columns: auto 64px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ref-pick label.on {
+  border-color: var(--dot);
+  background: var(--dot-soft);
+}
+.ref-pick label.auto {
+  border-style: dashed;
+}
+.ref-pick img {
+  width: 64px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #f5f5f7;
+}

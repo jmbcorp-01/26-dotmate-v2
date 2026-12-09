@@ -7,7 +7,7 @@ import {
   PROCESS,
   SITE_URL,
   imageUrl,
-  referencesFor,
+  pickReferences,
   services,
   templateFor,
   type BlockKey,
@@ -20,9 +20,16 @@ type Props = {
   industry?: string;
   blocks: Blocks;
   flags?: Partial<Record<BlockKey, true>>; // 편집기 미리보기에서만: 확인 안 된 블록 표시
+  refs?: string[]; // 직접 고른 포트폴리오 slug
 };
 
-type SlideDef = { key: string; section: string; flagged?: boolean; tone?: "red"; body: React.ReactNode };
+type SlideDef = {
+  key: string;
+  section: string;
+  flagged?: boolean;
+  tone?: "red";
+  body: React.ReactNode;
+};
 
 const list = <T,>(v: T[] | undefined, max: number) => (v || []).slice(0, max);
 
@@ -98,8 +105,8 @@ function Closing({ steps = [] }: { steps?: string[] }) {
   );
 }
 
-function Refs({ industry, limit }: { industry?: string; limit: number }) {
-  const items = referencesFor(templateFor(industry)).slice(0, limit);
+function Refs({ industry, limit, picked }: { industry?: string; limit: number; picked?: string[] }) {
+  const items = pickReferences(templateFor(industry), picked, limit);
   return (
     <>
       <div className={`refs refs-${limit}`}>
@@ -119,14 +126,12 @@ function Refs({ industry, limit }: { industry?: string; limit: number }) {
           </a>
         ))}
       </div>
-      <p className="refs-extra">
-        {EXTRA_REFERENCES.map((r) => r.title).join(", ")}도 닷메이트가 만들었습니다.
-      </p>
+      <p className="refs-extra">{EXTRA_REFERENCES.map((r) => r.title).join(", ")}도 닷메이트가 만들었습니다.</p>
     </>
   );
 }
 
-function miniSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}): SlideDef[] {
+function miniSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}, refs?: string[]): SlideDef[] {
   const problems = list(b.problems, 3);
   const areas = list(b.areas, 4);
   const ba = list(b.beforeAfter, 3);
@@ -227,7 +232,7 @@ function miniSlides(companyName: string, industry: string | undefined, b: Blocks
     body: (
       <>
         <h2>같은 일을 먼저 해냈습니다</h2>
-        <Refs industry={industry} limit={3} />
+        <Refs industry={industry} limit={3} picked={refs} />
       </>
     ),
   });
@@ -256,11 +261,17 @@ function miniSlides(companyName: string, industry: string | undefined, b: Blocks
         </>
       ),
     });
-  s.push({ key: "closing", section: "다음 단계", tone: "red", flagged: f.nextStep, body: <Closing steps={b.nextStep} /> });
+  s.push({
+    key: "closing",
+    section: "다음 단계",
+    tone: "red",
+    flagged: f.nextStep,
+    body: <Closing steps={b.nextStep} />,
+  });
   return s;
 }
 
-function introSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}): SlideDef[] {
+function introSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}, refs?: string[]): SlideDef[] {
   return [
     {
       key: "cover",
@@ -309,7 +320,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
       body: (
         <>
           <h2>지금도 돌아가는 시스템들</h2>
-          <Refs industry={industry} limit={6} />
+          <Refs industry={industry} limit={6} picked={refs} />
         </>
       ),
     },
@@ -353,7 +364,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
   ];
 }
 
-export default function ProposalDoc({ kind, companyName, industry, blocks, flags }: Props) {
-  const slides = kind === "intro" ? introSlides(companyName, industry, blocks, flags) : miniSlides(companyName, industry, blocks, flags);
+export default function ProposalDoc({ kind, companyName, industry, blocks, flags, refs }: Props) {
+  const slides = kind === "intro" ? introSlides(companyName, industry, blocks, flags, refs) : miniSlides(companyName, industry, blocks, flags, refs);
   return <Deck slides={slides} companyName={companyName} />;
 }

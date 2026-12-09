@@ -53,11 +53,12 @@ export type Proposal = {
   aiModel?: string;
   aiAt?: string;
   aiInstruction?: string;
+  refs?: string[]; // 직접 고른 포트폴리오 slug (비면 업종 기본값)
   createdAt: string;
   updatedAt: string;
 };
 export type ProposalView = { at: string; device?: string };
-export type PublicProposal = Pick<Proposal, "kind" | "title" | "companyName" | "industry" | "blocks" | "sentAt" | "expiresAt">;
+export type PublicProposal = Pick<Proposal, "kind" | "title" | "companyName" | "industry" | "blocks" | "refs" | "sentAt" | "expiresAt">;
 
 export const STATUS_LABEL: Record<Proposal["status"], string> = { draft: "작성 중", sent: "발송됨", closed: "닫힘" };
 
@@ -269,7 +270,13 @@ export const PROCESS = [
   { step: "운영·고도화", body: "운영하면서 AI 기능을 계속 개선하고 장애에 대응합니다.", period: "월 단위", price: "월 50만~300만 원" },
 ];
 
-export { services };
+export { services, projects };
+
+// 직접 고른 포트폴리오(picked)가 있으면 그 순서대로, 없으면 업종 템플릿 순서로 보여 줍니다.
+export function pickReferences(t: Template, picked: string[] | undefined, limit: number): Project[] {
+  const chosen = (picked || []).map((s) => projects.find((p) => p.slug === s)).filter((p): p is Project => !!p);
+  return (chosen.length ? chosen : referencesFor(t)).slice(0, limit);
+}
 
 export function referencesFor(t: Template): Project[] {
   const order = [...t.references, ...projects.map((p) => p.slug)];
