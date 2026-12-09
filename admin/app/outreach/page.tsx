@@ -5,6 +5,7 @@
 // 메일은 서버가 보내지 않습니다. 제목 "(광고)", 보내는 사람 정보, 수신거부 링크는 서버가 항상 붙입니다.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import OutreachImport from "@/components/OutreachImport";
 import { api, errorText } from "@/lib/api";
 import { INDUSTRIES } from "@/lib/types";
 import {
@@ -13,6 +14,10 @@ import {
   PLACE_STATUS,
   SOURCE_KINDS,
   SOURCE_SHORT,
+  HOSP_CLASS,
+  HOSP_SUBJECT,
+  KAKAO_CATEGORY,
+  SIDO,
   fmtDate,
   fmtNum,
   isNight,
@@ -77,7 +82,9 @@ export default function OutreachPage() {
     setMsg("");
     try {
       const r = await api<{ created: Group[]; usage: Usage }>("/outreach/suggest", { method: "POST", body: { hint } });
-      setMsg(`Claude가 묶음 ${r.created.length}개를 추천했습니다. 왼쪽 "추천"에서 검토하고 "사용"을 누르세요. (이번 달 AI 사용 $${r.usage.usd.toFixed(2)} / $${r.usage.cap})`);
+      setMsg(
+        `Claude가 묶음 ${r.created.length}개를 추천했습니다. 왼쪽 "추천"에서 검토하고 "사용"을 누르세요. (이번 달 AI 사용 $${r.usage.usd.toFixed(2)} / $${r.usage.cap})`,
+      );
       setPanel("");
       await load();
       if (r.created[0]) pick(r.created[0].id);
@@ -131,15 +138,15 @@ export default function OutreachPage() {
       {panel === "suggest" && <SuggestPanel busy={busy === "suggest"} onRun={suggest} />}
 
       {data && !data.groups.length && (
-        <div className="card empty">
-          아직 묶음이 없습니다. "Claude에게 추천받기"를 누르거나 "새 묶음"으로 병원, 약국, 유튜버 같은 묶음을 만드세요.
-        </div>
+        <div className="card empty">아직 묶음이 없습니다. "Claude에게 추천받기"를 누르거나 "새 묶음"으로 병원, 약국, 유튜버 같은 묶음을 만드세요.</div>
       )}
 
       {data && data.groups.length > 0 && (
         <div className="ot-layout">
           <aside className="card ot-groups">
-            <p className="small muted">오늘 보낸 메일 {data.sentToday} / 하루 한도 {data.settings.dailyCap}</p>
+            <p className="small muted">
+              오늘 보낸 메일 {data.sentToday} / 하루 한도 {data.settings.dailyCap}
+            </p>
             {(["활성", "추천", "보관"] as const).map((st) =>
               byStatus[st].length ? (
                 <div key={st}>
@@ -162,7 +169,13 @@ export default function OutreachPage() {
               ) : null,
             )}
           </aside>
-          <div>{group ? <GroupDetail key={group.id} group={group} settings={data.settings} onChange={load} onGone={() => (pick(""), load())} /> : <div className="card empty">왼쪽에서 묶음을 고르세요.</div>}</div>
+          <div>
+            {group ? (
+              <GroupDetail key={group.id} group={group} settings={data.settings} onChange={load} onGone={() => (pick(""), load())} />
+            ) : (
+              <div className="card empty">왼쪽에서 묶음을 고르세요.</div>
+            )}
+          </div>
         </div>
       )}
     </>
@@ -294,7 +307,11 @@ function GroupForm({ group, onSaved, onCancel }: { group?: Group; onSaved: (g: G
         <legend className="small muted">찾을 곳</legend>
         {(Object.keys(SOURCE_KINDS) as SourceKind[]).map((k) => (
           <label key={k} className="check">
-            <input type="checkbox" checked={f.sources.includes(k)} onChange={(e) => setF({ ...f, sources: e.target.checked ? [...f.sources, k] : f.sources.filter((x) => x !== k) })} />
+            <input
+              type="checkbox"
+              checked={f.sources.includes(k)}
+              onChange={(e) => setF({ ...f, sources: e.target.checked ? [...f.sources, k] : f.sources.filter((x) => x !== k) })}
+            />
             {SOURCE_KINDS[k]}
           </label>
         ))}
@@ -316,12 +333,23 @@ function SettingsPanel({ settings, onSaved }: { settings: OutreachSettings; onSa
   const [s, setS] = useState(settings.sender);
   const [cap, setCap] = useState(settings.dailyCap);
   const [key, setKey] = useState("");
+  const [dataKey, setDataKey] = useState("");
+  const [kakaoKey, setKakaoKey] = useState("");
   const [err, setErr] = useState("");
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
     try {
-      await api("/outreach/settings", { method: "PUT", body: { sender: s, dailyCap: cap, ...(key ? { googleKey: key.trim() } : {}) } });
+      await api("/outreach/settings", {
+        method: "PUT",
+        body: {
+          sender: s,
+          dailyCap: cap,
+          ...(key ? { googleKey: key.trim() } : {}),
+          ...(dataKey ? { dataKey: dataKey.trim() } : {}),
+          ...(kakaoKey ? { kakaoKey: kakaoKey.trim() } : {}),
+        },
+      });
       onSaved();
     } catch (e) {
       setErr(errorText(e));
@@ -353,11 +381,26 @@ function SettingsPanel({ settings, onSaved }: { settings: OutreachSettings; onSa
       </label>
       <h2 style={{ marginTop: 8 }}>검색 키 (Google API 키)</h2>
       <p className="small muted">
-        유튜브 채널 검색(YouTube Data API v3)과 사이트 속도 진단(PageSpeed Insights API)에 씁니다. 없으면 유튜브는 Claude 웹 검색으로 찾습니다.
-        Google Cloud 콘솔 → API 및 서비스 → 두 API "사용 설정" → 사용자 인증 정보 → API 키 만들기. 무료 한도는 하루 유튜브 검색 약 100회입니다.
+        유튜브 채널 검색(YouTube Data API v3)과 사이트 속도 진단(PageSpeed Insights API)에 씁니다. 없으면 유튜브는 Claude 웹 검색으로 찾습니다. Google Cloud
+        콘솔 → API 및 서비스 → 두 API "사용 설정" → 사용자 인증 정보 → API 키 만들기. 무료 한도는 하루 유튜브 검색 약 100회입니다.
       </p>
       <p className="small">지금 키: {settings.googleKey || "없음"}</p>
       <input placeholder="새 키를 붙여 넣으면 바뀝니다 (AIza...)" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
+      <h2 style={{ marginTop: 8 }}>공공데이터포털 인증키</h2>
+      <p className="small muted">
+        &quot;병의원 명단(심평원)&quot;에 씁니다. 서버에 이미 있는 공공데이터포털 키(타겟 DB에서 쓰는 키)를 그대로 쓰니, 그 키를 발급받은 계정으로
+        data.go.kr에서 &quot;건강보험심사평가원_병원정보서비스&quot;를 활용신청(자동 승인)만 하면 됩니다. 다른 키를 쓰려면 일반 인증키(Decoding)를 붙여
+        넣으세요. 승인 뒤 실제로 쓰이기까지 1~2시간 걸릴 수 있습니다.
+      </p>
+      <p className="small">지금 키: {settings.dataKey || "없음"}</p>
+      <input placeholder="새 키를 붙여 넣으면 바뀝니다" value={dataKey} onChange={(e) => setDataKey(e.target.value)} autoComplete="off" />
+      <h2 style={{ marginTop: 8 }}>카카오 REST API 키</h2>
+      <p className="small muted">
+        &quot;카카오맵 지역 검색&quot;에 씁니다. developers.kakao.com → 내 애플리케이션 → 앱 만들기 → 앱 키의 &quot;REST API 키&quot;. 앱 설정에서
+        카카오맵(로컬) 사용을 켜야 합니다. 무료 한도는 하루 10만 건입니다.
+      </p>
+      <p className="small">지금 키: {settings.kakaoKey || "없음"}</p>
+      <input placeholder="새 키를 붙여 넣으면 바뀝니다" value={kakaoKey} onChange={(e) => setKakaoKey(e.target.value)} autoComplete="off" />
       <div className="row">
         <button className="btn">저장</button>
         {settings.googleKey && (
@@ -382,7 +425,11 @@ function OptoutPanel() {
   const [items, setItems] = useState<{ email: string; via: string; at: string; placeName?: string }[] | null>(null);
   const [email, setEmail] = useState("");
   const [err, setErr] = useState("");
-  const load = () => api<{ items: typeof items }>("/outreach/optouts").then((r) => setItems(r.items || []), (e) => setErr(errorText(e)));
+  const load = () =>
+    api<{ items: typeof items }>("/outreach/optouts").then(
+      (r) => setItems(r.items || []),
+      (e) => setErr(errorText(e)),
+    );
   useEffect(() => {
     load();
   }, []);
@@ -413,7 +460,11 @@ function OptoutPanel() {
           {items.map((x) => (
             <li key={x.email} className="spread">
               <span>
-                {x.email} <span className="small muted">· {x.via} · {fmtDate(x.at)}{x.placeName ? ` · ${x.placeName}` : ""}</span>
+                {x.email}{" "}
+                <span className="small muted">
+                  · {x.via} · {fmtDate(x.at)}
+                  {x.placeName ? ` · ${x.placeName}` : ""}
+                </span>
               </span>
             </li>
           ))}
@@ -431,6 +482,9 @@ function GroupDetail({ group, settings, onChange, onGone }: { group: Group; sett
   const [kind, setKind] = useState<SourceKind>(group.sources[0] || "youtube");
   const [query, setQuery] = useState("");
   const [minSubs, setMinSubs] = useState(1000);
+  const [opt, setOpt] = useState({ sido: "110000", clCd: "31", subject: "", area: "", minYears: 0, max: 100, regions: "", category: "" });
+  const setO = (k: keyof typeof opt) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setOpt({ ...opt, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [adding, setAdding] = useState(false);
@@ -457,8 +511,13 @@ function GroupDetail({ group, settings, onChange, onGone }: { group: Group; sett
     setBusy("find");
     setMsg("");
     try {
-      const r = await api<{ added: number; skipped: number; via: string; notes?: string }>(`/outreach/groups/${group.id}/find`, { method: "POST", body: { kind, query, minSubs } });
-      setMsg(`${r.via}로 ${r.added}곳을 새로 찾았습니다.${r.skipped ? ` (이미 있거나 조건에 안 맞는 ${r.skipped}곳 제외)` : ""}${r.notes ? ` ${r.notes}` : ""}`);
+      const r = await api<{ added: number; skipped: number; via: string; notes?: string }>(`/outreach/groups/${group.id}/find`, {
+        method: "POST",
+        body: { kind, query, minSubs, ...opt },
+      });
+      setMsg(
+        `${r.via}로 ${r.added}곳을 새로 찾았습니다.${r.skipped ? ` (이미 있거나 조건에 안 맞는 ${r.skipped}곳 제외)` : ""}${r.notes ? ` ${r.notes}` : ""}`,
+      );
       await load();
       onChange();
     } catch (e) {
@@ -577,17 +636,87 @@ function GroupDetail({ group, settings, onChange, onGone }: { group: Group; sett
             </option>
           ))}
         </select>
-        <input placeholder={`검색어 (비우면 찾는 말: ${group.keywords.slice(0, 3).join(", ") || "없음"})`} value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+        {kind === "hira" ? (
+          <>
+            <select value={opt.sido} onChange={setO("sido")} aria-label="시도">
+              {SIDO.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+            <select value={opt.clCd} onChange={setO("clCd")} aria-label="종별">
+              {HOSP_CLASS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+            <select value={opt.subject} onChange={setO("subject")} aria-label="진료과목">
+              {HOSP_SUBJECT.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+            <input
+              placeholder="시군구 (예: 강남구, 서초구, 분당구) 비우면 시도 전체"
+              value={opt.area}
+              onChange={setO("area")}
+              style={{ flex: 1, minWidth: 200 }}
+            />
+            <label className="check">
+              개원
+              <input type="number" min={0} max={50} value={opt.minYears} onChange={setO("minYears")} style={{ width: 56 }} />년 이상
+            </label>
+          </>
+        ) : kind === "kakao" ? (
+          <>
+            <input
+              placeholder={`업종 검색어 (비우면: ${group.keywords[0] || "없음"})`}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{ width: 200 }}
+            />
+            <input
+              placeholder="지역 여러 개를 쉼표로 (예: 강남구, 서초구, 분당구, 일산동구)"
+              value={opt.regions}
+              onChange={setO("regions")}
+              style={{ flex: 1, minWidth: 220 }}
+            />
+            <select value={opt.category} onChange={setO("category")} aria-label="업종 제한">
+              {KAKAO_CATEGORY.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : kind === "list" ? null : (
+          <input
+            placeholder={`검색어 (비우면 찾는 말: ${group.keywords.slice(0, 3).join(", ") || "없음"})`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            style={{ flex: 1, minWidth: 200 }}
+          />
+        )}
+        {(kind === "hira" || kind === "kakao") && (
+          <label className="check" title="한 번에 가져올 최대 개수">
+            최대
+            <input type="number" min={1} max={300} value={opt.max} onChange={setO("max")} style={{ width: 64 }} />곳
+          </label>
+        )}
         {kind === "youtube" && !ytNoKey && (
           <label className="check" title="이보다 구독자가 적은 채널은 건너뜁니다">
             구독자
-            <input type="number" min={0} step={1000} value={minSubs} onChange={(e) => setMinSubs(Number(e.target.value))} style={{ width: 90 }} />
-            명 이상
+            <input type="number" min={0} step={1000} value={minSubs} onChange={(e) => setMinSubs(Number(e.target.value))} style={{ width: 90 }} />명 이상
           </label>
         )}
-        <button className="btn" disabled={!!busy} onClick={find}>
-          {busy === "find" ? "찾는 중... (최대 2분)" : "모이는 곳 찾기"}
-        </button>
+        {kind !== "list" && (
+          <button className="btn" disabled={!!busy} onClick={find}>
+            {busy === "find" ? "찾는 중... (최대 2분)" : "모이는 곳 찾기"}
+          </button>
+        )}
         <button className="btn ghost" onClick={() => setAdding(!adding)}>
           직접 추가
         </button>
@@ -597,15 +726,35 @@ function GroupDetail({ group, settings, onChange, onGone }: { group: Group; sett
           ? "검색 키가 없어 유튜브도 Claude 웹 검색으로 찾습니다(구독자 수는 부정확할 수 있음). 키를 넣으면 YouTube 검색으로 정확한 구독자 수와 채널 소개의 비즈니스 메일까지 가져옵니다."
           : kind === "youtube"
             ? "YouTube 검색으로 채널을 찾고, 채널 소개에 공개된 비즈니스 메일을 함께 가져옵니다."
-            : "Claude가 웹 검색으로 찾습니다(1회 약 $0.2~0.4, 1분 안팎). 공개된 업무용 연락처만, 출처와 함께 모읍니다."}
+            : kind === "hira"
+              ? settings.dataKey
+                ? "건강보험심사평가원 병원정보서비스 명단에서 바로 가져옵니다(무료). 개원일·의사 수·대표번호가 함께 옵니다. 메일은 없으니 홈페이지 문의 폼이나 전화로 연락하세요."
+                : '공공데이터포털 인증키가 필요합니다. 위 "보내는 사람·검색 키"에서 넣어 주세요.'
+              : kind === "kakao"
+                ? settings.kakaoKey
+                  ? "카카오맵에서 지역마다 최대 45곳씩 가져옵니다(무료). 지역을 잘게 나눌수록 많이 모입니다. 이름·전화·주소·카카오맵 링크가 옵니다."
+                  : '카카오 REST API 키가 필요합니다. 위 "보내는 사람·검색 키"에서 넣어 주세요.'
+                : kind === "list"
+                  ? "정부지원사업 선정 공고, 박람회 참가사, 협회 회원사, 통신판매사업자 명단처럼 이미 있는 명단을 한꺼번에 넣습니다."
+                  : "Claude가 웹 검색으로 찾습니다(1회 약 $0.2~0.4, 1분 안팎). 공개된 업무용 연락처만, 출처와 함께 모읍니다."}
       </p>
       {msg && <p className="notice ok">{msg}</p>}
+      {kind === "list" && <OutreachImport group={group} onDone={(m) => (setMsg(m), load(), onChange())} />}
       {adding && <PlaceForm groupId={group.id} onSaved={() => (setAdding(false), load(), onChange())} onCancel={() => setAdding(false)} />}
 
-      {places && !shown.length && <p className="empty">{places.length ? "진행 중인 곳이 없습니다. \"전체\"를 눌러 보세요." : "아직 모은 곳이 없습니다. \"모이는 곳 찾기\"를 눌러 보세요."}</p>}
+      {places && !shown.length && (
+        <p className="empty">{places.length ? '진행 중인 곳이 없습니다. "전체"를 눌러 보세요.' : '아직 모은 곳이 없습니다. "모이는 곳 찾기"를 눌러 보세요.'}</p>
+      )}
       <div className="ot-places">
         {shown.map((p) => (
-          <PlaceCard key={p.id} place={p} group={group} open={open === p.id} onToggle={() => setOpen(open === p.id ? "" : p.id)} onChange={(np) => (np ? setPlaces((ps) => ps?.map((x) => (x.id === np.id ? np : x)) || null) : load(), onChange())} />
+          <PlaceCard
+            key={p.id}
+            place={p}
+            group={group}
+            open={open === p.id}
+            onToggle={() => setOpen(open === p.id ? "" : p.id)}
+            onChange={(np) => (np ? setPlaces((ps) => ps?.map((x) => (x.id === np.id ? np : x)) || null) : load(), onChange())}
+          />
         ))}
       </div>
     </section>
@@ -656,7 +805,19 @@ function PlaceForm({ groupId, onSaved, onCancel }: { groupId: string; onSaved: (
 }
 
 // ---------- 모이는 곳 카드 + 제안 메일 ----------
-function PlaceCard({ place: p, group, open, onToggle, onChange }: { place: Place; group: Group; open: boolean; onToggle: () => void; onChange: (p?: Place) => void }) {
+function PlaceCard({
+  place: p,
+  group,
+  open,
+  onToggle,
+  onChange,
+}: {
+  place: Place;
+  group: Group;
+  open: boolean;
+  onToggle: () => void;
+  onChange: (p?: Place) => void;
+}) {
   const [err, setErr] = useState("");
   async function patch(body: Partial<Place>) {
     setErr("");
@@ -689,7 +850,14 @@ function PlaceCard({ place: p, group, open, onToggle, onChange }: { place: Place
             )}
           </p>
           <p className="small muted" style={{ marginTop: 4 }}>
-            {[p.query && `"${p.query}" 검색`, p.videos ? `영상 ${p.videos.toLocaleString("ko-KR")}개` : "", p.evidence].filter(Boolean).join(" · ")}
+            {[
+              p.query && (["hira", "kakao", "list"].includes(p.kind) ? p.query : `"${p.query}" 검색`),
+              p.address,
+              p.videos ? `영상 ${p.videos.toLocaleString("ko-KR")}개` : "",
+              p.evidence,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           <p className="small ot-contacts">
             {p.email ? <span title={p.emailSource ? `출처: ${p.emailSource}` : ""}>✉ {p.email}</span> : <span className="muted">공개 메일 없음</span>}
@@ -756,7 +924,11 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
       },
       () => {},
     );
-    if (p.draft) api<{ mail: Mail }>(`${base}/compose`, { method: "POST", body: {} }).then((r) => setMail(r.mail), () => {});
+    if (p.draft)
+      api<{ mail: Mail }>(`${base}/compose`, { method: "POST", body: {} }).then(
+        (r) => setMail(r.mail),
+        () => {},
+      );
   }, [base, p.draft]);
 
   async function run<T>(name: string, fn: () => Promise<T>) {
@@ -834,7 +1006,9 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
 
   const dirty = subject !== (p.draft?.subject || "") || body !== (p.draft?.body || "");
   const mailto = mail ? `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}` : "";
-  const gmail = mail ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}` : "";
+  const gmail = mail
+    ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`
+    : "";
   const site = p.website || (p.kind !== "youtube" ? p.url : "");
   const night = isNight();
 
@@ -860,7 +1034,9 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
             </>
           ) : (
             <>
-              <p className="small muted">{site ? "속도·모바일·검색 점수와 기본 점검을 리포트 링크로 만듭니다(무료, 30초~1분)." : "홈페이지 주소가 있어야 만들 수 있습니다."}</p>
+              <p className="small muted">
+                {site ? "속도·모바일·검색 점수와 기본 점검을 리포트 링크로 만듭니다(무료, 30초~1분)." : "홈페이지 주소가 있어야 만들 수 있습니다."}
+              </p>
               <button className="btn small ghost" style={{ marginTop: 6 }} disabled={!site || !!busy} onClick={makeReport}>
                 {busy === "report" ? "진단하는 중..." : "리포트 만들기"}
               </button>

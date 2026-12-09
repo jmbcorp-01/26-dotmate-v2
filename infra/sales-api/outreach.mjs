@@ -9,13 +9,14 @@
 //   추적 코드:  pk=OCODE         sk=<code>  { kind: place|partner, groupId, placeId | partnerId }
 //   수신거부:   pk=OPTOUT        sk=<이메일 소문자>
 //   하루 기록:  pk=OSENT         sk=<YYYY-MM-DD>
-//   설정:       pk=SETTINGS      sk=outreach  (보내는 사람, 검색 키, 하루 한도)
+//   설정:       pk=SETTINGS      sk=outreach  (보내는 사람, 검색 키(Google·공공데이터·카카오), 하루 한도)
 //   파트너:     pk=PARTNER       sk=<id>
 //
 // 법 기준(정보통신망법 제50조, 시행령 제61조): 제목 앞 "(광고)", 본문에 보내는 사람 명칭·주소·연락처, 무료 수신거부 방법.
 // 메일은 서버가 보내지 않습니다. 관리자가 확인한 뒤 자기 메일 앱으로 한 통씩 보내고 "보냄"으로 기록합니다.
 import { randomBytes } from "node:crypto";
 import { SOURCE_KINDS } from "./outreach-ai.mjs";
+import { findHira, findKakao, SourceError } from "./outreach-sources.mjs";
 
 export const PLACE_STATUS = ["새로 찾음", "검토", "연락함", "회신", "미팅", "제외", "수신거부"];
 const OPEN_STATUS = ["새로 찾음", "검토", "연락함", "회신", "미팅"];
@@ -133,9 +134,10 @@ export function makeOutreachRoutes(ctx) {
   // ---------- 설정 ----------
   async function settings() {
     const r = (await get("SETTINGS", "outreach")) || {};
-    return { sender: { ...DEFAULT_SENDER, ...(r.sender || {}) }, googleKey: r.googleKey || process.env.GOOGLE_API_KEY || "", dailyCap: r.dailyCap || 30, raw: r };
+    return { sender: { ...DEFAULT_SENDER, ...(r.sender || {}) }, googleKey: r.googleKey || process.env.GOOGLE_API_KEY || "", dataKey: r.dataKey || process.env.DATA_GO_KR_KEY || "", kakaoKey: r.kakaoKey || "", dailyCap: r.dailyCap || 30, raw: r };
   }
-  const publicSettings = (st) => ({ sender: st.sender, dailyCap: st.dailyCap, googleKey: st.googleKey ? `${st.googleKey.slice(0, 4)}…${st.googleKey.slice(-4)}` : "" });
+  const mask = (k) => (k ? `${k.slice(0, 4)}…${k.slice(-4)}` : "");
+  const publicSettings = (st) => ({ sender: st.sender, dailyCap: st.dailyCap, googleKey: mask(st.googleKey), dataKey: st.raw.dataKey ? mask(st.dataKey) : st.dataKey ? "서버 기본 키 사용 중" : "", kakaoKey: mask(st.kakaoKey) });
 
   // ---------- AI 공통 ----------
   async function withAi(fn) {
@@ -217,6 +219,7 @@ export function makeOutreachRoutes(ctx) {
       subscribers: num(b.subscribers, 0, 1e10) ?? prev.subscribers,
       videos: num(b.videos, 0, 1e7) ?? prev.videos,
       desc: str(b.desc, 1500) ?? prev.desc,
+      address: b.address === "" ? "" : str(b.address, 200) ?? prev.address,
       evidence: str(b.evidence, 400) ?? prev.evidence,
       note: b.note === "" ? "" : str(b.note, 2000) ?? prev.note,
       status: oneOf(b.status, PLACE_STATUS) ?? prev.status ?? "새로 찾음",
@@ -326,7 +329,46 @@ export function makeOutreachRoutes(ctx) {
     let found = [];
     let via = "";
     let notes = "";
-    if (kind === "youtube" && st.googleKey) {
+    const isKnown = (name, u) => known.name.has(nameKey(name)) || (u && known.url.has(urlKey(httpUrl(u) || u)));
+    const fromList = (r, label, extra = {}) =>
+      r.places.map((x) => ({ data: { ...x, kind }, extra: { query: label, via, ...extra } }));
+    if (kind === "hira" || kind === "kakao") {
+      try {
+        if (kind === "hira") {
+          via = "심평원 병의원 명단";
+          const r = await findHira({
+            key: st.dataKey,
+            sido: str(b.sido, 10),
+            clCd: str(b.clCd, 4),
+            subject: str(b.subject, 4),
+            area: str(b.area, 200) || "",
+            minYears: num(b.minYears, 0, 50) ?? 0,
+            name: str(b.name, 40) || "",
+            max: num(b.max, 1, 300) ?? 100,
+            known: isKnown,
+          });
+          found = fromList(r, [b.area, b.minYears ? `개원 ${b.minYears}년 이상` : ""].filter(Boolean).join(" · ") || "전체");
+          notes = `명단 ${r.scanned.toLocaleString("ko-KR")}곳 중 조건에 맞는 곳을 골랐습니다.`;
+        } else {
+          via = "카카오맵 검색";
+          const r = await findKakao({
+            key: st.kakaoKey,
+            keyword: query || (group.keywords || [])[0] || "",
+            regions: str(b.regions, 1000) || "",
+            category: str(b.category, 4),
+            max: num(b.max, 1, 300) ?? 150,
+            known: isKnown,
+          });
+          found = fromList(r, query || (group.keywords || [])[0] || "");
+          notes = `검색 ${r.calls}번 (지역 ${r.queries}곳)으로 모았습니다.`;
+        }
+      } catch (e) {
+        if (e instanceof SourceError) throw new HttpError(e.status, e.code);
+        throw e;
+      }
+    } else if (kind === "list") {
+      throw new HttpError(400, "use_import");
+    } else if (kind === "youtube" && st.googleKey) {
       found = await findYoutube(group, query, st.googleKey, known, num(b.minSubs, 0, 1e9) ?? 1000);
       via = "YouTube 검색";
     } else {
@@ -358,6 +400,58 @@ export function makeOutreachRoutes(ctx) {
       added++;
     }
     return { added, skipped, via, notes, usage: await aiUsage() };
+  }
+
+  // 명단 파일(CSV)·문서에서 뽑은 곳을 한꺼번에 넣습니다. 한 번에 200곳까지.
+  async function importRows(gid, b, user) {
+    await getGroup(gid);
+    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 200) : [];
+    if (!rows.length) throw new HttpError(400, "rows_required");
+    const label = str(b.source, 80) || "명단 파일";
+    const sourceUrl = httpUrl(b.sourceUrl) || "";
+    const places = await placesOf(gid);
+    const known = {
+      url: new Set(places.flatMap((p) => [p.url, p.website]).filter(Boolean).map(urlKey)),
+      name: new Set(places.map((p) => nameKey(p.name))),
+    };
+    let added = 0;
+    let skipped = 0;
+    for (const r of rows) {
+      if (!r || typeof r !== "object") continue;
+      const name = str(r.name, 120);
+      const site = httpUrl(r.website) || (str(r.website, 120) && /^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(str(r.website, 120)) ? `http://${str(r.website, 120)}` : "");
+      if (!name || known.name.has(nameKey(name)) || (site && known.url.has(urlKey(site)))) {
+        skipped++;
+        continue;
+      }
+      const email = isEmail(str(r.email, 120)) ? str(r.email, 120).toLowerCase() : "";
+      try {
+        await newPlace(
+          gid,
+          {
+            name,
+            kind: "list",
+            website: site,
+            url: httpUrl(r.url) || "",
+            phone: str(r.phone, 30) || "",
+            email,
+            emailSource: email ? sourceUrl || site : "",
+            address: str(r.address, 200) || "",
+            evidence: str(r.evidence, 400) || label,
+            desc: str(r.desc, 1500) || "",
+          },
+          { query: label, via: "명단 가져오기", foundSource: sourceUrl || undefined },
+          user,
+        );
+      } catch {
+        skipped++;
+        continue;
+      }
+      known.name.add(nameKey(name));
+      if (site) known.url.add(urlKey(site));
+      added++;
+    }
+    return { added, skipped };
   }
 
   // ---------- 무료 진단 리포트 (PageSpeed Insights + 페이지 기본 점검) ----------
@@ -570,7 +664,17 @@ export function makeOutreachRoutes(ctx) {
         if (!/^[A-Za-z0-9_-]{20,60}$/.test(b.googleKey.trim())) throw new HttpError(400, "key_invalid");
         googleKey = b.googleKey.trim();
       }
-      const item = { pk: "SETTINGS", sk: "outreach", sender, googleKey: googleKey || undefined, dailyCap: num(b.dailyCap, 1, 200) ?? st.dailyCap, updatedAt: now(), by: user.email };
+      // 공공데이터포털 키(인코딩된 것도 받음), 카카오 REST API 키
+      const keyOf = (name, re) => {
+        if (b[name] === "") return "";
+        if (typeof b[name] !== "string") return st.raw[name] || "";
+        const v = b[name].trim();
+        if (!re.test(v)) throw new HttpError(400, "key_invalid");
+        return v;
+      };
+      const dataKey = keyOf("dataKey", /^[A-Za-z0-9%+/=_-]{20,200}$/);
+      const kakaoKey = keyOf("kakaoKey", /^[A-Za-z0-9]{20,64}$/);
+      const item = { pk: "SETTINGS", sk: "outreach", sender, googleKey: googleKey || undefined, dataKey: dataKey || undefined, kakaoKey: kakaoKey || undefined, dailyCap: num(b.dailyCap, 1, 200) ?? st.dailyCap, updatedAt: now(), by: user.email };
       await put(item);
       return publicSettings(await settings());
     }
@@ -624,6 +728,16 @@ export function makeOutreachRoutes(ctx) {
         return { ok: true };
       }
       if (seg.length === 4 && seg[3] === "find" && method === "POST") return find(gid, b, user);
+      if (seg.length === 4 && seg[3] === "import" && method === "POST") return importRows(gid, b, user);
+      if (seg.length === 4 && seg[3] === "extract" && method === "POST") {
+        const group = await getGroup(gid);
+        const pdf = typeof b.pdf === "string" && b.pdf.length < 5_500_000 && /^[A-Za-z0-9+/=]+$/.test(b.pdf.slice(0, 200)) ? b.pdf : "";
+        const text = str(b.text, 60_000) || "";
+        if (!pdf && text.length < 20) throw new HttpError(400, "body_required");
+        const { extractCompanies } = await import("./outreach-ai.mjs");
+        const r = await withAi(() => extractCompanies({ apiKey: AI_KEY, group, text, pdf, hint: str(b.hint, 300) || "" }));
+        return { places: r.places, title: r.title, notes: r.notes, usage: await aiUsage() };
+      }
       if (seg.length === 4 && seg[3] === "places" && method === "POST") {
         await getGroup(gid);
         return strip(await newPlace(gid, b, { via: "직접 추가" }, user));

@@ -1881,3 +1881,21 @@ textarea:focus {
   border-radius: 4px;
   background: #f5f5f7;
 }
+
+/* 홍보 대상: 명단 가져오기 */
+.ot-import {
+  margin: 8px 0 12px;
+}
+.ot-import-preview {
+  margin: 0;
+  padding-left: 18px;
+}
+.ot-import-list {
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
