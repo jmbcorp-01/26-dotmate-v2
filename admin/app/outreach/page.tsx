@@ -586,7 +586,7 @@ function GroupDetail({ group, settings, onChange, onGone }: { group: Group; sett
           </label>
         )}
         <button className="btn" disabled={!!busy} onClick={find}>
-          {busy === "find" ? "찾는 중... (최대 1분)" : "모이는 곳 찾기"}
+          {busy === "find" ? "찾는 중... (최대 2분)" : "모이는 곳 찾기"}
         </button>
         <button className="btn ghost" onClick={() => setAdding(!adding)}>
           직접 추가
@@ -597,7 +597,7 @@ function GroupDetail({ group, settings, onChange, onGone }: { group: Group; sett
           ? "검색 키가 없어 유튜브도 Claude 웹 검색으로 찾습니다(구독자 수는 부정확할 수 있음). 키를 넣으면 YouTube 검색으로 정확한 구독자 수와 채널 소개의 비즈니스 메일까지 가져옵니다."
           : kind === "youtube"
             ? "YouTube 검색으로 채널을 찾고, 채널 소개에 공개된 비즈니스 메일을 함께 가져옵니다."
-            : "Claude가 웹 검색으로 찾습니다(1회 약 $0.1~0.2). 공개된 업무용 연락처만, 출처와 함께 모읍니다."}
+            : "Claude가 웹 검색으로 찾습니다(1회 약 $0.2~0.4, 1분 안팎). 공개된 업무용 연락처만, 출처와 함께 모읍니다."}
       </p>
       {msg && <p className="notice ok">{msg}</p>}
       {adding && <PlaceForm groupId={group.id} onSaved={() => (setAdding(false), load(), onChange())} onCancel={() => setAdding(false)} />}
