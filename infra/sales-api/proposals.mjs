@@ -34,6 +34,8 @@ export function cleanBlocks(b) {
 }
 
 const cleanFlags = (f) => Object.fromEntries(BLOCK_KEYS.filter((k) => f && f[k] === true).map((k) => [k, true]));
+// 직접 고른 포트폴리오 slug (최대 6개, 순서 유지)
+const cleanRefs = (v) => [...new Set(v.filter((s) => typeof s === "string" && /^[a-z0-9-]{1,60}$/.test(s)))].slice(0, 6);
 
 const newCode = () => randomBytes(9).toString("base64url"); // 12자, 추측 불가
 
@@ -90,6 +92,7 @@ export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutComman
         title: str(body.title, 120) || prev.title,
         blocks: body.blocks ? cleanBlocks(body.blocks) : prev.blocks,
         flags: body.flags ? cleanFlags(body.flags) : prev.flags,
+        refs: Array.isArray(body.refs) ? cleanRefs(body.refs) : prev.refs,
       };
       await put(item);
       return strip(item);
@@ -183,6 +186,7 @@ export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutComman
       companyName: item.companyName,
       industry: item.industry,
       blocks: item.blocks,
+      refs: item.refs,
       sentAt: item.sentAt,
       expiresAt: item.expiresAt,
     };
