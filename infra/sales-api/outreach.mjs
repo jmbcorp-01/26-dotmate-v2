@@ -98,10 +98,11 @@ export function footer(sender, code, origin) {
 export function composeMail({ sender, place, draft, links, landing }) {
   const subject = `(광고) ${String(draft.subject || "").replace(/^\s*\(광고\)\s*/, "")}`.trim();
   const add = [
+    links.proposal && `${place.name} 맞춤 제안서: ${ADMIN}/p/?c=${links.proposal}`,
     links.intro && place.introCode && `닷메이트 회사소개서: ${ADMIN}/p/?c=${place.introCode}`,
     links.report && `무료 진단 리포트: ${ADMIN}/r/?c=${place.code}`,
     links.mock && `메인 화면 시안: ${ADMIN}/m/?c=${place.code}`,
-    landing && LANDINGS[landing] && `${LANDINGS[landing]}을 위한 닷메이트: ${SITE}/industry/${landing}/?src=o-${place.code}`,
+    landing && LANDINGS[landing] && `닷메이트 ${LANDINGS[landing]} 안내: ${SITE}/industry/${landing}/?src=o-${place.code}`,
     `무료 AX 진단 신청: ${SITE}/diagnosis/?src=o-${place.code}`,
   ].filter(Boolean);
   const origin = place.kind === "youtube" ? "유튜브 채널 정보란" : place.emailSource ? "공개된 홈페이지·게시물" : "";
@@ -115,6 +116,19 @@ export function makeOutreachRoutes(ctx) {
   const get = async (pk, sk) => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk, sk } }))).Item;
   const put = (Item) => db.send(new PutCommand({ TableName: TABLE, Item }));
   const del = (pk, sk) => db.send(new DeleteCommand({ TableName: TABLE, Key: { pk, sk } }));
+
+  // 타겟 기업에 만든 맞춤 제안서(미니) 중 가장 최근 것. 닫힌 것은 뺍니다.
+  async function latestProposal(companyId) {
+    if (!companyId) return null;
+    const items = await queryAll({
+      KeyConditionExpression: "pk = :p",
+      FilterExpression: "companyId = :c AND kind = :k AND #s <> :closed",
+      ExpressionAttributeNames: { "#s": "status" },
+      ExpressionAttributeValues: { ":p": "PROP", ":c": companyId, ":k": "mini", ":closed": "closed" },
+    });
+    return items.sort((a, b) => String(b.sentAt || b.createdAt).localeCompare(String(a.sentAt || a.createdAt)))[0] || null;
+  }
+  const proposalBrief = (x) => (x ? { id: x.id, title: x.title, code: x.code || null, status: x.status } : null);
 
   // ---------- 설정 ----------
   async function settings() {
@@ -623,8 +637,8 @@ export function makeOutreachRoutes(ctx) {
       const action = seg[4];
       if (!action && method === "GET") {
         const p = await getPlace(gid, pid);
-        const [report, mock] = await Promise.all([get(`OG#${gid}`, `REPORT#${pid}`), get(`OG#${gid}`, `MOCK#${pid}`)]);
-        return { place: strip(p), report: report ? strip(report) : null, mock: mock ? { title: mock.title, concept: mock.concept, at: mock.at } : null };
+        const [report, mock, prop] = await Promise.all([get(`OG#${gid}`, `REPORT#${pid}`), get(`OG#${gid}`, `MOCK#${pid}`), latestProposal(p.companyId)]);
+        return { place: strip(p), report: report ? strip(report) : null, mock: mock ? { title: mock.title, concept: mock.concept, at: mock.at } : null, proposal: proposalBrief(prop) };
       }
       if (!action && method === "PUT") {
         const p = await getPlace(gid, pid);
@@ -655,18 +669,43 @@ export function makeOutreachRoutes(ctx) {
         const report = b.withReport && p.hasReport ? await get(`OG#${gid}`, `REPORT#${pid}`) : null;
         const withMock = !!(b.withMock && p.hasMock);
         const recent = p.kind === "youtube" && p.channelId && st.googleKey ? await recentVideos(p.channelId, st.googleKey) : [];
+        // 타겟 기업에 맞춤 제안서가 있으면 그 내용을 기준으로 씁니다.
+        const prop = b.withProposal !== false ? await latestProposal(p.companyId) : null;
         const { draftMail } = await import("./outreach-ai.mjs");
         const r = await withAi(() =>
-          draftMail({ apiKey: AI_KEY, group, place: { ...p, recent }, links: { report: report ? { summary: report.summary } : null, mock: withMock, intro: withIntro }, read: b.read !== false && !!(p.website || p.url) }),
+          draftMail({
+            apiKey: AI_KEY,
+            group,
+            place: { ...p, recent },
+            links: { report: report ? { summary: report.summary } : null, mock: withMock, intro: withIntro, proposal: prop ? { title: prop.title, blocks: prop.blocks || {}, linked: !!prop.code } : null },
+            read: b.read !== false && !!(p.website || p.url),
+          }),
         );
-        const draft = { subject: r.subject, body: r.body, observation: r.observation, withReport: !!report, withMock, withIntro, model: r.model, at: now() };
+        const draft = {
+          subject: r.subject,
+          body: r.body,
+          observation: r.observation,
+          withReport: !!report,
+          withMock,
+          withIntro,
+          proposalId: prop?.id,
+          proposalTitle: prop?.title,
+          proposalCode: prop?.code || undefined,
+          model: r.model,
+          at: now(),
+        };
         const saved = await savePlace({ ...p, draft, status: p.status === "새로 찾음" ? "검토" : p.status });
-        return { place: strip(saved), mail: composeMail({ sender: st.sender, place: saved, draft, links: { report: !!report, mock: withMock, intro: withIntro }, landing: group.landing }), usage: await aiUsage() };
+        return {
+          place: strip(saved),
+          mail: composeMail({ sender: st.sender, place: saved, draft, links: { report: !!report, mock: withMock, intro: withIntro, proposal: draft.proposalCode }, landing: group.landing }),
+          proposal: proposalBrief(prop),
+          usage: await aiUsage(),
+        };
       }
       if (action === "compose" && method === "POST") {
         const [group, p, st] = await Promise.all([getGroup(gid), getPlace(gid, pid), settings()]);
         if (!p.draft) throw new HttpError(400, "draft_required");
-        return { mail: composeMail({ sender: st.sender, place: p, draft: p.draft, links: { report: p.draft.withReport, mock: p.draft.withMock, intro: p.draft.withIntro }, landing: group.landing }) };
+        return { mail: composeMail({ sender: st.sender, place: p, draft: p.draft, links: { report: p.draft.withReport, mock: p.draft.withMock, intro: p.draft.withIntro, proposal: p.draft.proposalCode }, landing: group.landing }) };
       }
       // 관리자가 자기 메일 앱으로 보낸 뒤 기록합니다.
       if (action === "sent" && method === "POST") {
@@ -680,7 +719,7 @@ export function makeOutreachRoutes(ctx) {
         await put({ pk: "OSENT", sk: today(), count: n + 1, updatedAt: now() });
         const log = [...(p.log || []), { at: now(), type: "메일", to, subject: str(b.subject, 120) || p.draft?.subject || "" }].slice(-20);
         const saved = await savePlace({ ...p, sentAt: p.sentAt || now(), lastSentAt: now(), sentTo: to, status: ["새로 찾음", "검토"].includes(p.status) ? "연락함" : p.status, log });
-        await addActivity(p.companyId, { type: "메일", body: `홍보 메일 발송: ${log.at(-1).subject} (${to})${p.draft?.withIntro ? " · 회사소개서" : ""}${p.draft?.withReport ? " · 진단 리포트" : ""}${p.draft?.withMock ? " · 시안" : ""}` }, user).catch(() => {});
+        await addActivity(p.companyId, { type: "메일", body: `홍보 메일 발송: ${log.at(-1).subject} (${to})${p.draft?.proposalCode ? ` · 맞춤 제안서 "${p.draft.proposalTitle}"` : ""}${p.draft?.withIntro ? " · 회사소개서" : ""}${p.draft?.withReport ? " · 진단 리포트" : ""}${p.draft?.withMock ? " · 시안" : ""}` }, user).catch(() => {});
         return { place: strip(saved), sentToday: n + 1 };
       }
       // 전화·문의 폼으로 연락한 기록

@@ -19,6 +19,7 @@ import {
   type Group,
   type OutreachSettings,
   type Place,
+  type ProposalBrief,
   type Report,
   type SourceKind,
 } from "@/lib/outreach";
@@ -736,6 +737,8 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
   const [withReport, setWithReport] = useState(p.draft?.withReport ?? !!p.hasReport);
   const [withMock, setWithMock] = useState(p.draft?.withMock ?? !!p.hasMock);
   const [withIntro, setWithIntro] = useState(p.draft?.withIntro ?? true);
+  const [proposal, setProposal] = useState<ProposalBrief | null>(null);
+  const [withProposal, setWithProposal] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
@@ -743,10 +746,13 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
   const base = `/outreach/places/${group.id}/${p.id}`;
 
   useEffect(() => {
-    api<{ report: Report | null; mock: { title: string; concept: string } | null }>(base).then(
+    api<{ report: Report | null; mock: { title: string; concept: string } | null; proposal: ProposalBrief | null }>(base).then(
       (r) => {
         setReport(r.report);
         setMock(r.mock);
+        setProposal(r.proposal);
+        // 맞춤 제안서가 있으면 회사소개서 대신 제안서를 보내는 것이 기본입니다.
+        if (r.proposal && !p.draft) setWithIntro(false);
       },
       () => {},
     );
@@ -781,7 +787,7 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
     });
   const draft = () =>
     run("draft", async () => {
-      const r = await api<{ place: Place; mail: Mail }>(`${base}/draft`, { method: "POST", body: { withReport, withMock, withIntro } });
+      const r = await api<{ place: Place; mail: Mail }>(`${base}/draft`, { method: "POST", body: { withReport, withMock, withIntro, withProposal } });
       setSubject(r.place.draft?.subject || "");
       setBody(r.place.draft?.body || "");
       setMail(r.mail);
@@ -886,6 +892,21 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
         </div>
       </div>
 
+      {proposal && (
+        <p className="small" style={{ marginTop: 12, marginBottom: 0 }}>
+          <label className="check" style={{ display: "inline-flex" }}>
+            <input type="checkbox" checked={withProposal} onChange={(e) => setWithProposal(e.target.checked)} />
+            <span>
+              맞춤 제안서 <Link href={`/proposal/?id=${proposal.id}`}>&quot;{proposal.title}&quot;</Link> 기준으로 쓰기
+            </span>
+          </label>{" "}
+          <span className="muted">
+            {proposal.code
+              ? "메일 본문을 제안서 내용에 맞춰 쓰고, 제안서 링크를 넣습니다."
+              : "제안서 발송 링크가 아직 없어 내용만 반영합니다. 링크까지 넣으려면 제안서 화면에서 '발송 링크 만들기'를 누른 뒤 초안을 다시 쓰세요."}
+          </span>
+        </p>
+      )}
       <div className="row" style={{ marginTop: 12 }}>
         <label className="check" title="받는 곳 전용 회사소개서 링크를 만들어 넣습니다. 넣으면 이 곳이 타겟 기업과 영업 건(발굴)으로 먼저 등록됩니다.">
           <input type="checkbox" checked={withIntro} onChange={(e) => setWithIntro(e.target.checked)} />
@@ -908,7 +929,7 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
         <p className="small muted" style={{ marginTop: 8 }}>
           {p.companyId && (
             <>
-              <Link href={`/company/?id=${p.companyId}`}>타겟 기업에서 보기</Link> (회신이 오면 거기서 맞춤 제안서를 만드세요)
+              <Link href={`/company/?id=${p.companyId}`}>타겟 기업에서 보기</Link> (거기서 맞춤 제안서를 만들면 메일 초안이 그 제안서를 기준으로 쓰입니다)
             </>
           )}
           {p.introId && (
