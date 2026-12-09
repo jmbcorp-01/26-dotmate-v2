@@ -111,7 +111,10 @@ export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutComman
       const company = await getCompany(prev.companyId);
       const children = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": `CO#${prev.companyId}` }, ScanIndexForward: false });
       const template = cleanValue(body.template, 0) || {};
+      // 대표 지시문: 수집한 데이터보다 우선하는 제안 방향 (다음에 다시 채울 때 쓰도록 저장)
+      const instruction = typeof body.instruction === "string" ? body.instruction.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, 3000) : prev.aiInstruction || "";
       const draft = await ai({
+        instruction,
         company,
         template,
         activities: children.filter((c) => c.sk.startsWith("ACT#")),
@@ -119,7 +122,7 @@ export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutComman
         prep: children.find((c) => c.sk === "PREP"),
       });
       const blocks = cleanBlocks(draft.blocks);
-      const item = { ...prev, blocks, flags: Object.fromEntries(Object.keys(blocks).map((k) => [k, true])), aiModel: draft.model, aiAt: now() };
+      const item = { ...prev, blocks, flags: Object.fromEntries(Object.keys(blocks).map((k) => [k, true])), aiModel: draft.model, aiAt: now(), aiInstruction: instruction || undefined };
       await put(item);
       return { proposal: strip(item), usage: draft.usage };
     }

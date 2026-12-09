@@ -52,6 +52,7 @@ export type Proposal = {
   lastViewedAt?: string;
   aiModel?: string;
   aiAt?: string;
+  aiInstruction?: string;
   createdAt: string;
   updatedAt: string;
 };

@@ -149,6 +149,7 @@ export default function ProposalEditor() {
   const [days, setDays] = useState(30);
   const [copied, setCopied] = useState(false);
   const [usage, setUsage] = useState<{ usd: number; cap: number } | null>(null);
+  const [instruction, setInstruction] = useState("");
 
   const p = data?.proposal;
   const load = (x: Proposal) => {
@@ -160,6 +161,13 @@ export default function ProposalEditor() {
   useEffect(() => {
     if (p) load(p);
   }, [p]);
+  // 저장된 지시문은 처음 열 때 한 번만 채웁니다 (입력 중인 내용을 덮지 않도록)
+  const pid = p?.id;
+  const savedInstruction = p?.aiInstruction;
+  useEffect(() => {
+    if (pid) setInstruction(savedInstruction || "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pid]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -203,10 +211,10 @@ export default function ProposalEditor() {
   const aiDraft = () =>
     run("ai", async () => {
       if (dirty && !confirm("저장하지 않은 수정 내용이 AI 초안으로 바뀝니다. 계속할까요?")) return;
-      if (!dirty && !confirm("지금 맞춤 블록을 AI 초안으로 바꿀까요? (30초 정도 걸립니다)")) return;
+      if (!dirty && !confirm(`지금 맞춤 블록을 AI 초안으로 바꿀까요?${instruction.trim() ? " (대표 지시문 반영)" : ""} (30초 정도 걸립니다)`)) return;
       const r = await api<{ proposal: Proposal; usage: { usd: number; cap: number } }>(`/proposals/${p.id}/ai`, {
         method: "POST",
-        body: { template: templateForAi(templateFor(p.industry)) },
+        body: { template: templateForAi(templateFor(p.industry)), instruction },
       });
       setUsage(r.usage);
       load(r.proposal);
@@ -273,11 +281,6 @@ export default function ProposalEditor() {
           </p>
         </div>
         <div className="row">
-          {p.kind === "mini" && !closed && (
-            <button className="btn ghost" disabled={!!busy} onClick={aiDraft}>
-              {busy === "ai" ? "AI가 쓰는 중... (약 30초)" : "AI로 맞춤 블록 채우기"}
-            </button>
-          )}
           {!closed && (
             <button className="btn" disabled={!!busy || !dirty} onClick={save}>
               {busy === "save" ? "저장 중..." : dirty ? "저장" : "저장됨"}
@@ -287,6 +290,28 @@ export default function ProposalEditor() {
       </div>
 
       {err && <p className="notice">{err}</p>}
+
+      {p.kind === "mini" && !closed && (
+        <section className="card form" style={{ marginBottom: 16 }}>
+          <label>
+            <span className="small">
+              <strong>AI 지시문</strong> <span className="muted">(선택) 수집한 기업 데이터보다 먼저 따릅니다. 제안할 시스템, 범위, 단계, 기간, 비용 기준을 적어 주세요.</span>
+            </span>
+            <textarea
+              rows={4}
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              placeholder={"예: 굿즈몰만이 아니라 팬 멤버십·커뮤니티·AI 상담 챗봇을 묶은 자체 팬 플랫폼으로 제안.\nPoC 없이 정밀 컨설팅 → 3개월 구축 → 운영 순서. 구축 비용은 8,000만~1.2억 원 범위.\nMBC 14F 플랫폼 운영 경험을 근거로."}
+            />
+          </label>
+          <div className="row">
+            <button className="btn" disabled={!!busy} onClick={aiDraft}>
+              {busy === "ai" ? "AI가 쓰는 중... (약 30초)" : instruction.trim() ? "지시문대로 AI 맞춤 블록 채우기" : "AI로 맞춤 블록 채우기"}
+            </button>
+            {p.aiInstruction && p.aiInstruction !== instruction && <span className="small muted">지난번 지시문과 다릅니다. 채우면 새 지시문이 저장됩니다.</span>}
+          </div>
+        </section>
+      )}
 
       <section className="card form" style={{ marginBottom: 16 }}>
         {closed ? (
