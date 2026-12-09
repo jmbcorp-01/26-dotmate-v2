@@ -23,7 +23,13 @@ const SYSTEM = `당신은 AI 전환(AX) 컨설팅·개발 회사 닷메이트의
 - problems 3개, areas 3개(title은 12자 이내), beforeAfter 3개.
 - roi.items 3개. value는 "30~50%", "2배"처럼 짧은 숫자 표현, label은 무엇이 바뀌는지 15자 이내. note는 근거와 가정을 두 문장 이내로.
 - plan 3~4단계. phase는 상품 이름 그대로(무료 AX 진단, 정밀 컨설팅, AX PoC, AX 플랫폼 구축, 운영·고도화) 쓰고, cost.items는 plan과 같은 이름과 순서로 쓰세요.
-- nextStep 2개.`;
+- nextStep 2개.
+
+대표 지시가 주어지면 가장 먼저 따르세요.
+- 지시가 정한 제안 방향, 시스템 수준, 범위, 단계 구성, 기간, 비용 기준이 산업 템플릿과 영업 기록보다 우선합니다. 기업 데이터는 그 제안을 뒷받침하는 근거로만 쓰세요.
+- 지시에 적힌 닷메이트의 역량·사례·조건은 대표가 확인한 사실로 써도 됩니다. 그 밖의 사실은 여전히 지어내지 마세요.
+- 지시가 다른 단계 구성(예: PoC 없이 바로 구축, 여러 시스템 통합)을 요구하면 plan과 cost는 그 구성을 따르고, 이름도 지시에 맞게 쓰세요.
+- 분량 규칙과 어조 규칙은 그대로 지키세요.`;
 
 const str = { type: "string" };
 const arr = (items) => ({ type: "array", items });
@@ -45,11 +51,12 @@ export const BLOCK_KEYS = ["cover", "situation", "problems", "areas", "beforeAft
 
 let client = null;
 
-export async function draftProposal({ apiKey, company, template, activities = [], aiScore, prep, timeout = 80_000 }) {
+export async function draftProposal({ apiKey, company, template, activities = [], aiScore, prep, instruction = "", timeout = 80_000 }) {
   if (!apiKey) throw new AiError("ai_key_missing");
   client ??= new Anthropic({ apiKey, timeout, maxRetries: 0 });
   const f = (label, v) => (v ? `- ${label}: ${v}` : null);
   const input = [
+    instruction ? `## 대표 지시 (최우선)\n${instruction}\n` : null,
     "## 기업 정보",
     `회사명: ${company.name}`,
     f("산업", company.industry),

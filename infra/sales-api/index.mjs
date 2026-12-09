@@ -490,13 +490,13 @@ async function prepRoute(id, user) {
 
 // ---------- 제안서 ----------
 
-async function aiProposal({ company, template, activities, aiScore, prep }) {
+async function aiProposal({ company, template, activities, aiScore, prep, instruction }) {
   const usage = await aiUsage();
   if (usage.usd >= AI_MONTHLY_USD) throw new HttpError(429, "ai_budget");
   const { draftProposal } = await import("./ai-proposal.mjs");
   const { AiError } = await import("./ai-score.mjs");
   try {
-    const r = await draftProposal({ apiKey: AI_KEY, company, template, activities, aiScore, prep });
+    const r = await draftProposal({ apiKey: AI_KEY, company, template, activities, aiScore, prep, instruction });
     await addAiUsage(r.cost);
     return { ...r, usage: await aiUsage() };
   } catch (e) {
