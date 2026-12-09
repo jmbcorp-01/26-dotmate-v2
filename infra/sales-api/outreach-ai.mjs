@@ -178,6 +178,23 @@ ${FIND_HOW[kind] || FIND_HOW.web}
 
 // ---------- 3. 제안 메일 초안 ----------
 
+// 제안서 블록을 메일 초안 입력용 글로 줄입니다.
+function proposalText(b = {}) {
+  const rows = (v, f) => (Array.isArray(v) ? v.slice(0, 5).map(f).filter(Boolean).join("\n") : "");
+  return [
+    b.cover?.title && `제목: ${b.cover.title}${b.cover.subtitle ? ` / ${b.cover.subtitle}` : ""}`,
+    rows(b.situation, (x) => `- 현황: ${x}`),
+    rows(b.problems, (x) => `- 문제: ${x.problem} → 해법: ${x.solution}`),
+    rows(b.areas, (x) => `- 적용 영역: ${x.title}: ${x.body}`),
+    rows(b.roi?.items, (x) => `- 기대 효과: ${x.label} ${x.value}`),
+    rows(b.plan, (x) => `- 단계: ${x.phase} (${x.period}) ${x.body}`),
+    rows(b.nextStep, (x) => `- 다음 단계: ${x}`),
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 3000);
+}
+
 export async function draftMail({ apiKey, group, place, links, read }) {
   const schema = obj({ subject: s, body: s, observation: s });
   const system = `${DOTMATE}
@@ -187,6 +204,7 @@ export async function draftMail({ apiKey, group, place, links, read }) {
 - 첫 문장은 상대의 구체적인 상황 하나를 짚습니다(채널 주제, 사이트의 예약 단계, 상담 창구, 쇼핑몰 구조 등). 확인한 사실만 쓰고, 모르면 일반론 대신 질문으로 바꾸세요. observation에는 그 근거를 한 줄로 적으세요.
 - 그 상황에 맞는 닷메이트의 제안 한 가지와 비슷한 사례 하나를 짧게.
 - 부탁은 하나: 무료 진단(30분) 또는 회신. 함께 보낼 링크가 있으면 본문에서 "아래 링크"라고 자연스럽게 언급만 하세요(주소는 시스템이 붙입니다).
+- "맞춤 제안서" 내용이 주어지면 메일은 그 제안서의 요약이어야 합니다. 제안하는 시스템·범위·단계·사례를 제안서와 똑같이 쓰고, 제안서에 없는 다른 제안이나 사례를 새로 꺼내지 마세요. 핵심 한두 가지만 짚고 "자세한 내용은 아래 맞춤 제안서"로 넘기세요. 이때 묶음 제안 포인트보다 제안서가 우선입니다.
 - 존댓말, 짧은 문장, 본문 8~12줄. 이모지·느낌표·과장 금지. 가격 약속 금지.
 - 제목은 25자 이내, "(광고)"는 넣지 마세요(시스템이 붙입니다). 맺음말 서명과 회사 정보, 수신거부 안내도 쓰지 마세요(시스템이 붙입니다). 본문은 "안녕하세요, {상대 이름} 님."으로 시작하고 "닷메이트 대표 이은정 드림"으로 끝내세요.`;
   const input = [
@@ -205,6 +223,8 @@ export async function draftMail({ apiKey, group, place, links, read }) {
     links.report?.summary && `리포트 요약: ${links.report.summary}`,
     links.mock && `함께 보낼 것: 이 회사 이름을 넣어 미리 만든 메인 화면 시안`,
     links.intro && `함께 보낼 것: 닷메이트 회사소개서 링크`,
+    links.proposal && (links.proposal.linked ? `함께 보낼 것: 이 곳을 위한 맞춤 제안서 링크` : `참고: 맞춤 제안서는 아직 링크가 없어 본문에서 링크를 언급하지 마세요`),
+    links.proposal && `## 맞춤 제안서 "${links.proposal.title}" (메일은 이 내용을 기준으로)\n${proposalText(links.proposal.blocks)}`,
   ]
     .filter(Boolean)
     .join("\n");

@@ -49,7 +49,9 @@ export type Group = {
   createdAt: string;
 };
 
-export type Draft = { subject: string; body: string; observation?: string; withReport?: boolean; withMock?: boolean; withIntro?: boolean; model?: string; at?: string; edited?: boolean };
+export type Draft = { subject: string; body: string; observation?: string; withReport?: boolean; withMock?: boolean; withIntro?: boolean; proposalId?: string; proposalTitle?: string; proposalCode?: string; model?: string; at?: string; edited?: boolean };
+
+export type ProposalBrief = { id: string; title: string; code: string | null; status: string };
 
 export type Place = {
   id: string;
