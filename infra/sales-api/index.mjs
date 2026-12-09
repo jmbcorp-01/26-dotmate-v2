@@ -971,7 +971,7 @@ export const handler = async (event) => {
     let body = {};
     if (event.body) {
       const raw = event.isBase64Encoded ? Buffer.from(event.body, "base64").toString("utf8") : event.body;
-      if (raw.length > 2_000_000) throw new HttpError(413, "too_large");
+      if (raw.length > 5_800_000) throw new HttpError(413, "too_large");
       try {
         body = JSON.parse(raw);
       } catch {

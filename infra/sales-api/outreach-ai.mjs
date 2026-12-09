@@ -17,6 +17,9 @@ export const SOURCE_KINDS = {
   jobs: "개발자 채용 중인 기업",
   store: "스마트스토어·와디즈 셀러",
   web: "웹 검색",
+  hira: "병의원 명단(심평원)",
+  kakao: "카카오맵 지역 검색",
+  list: "명단 파일·공고",
 };
 
 const s = { type: "string" };
@@ -176,6 +179,38 @@ ${FIND_HOW[kind] || FIND_HOW.web}
     .join("\n");
   const r = await ask({ apiKey, system, input, schema, tools: [webSearch(10)], maxTokens: 10000, budgetMs: 75_000 });
   return { places: Array.isArray(r.out.places) ? r.out.places.slice(0, 15) : [], notes: String(r.out.notes || "").slice(0, 300), cost: r.cost, model: r.model, searches: r.searches };
+}
+
+// ---------- 2-1. 명단 문서(공고 PDF·붙여 넣은 글)에서 기업 뽑기 ----------
+
+export async function extractCompanies({ apiKey, group, text, pdf, hint }) {
+  const schema = obj({
+    places: arr(obj({ name: s, website: s, phone: s, email: s, address: s, evidence: s })),
+    title: s,
+    notes: s,
+  });
+  const system = `당신은 닷메이트의 영업 리서처입니다. 주어진 문서(정부지원사업 선정 결과 공고, 박람회 참가사 명단, 협회 회원사 목록 등)에서 기업·기관 이름을 빠짐없이 뽑으세요.
+규칙:
+- 문서에 실제로 적힌 곳만. 이름을 고치거나 지어내지 마세요. "(주)", "주식회사"는 빼고 적으세요.
+- 연락처(홈페이지, 대표번호, 업무용 메일)와 주소는 문서에 적혀 있을 때만. 개인 휴대폰·개인 메일은 적지 마세요. 없으면 빈 문자열.
+- evidence에는 이 문서에서 그 곳이 무엇으로 나왔는지 한 줄(예: "2025 비대면 서비스 바우처 수요기업 선정", "2025 코스메틱 박람회 참가"). 분야·지역이 적혀 있으면 함께.
+- 관리자가 준 조건이 있으면 그 조건에 맞는 곳만 고르세요.
+- 최대 300곳. title은 문서 제목, notes는 한 문장.`;
+  const head = [`묶음: ${group.name}`, group.description && `상황: ${group.description}`, hint && `관리자 조건: ${hint}`].filter(Boolean).join("\n");
+  const input = pdf
+    ? [
+        { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } },
+        { type: "text", text: head },
+      ]
+    : `${head}\n\n## 문서\n${String(text || "").slice(0, 60_000)}`;
+  const r = await ask({ apiKey, system, input, schema, maxTokens: 16000, timeout: 120_000, budgetMs: 120_000 });
+  return {
+    places: Array.isArray(r.out.places) ? r.out.places.filter((x) => x && x.name).slice(0, 300) : [],
+    title: String(r.out.title || "").slice(0, 120),
+    notes: String(r.out.notes || "").slice(0, 300),
+    cost: r.cost,
+    model: r.model,
+  };
 }
 
 // ---------- 3. 제안 메일 초안 ----------
