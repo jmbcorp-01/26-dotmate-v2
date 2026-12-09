@@ -43,11 +43,13 @@ export type Group = {
   keywords: string[];
   sources: SourceKind[];
   landing?: string;
+  introTitle?: string;
+  introSubtitle?: string;
   counts?: { total: number; open: number; contacted: number; replied: number };
   createdAt: string;
 };
 
-export type Draft = { subject: string; body: string; observation?: string; withReport?: boolean; withMock?: boolean; model?: string; at?: string; edited?: boolean };
+export type Draft = { subject: string; body: string; observation?: string; withReport?: boolean; withMock?: boolean; withIntro?: boolean; model?: string; at?: string; edited?: boolean };
 
 export type Place = {
   id: string;
@@ -80,6 +82,9 @@ export type Place = {
   lastSentAt?: string;
   sentTo?: string;
   companyId?: string;
+  dealId?: string;
+  introId?: string;
+  introCode?: string;
   log?: { at: string; type: string; to?: string; subject?: string; body?: string }[];
   createdAt: string;
 };

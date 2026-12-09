@@ -204,6 +204,7 @@ export async function draftMail({ apiKey, group, place, links, read }) {
     links.report && `함께 보낼 것: 이 회사 사이트 무료 진단 리포트 (속도·모바일·검색 점수)`,
     links.report?.summary && `리포트 요약: ${links.report.summary}`,
     links.mock && `함께 보낼 것: 이 회사 이름을 넣어 미리 만든 메인 화면 시안`,
+    links.intro && `함께 보낼 것: 닷메이트 회사소개서 링크`,
   ]
     .filter(Boolean)
     .join("\n");

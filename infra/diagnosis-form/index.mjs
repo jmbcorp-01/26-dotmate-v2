@@ -216,7 +216,7 @@ async function lookupSource(src) {
         .send(new PutCommand({ TableName: TABLE, Item: { ...pl.Item, status: "회신", repliedAt: new Date().toISOString(), updatedAt: new Date().toISOString() } }))
         .catch((e) => console.error("source_mark_failed", e?.name));
     }
-    return { label: `홍보: ${g.Item?.name || "묶음"} / ${pl.Item.name}`, groupId: x.groupId, placeId: x.placeId, companyId: pl.Item.companyId };
+    return { label: `홍보: ${g.Item?.name || "묶음"} / ${pl.Item.name}`, groupId: x.groupId, placeId: x.placeId, companyId: pl.Item.companyId, companyName: pl.Item.companyId ? pl.Item.name : undefined };
   } catch (err) {
     console.error("source_lookup_failed", err?.name);
     return null;
@@ -237,14 +237,21 @@ async function save(f, proposal, source) {
     outreach: source?.groupId ? { groupId: source.groupId, placeId: source.placeId } : undefined,
     proposalId: proposal?.id,
     proposalTitle: proposal?.title,
-    companyId: proposal?.companyId,
-    companyName: proposal?.companyName,
+    companyId: proposal?.companyId ?? source?.companyId,
+    companyName: proposal?.companyName ?? source?.companyName,
     recommendMeeting: recommendMeeting(f),
     status: "새 문의",
     createdAt,
     updatedAt: createdAt,
   };
   await db.send(new PutCommand({ TableName: TABLE, Item: lead }));
+  // 홍보 메일 링크로 온 문의는 그 기업 활동 기록에도 남깁니다.
+  if (!proposal?.companyId && source?.companyId) {
+    const aid = randomBytes(6).toString("hex");
+    await db
+      .send(new PutCommand({ TableName: TABLE, Item: { pk: `CO#${source.companyId}`, sk: `ACT#${createdAt}#${aid}`, id: aid, companyId: source.companyId, type: "문의 접수", body: `${source.label}에서 ${KINDS[f.kind]}: ${f.name} (${f.email})${f.message ? ` - ${f.message.slice(0, 200)}` : ""}`, by: "system", at: createdAt, createdAt } }))
+      .catch((e) => console.error("source_activity_failed", e?.name));
+  }
   if (proposal?.companyId) {
     const aid = randomBytes(6).toString("hex");
     await db.send(
