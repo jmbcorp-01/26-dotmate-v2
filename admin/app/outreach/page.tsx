@@ -198,6 +198,8 @@ function GroupForm({ group, onSaved, onCancel }: { group?: Group; onSaved: (g: G
     keywords: (group?.keywords || []).join(", "),
     sources: group?.sources || (["youtube"] as SourceKind[]),
     landing: group?.landing || "",
+    introTitle: group?.introTitle || "",
+    introSubtitle: group?.introSubtitle || "",
   });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -275,6 +277,16 @@ function GroupForm({ group, onSaved, onCancel }: { group?: Group; onSaved: (g: G
               </option>
             ))}
           </select>
+        </label>
+      </div>
+      <div className="form-2">
+        <label>
+          <span className="small muted">회사소개서 표지 제목 (이 묶음에 보내는 회사소개서)</span>
+          <input value={f.introTitle} onChange={set("introTitle")} placeholder="낡은 시스템을 AI 시스템으로" />
+        </label>
+        <label>
+          <span className="small muted">표지 부제</span>
+          <input value={f.introSubtitle} onChange={set("introSubtitle")} placeholder="예: 굿즈 쇼핑몰과 멤버십, 채널 운영자가 직접 결정하는 개발 파트너" />
         </label>
       </div>
       <fieldset className="row" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -723,6 +735,7 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
   const [mail, setMail] = useState<Mail | null>(null);
   const [withReport, setWithReport] = useState(p.draft?.withReport ?? !!p.hasReport);
   const [withMock, setWithMock] = useState(p.draft?.withMock ?? !!p.hasMock);
+  const [withIntro, setWithIntro] = useState(p.draft?.withIntro ?? true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
@@ -768,7 +781,7 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
     });
   const draft = () =>
     run("draft", async () => {
-      const r = await api<{ place: Place; mail: Mail }>(`${base}/draft`, { method: "POST", body: { withReport, withMock } });
+      const r = await api<{ place: Place; mail: Mail }>(`${base}/draft`, { method: "POST", body: { withReport, withMock, withIntro } });
       setSubject(r.place.draft?.subject || "");
       setBody(r.place.draft?.body || "");
       setMail(r.mail);
@@ -786,7 +799,7 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
       if (!mail) return;
       const r = await api<{ place: Place; sentToday: number }>(`${base}/sent`, { method: "POST", body: { to, subject: mail.subject } });
       onChange(r.place);
-      setNote(`보낸 것으로 기록했습니다. 오늘 ${r.sentToday}통째입니다.`);
+      setNote(`보낸 것으로 기록하고 타겟 기업·영업 건에 남겼습니다. 오늘 ${r.sentToday}통째입니다.`);
     });
   const logContact = (type: string) =>
     run("log", async () => {
@@ -874,6 +887,10 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
       </div>
 
       <div className="row" style={{ marginTop: 12 }}>
+        <label className="check" title="받는 곳 전용 회사소개서 링크를 만들어 넣습니다. 넣으면 이 곳이 타겟 기업과 영업 건(발굴)으로 먼저 등록됩니다.">
+          <input type="checkbox" checked={withIntro} onChange={(e) => setWithIntro(e.target.checked)} />
+          회사소개서 링크 넣기
+        </label>
         <label className="check">
           <input type="checkbox" checked={withReport} disabled={!report} onChange={(e) => setWithReport(e.target.checked)} />
           리포트 링크 넣기
@@ -887,6 +904,21 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
         </button>
       </div>
 
+      {(p.companyId || p.introCode) && (
+        <p className="small muted" style={{ marginTop: 8 }}>
+          {p.companyId && (
+            <>
+              <Link href={`/company/?id=${p.companyId}`}>타겟 기업에서 보기</Link> (회신이 오면 거기서 맞춤 제안서를 만드세요)
+            </>
+          )}
+          {p.introId && (
+            <>
+              {" · "}
+              <Link href={`/proposal/?id=${p.introId}`}>이 곳 전용 회사소개서</Link>
+            </>
+          )}
+        </p>
+      )}
       {(p.draft || subject) && (
         <div className="form" style={{ marginTop: 12 }}>
           {p.draft?.observation && <p className="small muted">짚은 점: {p.draft.observation}</p>}
@@ -947,7 +979,7 @@ function Composer({ place: p, group, onChange }: { place: Place; group: Group; o
             </button>
           </div>
           <p className="small muted" style={{ marginTop: 6 }}>
-            메일은 자동으로 나가지 않습니다. 메일 앱에서 직접 보낸 뒤 "보냈어요"를 눌러 기록하세요.
+            메일은 자동으로 나가지 않습니다. 메일 앱에서 직접 보낸 뒤 "보냈어요"를 눌러 기록하세요. 기록하면 타겟 기업과 영업 건(발굴)에도 자동으로 등록됩니다.
           </p>
         </div>
       )}

@@ -98,6 +98,7 @@ export function footer(sender, code, origin) {
 export function composeMail({ sender, place, draft, links, landing }) {
   const subject = `(광고) ${String(draft.subject || "").replace(/^\s*\(광고\)\s*/, "")}`.trim();
   const add = [
+    links.intro && place.introCode && `닷메이트 회사소개서: ${ADMIN}/p/?c=${place.introCode}`,
     links.report && `무료 진단 리포트: ${ADMIN}/r/?c=${place.code}`,
     links.mock && `메인 화면 시안: ${ADMIN}/m/?c=${place.code}`,
     landing && LANDINGS[landing] && `${LANDINGS[landing]}을 위한 닷메이트: ${SITE}/industry/${landing}/?src=o-${place.code}`,
@@ -157,6 +158,9 @@ export function makeOutreachRoutes(ctx) {
       keywords: list(b.keywords, 12, 40) ?? prev.keywords ?? [],
       landing: b.landing === "" ? "" : LANDINGS[b.landing] ? b.landing : prev.landing,
       sources: (Array.isArray(b.sources) ? b.sources.filter((x) => SOURCE_KINDS[x]).slice(0, 6) : undefined) ?? prev.sources ?? ["youtube"],
+      // 이 묶음에 보낼 회사소개서 표지 (본문은 모든 회사소개서가 같은 표준 내용)
+      introTitle: b.introTitle === "" ? "" : str(b.introTitle, 60) ?? prev.introTitle,
+      introSubtitle: b.introSubtitle === "" ? "" : str(b.introSubtitle, 120) ?? prev.introSubtitle,
     };
   }
   async function getGroup(gid) {
@@ -433,6 +437,82 @@ export function makeOutreachRoutes(ctx) {
       .replace(/@import[^;]+;/gi, "")
       .slice(0, 60_000);
 
+  // ---------- 타겟 기업·회사소개서 연결 ----------
+  // 첫 연락(또는 회사소개서를 붙일 때) 타겟 기업, 업무 메일 담당자, "발굴" 단계 영업 건을 만듭니다.
+  async function ensureCompany(group, p, user) {
+    if (p.companyId) {
+      const c = await get("COMPANY", p.companyId);
+      if (c) return p;
+    }
+    const report = p.hasReport ? await get(`OG#${group.id}`, `REPORT#${p.id}`) : null;
+    const c = await putCompany(
+      {
+        name: p.name,
+        industry: group.industry,
+        website: p.website || p.url,
+        source: `홍보 대상: ${group.name} (${SOURCE_KINDS[p.kind] || p.kind})`,
+        memo: [
+          p.evidence && `근거: ${p.evidence}`,
+          p.subscribers && `구독자 ${p.subscribers.toLocaleString("ko-KR")}명`,
+          p.url && `채널·출처: ${p.url}`,
+          p.phone && `대표번호: ${p.phone}`,
+          report?.summary && `무료 진단: ${report.summary}`,
+          p.draft?.observation && `짚은 점: ${p.draft.observation}`,
+          group.pitch && `제안 포인트: ${group.pitch}`,
+          p.note,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        tags: [...(group.tags || []).slice(0, 4), "홍보 대상"],
+      },
+      user,
+    );
+    if (p.email) {
+      const cid = newId();
+      await put({ pk: `CO#${c.id}`, sk: `CONTACT#${cid}`, id: cid, companyId: c.id, name: `${p.name} 업무 메일`, email: p.email, phone: p.phone || undefined, consent: false, optOut: p.status === "수신거부", memo: p.emailSource ? `공개 출처: ${p.emailSource}` : "공개된 업무용 연락처", createdAt: now(), updatedAt: now() });
+    }
+    const dealId = newId();
+    const next = new Date(Date.now() + 9 * 3600_000 + 4 * 86400_000).toISOString().slice(0, 10);
+    await put({ pk: "DEAL", sk: dealId, id: dealId, title: `${p.name} ${group.name.slice(0, 30)}`.slice(0, 100), companyId: c.id, companyName: c.name, stage: "발굴", nextAction: "홍보 메일 회신·열람 확인", nextDate: next, createdAt: now(), updatedAt: now() });
+    await addActivity(c.id, { type: "메모", body: `홍보 대상 "${group.name}"에서 등록 (영업 건: 발굴)` }, user);
+    return savePlace({ ...p, companyId: c.id, dealId });
+  }
+
+  // 묶음의 표지로 이 곳 전용 회사소개서 링크를 만듭니다. 받는 곳마다 따로라 누가 열었는지 알 수 있습니다.
+  async function ensureIntro(group, p, user) {
+    if (p.introId) {
+      const prev = await get("PROP", p.introId);
+      if (prev?.code && prev.status === "sent") return p;
+    }
+    const id = newId();
+    const code = randomBytes(9).toString("base64url");
+    const company = await get("COMPANY", p.companyId);
+    const item = {
+      pk: "PROP",
+      sk: id,
+      id,
+      kind: "intro",
+      companyId: p.companyId,
+      companyName: company?.name || p.name,
+      industry: company?.industry || group.industry,
+      title: `${p.name} 회사소개서`,
+      blocks: { cover: { title: group.introTitle || "낡은 시스템을 AI 시스템으로", subtitle: group.introSubtitle || "닷메이트 회사소개서 · AI 전환(AX) 개발 회사" } },
+      flags: {},
+      status: "sent",
+      code,
+      views: 0,
+      sentAt: now(),
+      expiresAt: new Date(Date.now() + 90 * 86400_000).toISOString(),
+      fromOutreach: { groupId: group.id, placeId: p.id },
+      createdAt: now(),
+      updatedAt: now(),
+      createdBy: user.email,
+    };
+    await put({ pk: "PCODE", sk: code, proposalId: id });
+    await put(item);
+    return savePlace({ ...p, introId: id, introCode: code });
+  }
+
   // ---------- 하루 발송 기록 ----------
   async function sentToday() {
     return (await get("OSENT", today()))?.count || 0;
@@ -568,42 +648,46 @@ export function makeOutreachRoutes(ctx) {
         return { mock: { title: r.title, concept: r.concept, at: now() }, usage: await aiUsage() };
       }
       if (action === "draft" && method === "POST") {
-        const [group, p, st] = await Promise.all([getGroup(gid), getPlace(gid, pid), settings()]);
-        if (p.status === "수신거부") throw new HttpError(409, "opted_out");
+        const [group, p0, st] = await Promise.all([getGroup(gid), getPlace(gid, pid), settings()]);
+        if (p0.status === "수신거부") throw new HttpError(409, "opted_out");
+        const withIntro = b.withIntro !== false;
+        const p = withIntro ? await ensureIntro(group, await ensureCompany(group, p0, user), user) : p0;
         const report = b.withReport && p.hasReport ? await get(`OG#${gid}`, `REPORT#${pid}`) : null;
         const withMock = !!(b.withMock && p.hasMock);
         const recent = p.kind === "youtube" && p.channelId && st.googleKey ? await recentVideos(p.channelId, st.googleKey) : [];
         const { draftMail } = await import("./outreach-ai.mjs");
         const r = await withAi(() =>
-          draftMail({ apiKey: AI_KEY, group, place: { ...p, recent }, links: { report: report ? { summary: report.summary } : null, mock: withMock }, read: b.read !== false && !!(p.website || p.url) }),
+          draftMail({ apiKey: AI_KEY, group, place: { ...p, recent }, links: { report: report ? { summary: report.summary } : null, mock: withMock, intro: withIntro }, read: b.read !== false && !!(p.website || p.url) }),
         );
-        const draft = { subject: r.subject, body: r.body, observation: r.observation, withReport: !!report, withMock, model: r.model, at: now() };
+        const draft = { subject: r.subject, body: r.body, observation: r.observation, withReport: !!report, withMock, withIntro, model: r.model, at: now() };
         const saved = await savePlace({ ...p, draft, status: p.status === "새로 찾음" ? "검토" : p.status });
-        return { place: strip(saved), mail: composeMail({ sender: st.sender, place: saved, draft, links: { report: !!report, mock: withMock }, landing: group.landing }), usage: await aiUsage() };
+        return { place: strip(saved), mail: composeMail({ sender: st.sender, place: saved, draft, links: { report: !!report, mock: withMock, intro: withIntro }, landing: group.landing }), usage: await aiUsage() };
       }
       if (action === "compose" && method === "POST") {
         const [group, p, st] = await Promise.all([getGroup(gid), getPlace(gid, pid), settings()]);
         if (!p.draft) throw new HttpError(400, "draft_required");
-        return { mail: composeMail({ sender: st.sender, place: p, draft: p.draft, links: { report: p.draft.withReport, mock: p.draft.withMock }, landing: group.landing }) };
+        return { mail: composeMail({ sender: st.sender, place: p, draft: p.draft, links: { report: p.draft.withReport, mock: p.draft.withMock, intro: p.draft.withIntro }, landing: group.landing }) };
       }
       // 관리자가 자기 메일 앱으로 보낸 뒤 기록합니다.
       if (action === "sent" && method === "POST") {
-        const [p, st] = await Promise.all([getPlace(gid, pid), settings()]);
-        const to = (str(b.to, 120) || p.email || "").toLowerCase();
+        const [group, p0, st] = await Promise.all([getGroup(gid), getPlace(gid, pid), settings()]);
+        const to = (str(b.to, 120) || p0.email || "").toLowerCase();
         if (!isEmail(to)) throw new HttpError(400, "email_invalid");
-        if (p.status === "수신거부" || (await get("OPTOUT", to))) throw new HttpError(409, "opted_out");
+        if (p0.status === "수신거부" || (await get("OPTOUT", to))) throw new HttpError(409, "opted_out");
         const n = await sentToday();
         if (n >= st.dailyCap) throw new HttpError(429, "daily_cap");
+        const p = await ensureCompany(group, p0, user);
         await put({ pk: "OSENT", sk: today(), count: n + 1, updatedAt: now() });
         const log = [...(p.log || []), { at: now(), type: "메일", to, subject: str(b.subject, 120) || p.draft?.subject || "" }].slice(-20);
         const saved = await savePlace({ ...p, sentAt: p.sentAt || now(), lastSentAt: now(), sentTo: to, status: ["새로 찾음", "검토"].includes(p.status) ? "연락함" : p.status, log });
-        if (p.companyId) await addActivity(p.companyId, { type: "메일", body: `홍보 메일 발송: ${log.at(-1).subject} (${to})` }, user).catch(() => {});
+        await addActivity(p.companyId, { type: "메일", body: `홍보 메일 발송: ${log.at(-1).subject} (${to})${p.draft?.withIntro ? " · 회사소개서" : ""}${p.draft?.withReport ? " · 진단 리포트" : ""}${p.draft?.withMock ? " · 시안" : ""}` }, user).catch(() => {});
         return { place: strip(saved), sentToday: n + 1 };
       }
       // 전화·문의 폼으로 연락한 기록
       if (action === "log" && method === "POST") {
-        const p = await getPlace(gid, pid);
         const type = oneOf(b.type, ["전화", "문의 폼", "DM", "메모"]) ?? "메모";
+        const [group, p0] = await Promise.all([getGroup(gid), getPlace(gid, pid)]);
+        const p = type === "메모" ? p0 : await ensureCompany(group, p0, user);
         const text = str(b.body, 1000) || "";
         const log = [...(p.log || []), { at: now(), type, body: text }].slice(-20);
         const saved = await savePlace({ ...p, log, status: type !== "메모" && ["새로 찾음", "검토"].includes(p.status) ? "연락함" : p.status, sentAt: type !== "메모" ? p.sentAt || now() : p.sentAt });
@@ -613,25 +697,8 @@ export function makeOutreachRoutes(ctx) {
       // CRM(타겟 기업)으로 옮기기
       if (action === "promote" && method === "POST") {
         const [group, p] = await Promise.all([getGroup(gid), getPlace(gid, pid)]);
-        if (p.companyId) return { place: strip(p), companyId: p.companyId };
-        const c = await putCompany(
-          {
-            name: p.name,
-            industry: group.industry,
-            website: p.website || p.url,
-            source: `홍보 대상: ${group.name} (${SOURCE_KINDS[p.kind] || p.kind})`,
-            memo: [p.evidence && `근거: ${p.evidence}`, p.subscribers && `구독자 ${p.subscribers.toLocaleString("ko-KR")}명`, p.url && `채널·출처: ${p.url}`, p.phone && `대표번호: ${p.phone}`, p.note].filter(Boolean).join("\n"),
-            tags: [...(group.tags || []).slice(0, 4), "홍보 대상"],
-          },
-          user,
-        );
-        if (p.email) {
-          const cid = newId();
-          await put({ pk: `CO#${c.id}`, sk: `CONTACT#${cid}`, id: cid, companyId: c.id, name: `${p.name} 업무 메일`, email: p.email, phone: p.phone || undefined, consent: false, optOut: p.status === "수신거부", memo: p.emailSource ? `공개 출처: ${p.emailSource}` : "공개된 업무용 연락처", createdAt: now(), updatedAt: now() });
-        }
-        await addActivity(c.id, { type: "메모", body: `홍보 대상 "${group.name}"에서 등록${p.sentAt ? ` (첫 연락 ${p.sentAt.slice(0, 10)})` : ""}` }, user);
-        const saved = await savePlace({ ...p, companyId: c.id });
-        return { place: strip(saved), companyId: c.id };
+        const saved = await ensureCompany(group, p, user);
+        return { place: strip(saved), companyId: saved.companyId };
       }
     }
 
@@ -687,9 +754,10 @@ export function makeOutreachRoutes(ctx) {
     const p = await get(`OG#${c.groupId}`, `PLACE#${c.placeId}`);
     if (!p) throw new HttpError(404, "not_found");
     const st = await settings();
-    const mark = async (field) => {
+    const mark = async (field, label) => {
       if (meta.preview) return;
       await savePlace({ ...p, [field]: (p[field] || 0) + 1, lastViewedAt: now() }).catch(() => {});
+      if (!p[field] && p.companyId) await addActivity(p.companyId, { type: "메모", body: `고객이 ${label}을(를) 처음 열었습니다. (${meta.device || "-"})` }, { email: "system" }).catch(() => {});
     };
     if (kind === "u") {
       const masked = p.sentTo || p.email ? (p.sentTo || p.email).replace(/^(.{2}).*(@.*)$/, "$1***$2") : "";
@@ -699,6 +767,11 @@ export function makeOutreachRoutes(ctx) {
         const extra = str(b.email, 120)?.toLowerCase();
         if (extra && isEmail(extra)) emails.push(extra);
         for (const e of new Set(emails)) await put({ pk: "OPTOUT", sk: e, email: e, via: "수신거부 링크", placeName: p.name, at: now() });
+        if (p.companyId) {
+          const contacts = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": `CO#${p.companyId}` } })).filter((x) => x.sk.startsWith("CONTACT#") && x.email && emails.includes(String(x.email).toLowerCase()));
+          for (const x of contacts) await put({ ...x, optOut: true, updatedAt: now() });
+          await addActivity(p.companyId, { type: "메모", body: "홍보 메일 수신거부 (링크)" }, { email: "system" }).catch(() => {});
+        }
         await savePlace({ ...p, status: "수신거부", optOutAt: now(), log: [...(p.log || []), { at: now(), type: "수신거부", body: "수신거부 링크" }].slice(-20) });
         return { ok: true };
       }
@@ -706,13 +779,13 @@ export function makeOutreachRoutes(ctx) {
     if (kind === "r" && method === "GET") {
       const r = await get(`OG#${c.groupId}`, `REPORT#${c.placeId}`);
       if (!r) throw new HttpError(404, "not_found");
-      await mark("reportViews");
+      await mark("reportViews", "무료 진단 리포트");
       return { name: r.name, url: r.url, scores: r.scores, checks: r.checks, summary: r.summary, at: r.at, src: `o-${code}`, sender: st.sender };
     }
     if (kind === "m" && method === "GET") {
       const m = await get(`OG#${c.groupId}`, `MOCK#${c.placeId}`);
       if (!m) throw new HttpError(404, "not_found");
-      await mark("mockViews");
+      await mark("mockViews", "메인 화면 시안");
       return { name: m.name, title: m.title, concept: m.concept, html: m.html, at: m.at, src: `o-${code}`, sender: st.sender };
     }
     throw new HttpError(405, "method_not_allowed");
