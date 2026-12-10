@@ -40,9 +40,10 @@ type Run = {
   updated: number;
   removed: number;
   aiCost: number;
+  webFound?: number;
   errors: { source: string; code: string }[];
 };
-type Settings = { web: boolean; aiFilter: boolean; include: string; exclude: string };
+type Settings = { web: boolean; aiFilter: boolean; maint: boolean; include: string; exclude: string };
 type Data = { items: Bid[]; meta: (Run & { history?: Run[] }) | null; settings: Settings; status: Record<string, string>; fields: string[] };
 
 const SOURCE: Record<string, string> = { g2b: "나라장터", web: "웹 검색" };
@@ -229,7 +230,7 @@ export default function Bids() {
       <div className="head">
         <div>
           <h1>입찰 공고</h1>
-          <p className="muted">매일 오전 9시에 나라장터(공공기관·공기업)와 웹 검색(대기업·기관 자체 공고)에서 웹·앱·시스템 개발 공고만 모읍니다.</p>
+          <p className="muted">매일 오전 9시에 나라장터(공공기관·공기업)와 웹 검색(대기업·기관 자체 공고)에서 웹·앱·시스템 개발 공고만 모읍니다. 유지보수만 하는 공고와 수의계약은 기본으로 뺍니다.</p>
         </div>
         <div className="row">
           <button
@@ -250,6 +251,7 @@ export default function Bids() {
       {meta && (
         <p className="small muted" style={{ marginBottom: 8 }}>
           마지막 수집 {fmt(meta.at)} ({meta.by === "schedule" ? "자동" : "직접"}) · 나라장터 용역 공고 {meta.fetched}건 중 후보 {meta.candidates}건 → 새 공고 {meta.added}건
+          {meta.webFound ? ` · 웹 검색 ${meta.webFound}건` : ""}
           {meta.updated ? ` · 정정 ${meta.updated}건` : ""}
         </p>
       )}
@@ -264,6 +266,9 @@ export default function Bids() {
         <section className="card form" style={{ marginBottom: 16 }}>
           <label className="check">
             <input type="checkbox" checked={st.web} onChange={(e) => setSt({ ...st, web: e.target.checked })} /> 웹 검색으로 나라장터 밖 공고도 찾기 (Claude 웹 검색, 하루 몇백 원 정도의 AI 예산 사용)
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={st.maint} onChange={(e) => setSt({ ...st, maint: e.target.checked })} /> 이미 있는 시스템의 유지보수·운영 공고도 받기 (연말에는 하루 수백 건)
           </label>
           <label className="check">
             <input type="checkbox" checked={st.aiFilter} onChange={(e) => setSt({ ...st, aiFilter: e.target.checked })} /> AI로 개발 공고인지 한 번 더 거르고 요약 쓰기

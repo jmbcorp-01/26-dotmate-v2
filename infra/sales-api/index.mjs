@@ -960,6 +960,11 @@ export const handler = async (event) => {
     const run = await bids().collect("schedule");
     return { ok: true, run };
   }
+  // 운영 점검용(IAM으로 직접 호출할 때만): 저장된 입찰 공고 요약
+  if (event?.job === "bids-dump" && !event.requestContext) {
+    const items = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "BID" } });
+    return items.map((b) => [b.source, b.checked, b.field, b.org, b.title, b.budget || b.budgetText || "", b.deadline || "", b.category || ""]);
+  }
   const method = event.requestContext?.http?.method || "GET";
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";
   if (method === "OPTIONS") return { statusCode: 204 };
