@@ -962,7 +962,7 @@ export const handler = async (event) => {
     const run = await bids().collect("schedule");
     return { ok: true, run };
   }
-  // 타겟 기업 개발 신호: 같은 예약 규칙의 두 번째 대상 ({"job":"signals"}), 매일 몇 곳씩 돌아 기업마다 주 1회
+  // 타겟 기업 개발 신호를 예약으로 돌리고 싶을 때: 예약 규칙에 {"job":"signals"} 대상을 추가 (지금은 관리자 화면 버튼으로만 실행)
   if (event?.job === "signals" && !event.requestContext) {
     const run = await bids().signals("schedule");
     return { ok: true, run };

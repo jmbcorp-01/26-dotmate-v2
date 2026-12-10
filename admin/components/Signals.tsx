@@ -102,7 +102,7 @@ export function CompanySignals({ companyId, items, onChange }: { companyId: stri
         </button>
       </div>
       <p className="small muted" style={{ marginBottom: 10 }}>
-        입찰·제안요청, 개발자 채용, 리뉴얼·신규 서비스, 투자·확장 소식. A·B등급 기업은 매주 자동으로 찾습니다.
+        입찰·제안요청, 개발자 채용, 리뉴얼·신규 서비스, 투자·확장 소식. "지금 찾기"를 누를 때 웹 검색합니다(약 200원).
       </p>
       <SignalList items={sorted} onSaved={onChange} />
       {msg && <p className="small muted">{msg}</p>}

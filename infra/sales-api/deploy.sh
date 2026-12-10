@@ -89,13 +89,12 @@ else
     --principal '*' --invoked-via-function-url >/dev/null 2>&1 || true
 fi
 # 4) 입찰 공고 매일 09:00(한국 시간 = UTC 00:00) 자동 수집: EventBridge 규칙 → 이 함수를 {"job":"bids"}로 호출
-#    같은 규칙의 두 번째 대상 {"job":"signals"}: 타겟 기업(A·B등급) 개발 신호 웹 검색, 기업마다 주 1회
+#    웹 검색과 타겟 기업 신호({"job":"signals"})는 비용 때문에 관리자 화면 버튼으로만 돌립니다(2026-12-10 결정).
 RULE=dotmate-bids-daily
 RULE_ARN=$(aws_ events put-rule --name $RULE --schedule-expression "cron(0 0 * * ? *)" --state ENABLED \
   --description "닷메이트 관리자: 개발 입찰 공고 매일 09:00 KST 수집" --query RuleArn --output text)
 aws_ events put-targets --rule $RULE \
-  --targets "Id=sales-api,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"bids\"}'" \
-            "Id=signals,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"signals\"}'" >/dev/null
+  --targets "Id=sales-api,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"bids\"}'" >/dev/null
 aws_ lambda add-permission --function-name $FN --statement-id bids-daily --action lambda:InvokeFunction \
   --principal events.amazonaws.com --source-arn "$RULE_ARN" >/dev/null 2>&1 || true
 

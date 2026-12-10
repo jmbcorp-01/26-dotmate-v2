@@ -281,7 +281,7 @@ export function makeBidRoutes(ctx) {
 
   async function settings() {
     const r = (await get("SETTINGS", "bids")) || {};
-    return { web: r.web !== false, aiFilter: r.aiFilter !== false, maint: r.maint === true, include: r.include || "", exclude: r.exclude || "", updatedAt: r.updatedAt };
+    return { web: r.web !== false, aiFilter: r.aiFilter !== false, maint: r.maint === true, webDaily: r.webDaily === true, include: r.include || "", exclude: r.exclude || "", updatedAt: r.updatedAt };
   }
 
   async function writeAll(items) {
@@ -484,7 +484,9 @@ export function makeBidRoutes(ctx) {
     }
     let outside = [];
     let webFound = 0;
-    if (st.web && canAi) {
+    // 웹 검색은 비용이 대부분이라 "지금 가져오기"로 직접 돌릴 때만 합니다 (설정에서 매일 자동에도 켤 수 있음).
+    const useWeb = st.web && (by !== "schedule" || st.webDaily);
+    if (useWeb && canAi) {
       const known = existing.filter((x) => x.source === "web").map((x) => `${x.org} ${x.title}`);
       tasks.push(
         findOutside(AI_KEY, { extra, known })
@@ -500,8 +502,8 @@ export function makeBidRoutes(ctx) {
             } else throw e;
           }),
       );
-    } else if (st.web && !AI_KEY) errors.push({ source: "web", code: "ai_key_missing" });
-    else if (st.web) errors.push({ source: "web", code: "ai_budget" });
+    } else if (useWeb && !AI_KEY) errors.push({ source: "web", code: "ai_key_missing" });
+    else if (useWeb) errors.push({ source: "web", code: "ai_budget" });
     await Promise.all(tasks);
     if (aiCost) await addAiUsage(aiCost);
 
@@ -670,6 +672,7 @@ export function makeBidRoutes(ctx) {
         web: typeof body.web === "boolean" ? body.web : prev.web,
         aiFilter: typeof body.aiFilter === "boolean" ? body.aiFilter : prev.aiFilter,
         maint: typeof body.maint === "boolean" ? body.maint : prev.maint,
+        webDaily: typeof body.webDaily === "boolean" ? body.webDaily : prev.webDaily,
         include: str(body.include, 1000) ?? prev.include,
         exclude: str(body.exclude, 1000) ?? prev.exclude,
         updatedAt: now(),

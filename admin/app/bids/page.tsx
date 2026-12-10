@@ -46,7 +46,7 @@ type Run = {
   webFound?: number;
   errors: { source: string; code: string }[];
 };
-type Settings = { web: boolean; aiFilter: boolean; maint: boolean; include: string; exclude: string };
+type Settings = { web: boolean; webDaily: boolean; aiFilter: boolean; maint: boolean; include: string; exclude: string };
 type Data = {
   items: Bid[];
   meta: (Run & { history?: Run[]; matched?: number }) | null;
@@ -282,8 +282,8 @@ export default function Bids() {
         <div>
           <h1>입찰 공고</h1>
           <p className="muted">
-            매일 오전 9시에 나라장터(공공기관·공기업)와 웹 검색(대기업·기관 자체 공고)에서 웹·앱·시스템 개발 공고만 모읍니다. 유지보수만 하는 공고와 수의계약은
-            기본으로 뺍니다.
+            매일 오전 9시에 나라장터(공공기관·공기업)에서 웹·앱·시스템 개발 공고만 모읍니다. 웹 검색(대기업·기관 자체 공고)은 "지금 가져오기"를 누를 때만
+            합니다. 유지보수만 하는 공고와 수의계약은 기본으로 뺍니다.
           </p>
         </div>
         <div className="row">
@@ -320,8 +320,12 @@ export default function Bids() {
       {showSettings && st && (
         <section className="card form" style={{ marginBottom: 16 }}>
           <label className="check">
-            <input type="checkbox" checked={st.web} onChange={(e) => setSt({ ...st, web: e.target.checked })} /> 웹 검색으로 나라장터 밖 공고도 찾기 (Claude 웹
-            검색, 하루 몇백 원 정도의 AI 예산 사용)
+            <input type="checkbox" checked={st.web} onChange={(e) => setSt({ ...st, web: e.target.checked })} /> "지금 가져오기" 때 웹 검색으로 나라장터 밖
+            공고도 찾기 (1회 약 500원)
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={st.webDaily} disabled={!st.web} onChange={(e) => setSt({ ...st, webDaily: e.target.checked })} /> 매일 자동 수집
+            때도 웹 검색하기 (하루 약 500원 더)
           </label>
           <label className="check">
             <input type="checkbox" checked={st.maint} onChange={(e) => setSt({ ...st, maint: e.target.checked })} /> 이미 있는 시스템의 유지보수·운영 공고도
@@ -361,12 +365,13 @@ export default function Bids() {
         <section className="card">
           <div className="spread" style={{ marginBottom: 10 }}>
             <p className="small muted" style={{ margin: 0 }}>
-              A·B등급 타겟 기업을 매일 몇 곳씩 웹 검색해 기업마다 주 1회 입찰·제안요청, 개발자 채용, 리뉴얼, 투자·확장 소식을 찾습니다.
+              버튼을 누르면 지난 7일 동안 확인하지 않은 A·B등급 타겟 기업(한 번에 최대 12곳)을 웹 검색해 입찰·제안요청, 개발자 채용, 리뉴얼, 투자·확장 소식을
+              찾습니다. 기업당 약 200원.
               {data?.signalMeta &&
                 ` 마지막 확인 ${fmt(data.signalMeta.at)} · ${data.signalMeta.checked}곳 확인, 새 소식 ${data.signalMeta.found}건${data.signalMeta.waiting ? `, 이번 주 남은 기업 ${data.signalMeta.waiting}곳` : ""}`}
             </p>
             <button className="btn ghost small" disabled={sigBusy} onClick={runSignals}>
-              {sigBusy ? "찾는 중... (1~2분)" : "지금 몇 곳 더 찾기"}
+              {sigBusy ? "찾는 중... (1~2분)" : "A·B등급 기업 찾기"}
             </button>
           </div>
           {data?.signalMeta?.errors?.map((e, i) => (
