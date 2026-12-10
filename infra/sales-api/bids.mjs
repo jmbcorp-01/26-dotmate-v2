@@ -224,10 +224,52 @@ async function findOutside(apiKey, { extra, known }) {
   return { items, cost: r.cost };
 }
 
+// ---------- 타겟 기업 개발 신호 (주 1회, 기업별 웹 검색) ----------
+
+export const SIGNAL_KINDS = ["입찰·제안요청", "개발자 채용", "리뉴얼·신규 서비스", "투자·확장", "기타"];
+
+const SIGNAL_SYSTEM = `당신은 웹·앱·사내 시스템을 개발하는 회사 닷메이트의 영업 리서처입니다.
+주어진 기업 한 곳에 대해, 웹 검색으로 최근 90일 안에 나온 "개발 외주 수요" 신호를 찾으세요.
+찾을 것:
+- 입찰·제안요청: 그 기업이 낸 웹·앱·시스템 개발 입찰, RFP, 개발 협력사 모집 공고
+- 개발자 채용: 웹·앱·백엔드 개발자, 쇼핑몰 운영 개발자 채용 공고(사람인·원티드·잡코리아 등)
+- 리뉴얼·신규 서비스: 홈페이지·쇼핑몰·앱 리뉴얼이나 새 온라인 서비스 계획·출시 소식
+- 투자·확장: 투자 유치, 정부지원사업 선정, 신사업·해외 진출처럼 시스템 수요가 생길 소식
+규칙:
+- 바로 그 기업에 대한 내용만. 이름이 같은 다른 회사는 빼세요.
+- 실제로 검색 결과에서 확인한 것만, url은 원문 주소, date는 YYYY-MM-DD(모르면 빈 문자열).
+- 오늘 기준 90일보다 오래된 소식과 이미 마감된 공고는 빼세요.
+- summary는 닷메이트가 무엇을 제안할 수 있는지가 보이게 한 문장(60자 이내).
+- 없으면 signals는 비우세요. 최대 5건, 검색은 4회 이내.`;
+
+async function findSignals(apiKey, company) {
+  const schema = obj({
+    signals: { type: "array", items: obj({ kind: { type: "string", enum: SIGNAL_KINDS }, title: s, summary: s, url: s, date: s }) },
+  });
+  const input = [
+    `오늘 날짜: ${kstDate()}`,
+    `기업: ${company.name}`,
+    company.website && `홈페이지: ${company.website}`,
+    company.industry && `산업: ${company.industry}`,
+    company.region && `지역: ${company.region}`,
+    company.address && `주소: ${company.address}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const r = await ask({ apiKey, system: SIGNAL_SYSTEM, input, schema, tools: [webSearch(4)], maxTokens: 4000, timeout: 70_000, budgetMs: 45_000 });
+  return { signals: Array.isArray(r.out.signals) ? r.out.signals.slice(0, 5) : [], cost: r.cost };
+}
+
+// 회사 이름 맞추기: (주)·주식회사·재단법인·공백 등을 뺍니다.
+export const normOrg = (v) =>
+  String(v || "")
+    .replace(/[（(][^)）]*[)）]|주식회사|유한회사|재단법인|사단법인|학교법인|의료법인|㈜|\s/g, "")
+    .toLowerCase();
+
 // ---------- 라우트·예약 실행 ----------
 
 export function makeBidRoutes(ctx) {
-  const { db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, BatchWriteCommand, queryAll, strip, now, str, aiUsage, addAiUsage, AI_KEY, AI_MONTHLY_USD, dataKey } = ctx;
+  const { db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, BatchWriteCommand, queryAll, strip, now, str, aiUsage, addAiUsage, AI_KEY, AI_MONTHLY_USD, dataKey, INDUSTRIES = [] } = ctx;
   const get = async (pk, sk) => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk, sk } }))).Item;
   const put = (Item) => db.send(new PutCommand({ TableName: TABLE, Item }));
   const words = (v) =>
@@ -258,6 +300,98 @@ export function makeBidRoutes(ctx) {
     const u = await aiUsage();
     return u.usd < AI_MONTHLY_USD;
   };
+
+  // 타겟 기업(직접 관리) + 타겟 DB(국민연금 사업장, 마지막 불러오기분) 이름표
+  async function loadTargets() {
+    const companies = new Map();
+    for (const c of await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "COMPANY" } })) {
+      const k = normOrg(c.name);
+      if (k.length >= 2) companies.set(k, { type: "company", id: c.sk, name: c.name, grade: c.grade || undefined });
+    }
+    const prospects = new Map();
+    const meta = (await get("PROSMETA", "latest")) || null;
+    if (meta) {
+      for (const industry of INDUSTRIES) {
+        const rows = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": `PROS#${industry}` }, ProjectionExpression: "#n, industry, bizNo, loadId, ym", ExpressionAttributeNames: { "#n": "name" } });
+        for (const r of rows) {
+          if (meta.loadId ? r.loadId !== meta.loadId : r.ym !== meta.ym) continue;
+          const k = normOrg(r.name);
+          if (k.length >= 3 && !prospects.has(k)) prospects.set(k, { type: "prospect", name: r.name, industry: r.industry, bizNo: r.bizNo || undefined });
+        }
+      }
+    }
+    return {
+      size: companies.size + prospects.size,
+      find(org) {
+        const k = normOrg(org);
+        if (k.length < 2) return null;
+        return companies.get(k) || prospects.get(k) || null;
+      },
+    };
+  }
+
+  // 타겟 기업 개발 신호: A·B등급 기업을 7일에 한 번씩, 한 번 실행에 몇 곳씩 웹 검색합니다.
+  async function signals(by, { companyId } = {}) {
+    const started = Date.now();
+    if (!AI_KEY) return { checked: 0, found: 0, errors: [{ source: "signal", code: "ai_key_missing" }] };
+    const companies = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "COMPANY" } })).map((c) => ({ ...c, id: c.sk }));
+    const checks = new Map((await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "SIGCHECK" } })).map((x) => [x.sk, x.at]));
+    const weekAgo = new Date(Date.now() - 6.5 * 86400_000).toISOString();
+    const queue = companyId
+      ? companies.filter((c) => c.id === companyId)
+      : companies
+          .filter((c) => ["A", "B"].includes(c.grade) && (checks.get(c.id) || "") < weekAgo)
+          .sort((a, b) => String(checks.get(a.id) || "").localeCompare(String(checks.get(b.id) || "")) || (b.scoreTotal || 0) - (a.scoreTotal || 0));
+    const known = new Set((await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "SIGNAL" }, ProjectionExpression: "sk" })).map((x) => x.sk));
+    let cost = 0;
+    let found = 0;
+    let checked = 0;
+    const errors = [];
+    const one = async (c) => {
+      if (!(await aiLeft())) {
+        errors.push({ source: "signal", code: "ai_budget" });
+        return;
+      }
+      try {
+        const r = await findSignals(AI_KEY, c);
+        cost += r.cost;
+        const at = now();
+        const items = [];
+        for (const x of r.signals) {
+          const url = str(x.url, 500);
+          const title = str(x.title, 200);
+          if (!url || !/^https?:\/\//.test(url) || !title) continue;
+          const sk = `${c.id}#${createHash("sha1").update(url.replace(/#.*$/, "")).digest("hex").slice(0, 12)}`;
+          if (known.has(sk)) continue;
+          known.add(sk);
+          items.push({ pk: "SIGNAL", sk, companyId: c.id, companyName: c.name, grade: c.grade || undefined, kind: SIGNAL_KINDS.includes(x.kind) ? x.kind : "기타", title, summary: str(x.summary, 160), url, date: dt(x.date)?.slice(0, 10), status: "new", foundAt: at });
+        }
+        await writeAll([...items, { pk: "SIGCHECK", sk: c.id, at, found: items.length }]);
+        found += items.length;
+        checked++;
+      } catch (e) {
+        if (e instanceof AiError) {
+          cost += e.cost || 0;
+          errors.push({ source: "signal", code: e.code });
+        } else throw e;
+      }
+    };
+    // 동시에 4곳씩, 60초가 지나면 새로 시작하지 않습니다 (Lambda 150초 안에 끝내기)
+    const list = queue.slice(0, companyId ? 1 : 12);
+    for (let i = 0; i < list.length; i += 4) {
+      if (i && Date.now() - started > 60_000) break;
+      await Promise.all(list.slice(i, i + 4).map(one));
+    }
+    if (cost) await addAiUsage(cost);
+    // 90일 지난 신호 정리 (관심 표시한 것은 남김)
+    const cut = new Date(Date.now() - 90 * 86400_000).toISOString();
+    const stale = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "SIGNAL" } })).filter((x) => x.status !== "star" && String(x.foundAt) < cut);
+    await deleteAll(stale.map((x) => ({ pk: x.pk, sk: x.sk })));
+    const run = { at: now(), by, checked, waiting: Math.max(0, queue.length - checked), found, aiCost: Math.round(cost * 10000) / 10000, errors: [...new Map(errors.map((e) => [e.code, e])).values()] };
+    await put({ pk: "BIDMETA", sk: "signals", ...run });
+    console.log("signals", JSON.stringify({ ...run, by: by === "schedule" ? by : "admin" }));
+    return run;
+  }
 
   // 한 번 모으기. by: "schedule" 또는 관리자 이메일
   async function collect(by) {
@@ -442,6 +576,27 @@ export function makeBidRoutes(ctx) {
         updatedAt: at,
       });
     }
+    // 발주처가 타겟 기업·타겟 DB에 있는 공고 표시 (이름이 같을 때만)
+    let matched = 0;
+    try {
+      const targets = await loadTargets();
+      const byKey = new Map(writes.map((w) => [w.sk, w]));
+      const all = [...existing.filter((x) => !byKey.has(x.sk)), ...writes];
+      for (const b of all) {
+        const m = targets.find(b.org) || targets.find(b.noticeOrg);
+        const prev = b.match ? JSON.stringify(b.match) : "";
+        const next = m ? JSON.stringify(m) : "";
+        if (m) matched++;
+        if (prev === next) continue;
+        b.match = m || undefined;
+        if (!byKey.has(b.sk)) {
+          byKey.set(b.sk, b);
+          writes.push(b);
+        }
+      }
+    } catch (e) {
+      console.error("bids match", e?.message);
+    }
     await writeAll(writes);
 
     // 4) 오래된 공고 정리: 마감 뒤 30일, 마감일 모르는 웹 공고는 찾은 뒤 30일. 관심·참여 표시한 것은 남깁니다.
@@ -459,6 +614,7 @@ export function makeBidRoutes(ctx) {
       updated: candidates.filter((b) => b._update).length,
       removed: old.length + reset,
       webFound,
+      matched,
       aiCost: Math.round(aiCost * 10000) / 10000,
       errors,
     };
@@ -469,12 +625,22 @@ export function makeBidRoutes(ctx) {
   }
 
   async function list() {
-    const [items, meta, st] = await Promise.all([
+    const [items, meta, st, sigs, sigMeta] = await Promise.all([
       queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "BID" } }),
       get("BIDMETA", "latest"),
       settings(),
+      queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "SIGNAL" } }),
+      get("BIDMETA", "signals"),
     ]);
-    return { items: items.map(strip), meta: meta ? strip(meta) : null, settings: st, status: BID_STATUS, fields: BID_FIELDS };
+    return {
+      items: items.map(strip),
+      meta: meta ? strip(meta) : null,
+      settings: st,
+      status: BID_STATUS,
+      fields: BID_FIELDS,
+      signals: sigs.map((x) => ({ ...strip(x), key: x.sk })),
+      signalMeta: sigMeta ? strip(sigMeta) : null,
+    };
   }
 
   async function authed(method, seg, body, user) {
@@ -482,6 +648,19 @@ export function makeBidRoutes(ctx) {
     if (method === "POST" && seg[1] === "run" && seg.length === 2) {
       const run = await collect(user.email);
       return { run, ...(await list()) };
+    }
+    if (method === "POST" && seg[1] === "signals" && seg.length === 2) {
+      const run = await signals(user.email, { companyId: str(body.companyId, 40) });
+      return { run, ...(await list()) };
+    }
+    // PUT /bids/signals/<companyId#hash> { status }
+    if (method === "PUT" && seg[1] === "signals" && seg.length === 3) {
+      const sk = decodeURIComponent(seg[2]);
+      const prev = await get("SIGNAL", sk);
+      if (!prev) throw new HttpError(404, "not_found");
+      const item = { ...prev, status: ["new", "star", "skip"].includes(body.status) ? body.status : prev.status, updatedAt: now() };
+      await put(item);
+      return { item: { ...strip(item), key: sk } };
     }
     if (method === "PUT" && seg[1] === "settings" && seg.length === 2) {
       const prev = await settings();
@@ -522,5 +701,5 @@ export function makeBidRoutes(ctx) {
     throw new HttpError(404, "not_found");
   }
 
-  return { authed, collect };
+  return { authed, collect, signals, companySignals: async (id) => (await queryAll({ KeyConditionExpression: "pk = :p AND begins_with(sk, :c)", ExpressionAttributeValues: { ":p": "SIGNAL", ":c": `${id}#` } })).map((x) => ({ ...strip(x), key: x.sk })) };
 }

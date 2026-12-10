@@ -581,6 +581,7 @@ const bids = () =>
     AI_KEY,
     AI_MONTHLY_USD,
     // 홍보 대상 설정에 넣은 공공데이터포털 키가 있으면 그것을, 없으면 서버 키를 씁니다.
+    INDUSTRIES,
     dataKey: async () => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "outreach" } }))).Item?.dataKey || DATA_KEY,
   }));
 
@@ -844,6 +845,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
           const a = children.find((c) => c.sk === "PREP");
           return a ? strip(a) : null;
         })(),
+        signals: await bids().companySignals(id),
         deals,
       };
     }
@@ -960,10 +962,21 @@ export const handler = async (event) => {
     const run = await bids().collect("schedule");
     return { ok: true, run };
   }
+  // 타겟 기업 개발 신호: 같은 예약 규칙의 두 번째 대상 ({"job":"signals"}), 매일 몇 곳씩 돌아 기업마다 주 1회
+  if (event?.job === "signals" && !event.requestContext) {
+    const run = await bids().signals("schedule");
+    return { ok: true, run };
+  }
   // 운영 점검용(IAM으로 직접 호출할 때만): 저장된 입찰 공고 요약
   if (event?.job === "bids-dump" && !event.requestContext) {
     const items = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "BID" } });
-    return items.map((b) => [b.source, b.checked, b.field, b.org, b.title, b.budget || b.budgetText || "", b.deadline || "", b.category || ""]);
+    const sig = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "SIGNAL" } });
+    const cos = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "COMPANY" } });
+    return {
+      bids: items.map((b) => [b.source, b.checked, b.field, b.org, b.title, b.budget || b.budgetText || "", b.deadline || "", b.match?.type || ""]),
+      signals: sig.map((x) => [x.companyName, x.kind, x.title, x.date || "", x.url]),
+      companies: cos.reduce((a, c) => ((a[c.grade || "-"] = (a[c.grade || "-"] || 0) + 1), a), {}),
+    };
   }
   const method = event.requestContext?.http?.method || "GET";
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";
