@@ -69,7 +69,7 @@ fi
 ENV="Variables={TABLE_NAME=$TABLE,USER_POOL_ID=$POOL_ID,USER_POOL_CLIENT_ID=$CLIENT_ID,ALLOWED_EMAILS=$ADMIN_EMAIL,AI_MONTHLY_USD=${AI_MONTHLY_USD:-30}${DATA_GO_KR_KEY:+,DATA_GO_KR_KEY=$DATA_GO_KR_KEY}${AI_API_KEY:+,ANTHROPIC_API_KEY=$AI_API_KEY}}"
 # 배포 묶음: 코드 + 운영 의존성(@anthropic-ai/sdk). AWS SDK는 Lambda 런타임에 들어 있어 넣지 않습니다.
 BUILD=$(mktemp -d)
-cp index.mjs ai-score.mjs ai-proposal.mjs ai-prep.mjs proposals.mjs quotes.mjs leads.mjs outreach.mjs outreach-ai.mjs outreach-sources.mjs package.json package-lock.json "$BUILD"/
+cp index.mjs ai-score.mjs ai-proposal.mjs ai-prep.mjs proposals.mjs quotes.mjs leads.mjs outreach.mjs outreach-ai.mjs outreach-sources.mjs bids.mjs package.json package-lock.json "$BUILD"/
 (cd "$BUILD" && npm ci --omit=dev --no-audit --no-fund --silent)
 rm -f /tmp/$FN.zip && (cd "$BUILD" && zip -qr /tmp/$FN.zip .)
 rm -rf "$BUILD"
@@ -88,6 +88,15 @@ else
   aws_ lambda add-permission --function-name $FN --statement-id public-invoke --action lambda:InvokeFunction \
     --principal '*' --invoked-via-function-url >/dev/null 2>&1 || true
 fi
+# 4) 입찰 공고 매일 09:00(한국 시간 = UTC 00:00) 자동 수집: EventBridge 규칙 → 이 함수를 {"job":"bids"}로 호출
+RULE=dotmate-bids-daily
+RULE_ARN=$(aws_ events put-rule --name $RULE --schedule-expression "cron(0 0 * * ? *)" --state ENABLED \
+  --description "닷메이트 관리자: 개발 입찰 공고 매일 09:00 KST 수집" --query RuleArn --output text)
+aws_ events put-targets --rule $RULE \
+  --targets "Id=sales-api,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"bids\"}'" >/dev/null
+aws_ lambda add-permission --function-name $FN --statement-id bids-daily --action lambda:InvokeFunction \
+  --principal events.amazonaws.com --source-arn "$RULE_ARN" >/dev/null 2>&1 || true
+
 API_URL=$(aws_ lambda get-function-url-config --function-name $FN --query FunctionUrl --output text)
 
 # 관리자 화면 빌드 설정 (공개해도 되는 값만)

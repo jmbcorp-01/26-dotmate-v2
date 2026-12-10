@@ -16,6 +16,7 @@ import { makeProposalRoutes } from "./proposals.mjs";
 import { makeQuoteRoutes } from "./quotes.mjs";
 import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
 import { makeOutreachRoutes } from "./outreach.mjs";
+import { makeBidRoutes } from "./bids.mjs";
 
 const TABLE = process.env.TABLE_NAME || "dotmate-sales";
 const REGION = process.env.AWS_REGION || "ap-northeast-2";
@@ -561,6 +562,28 @@ const outreach = () =>
     AI_MONTHLY_USD,
   }));
 
+let bidRoutes;
+const bids = () =>
+  (bidRoutes ??= makeBidRoutes({
+    db,
+    TABLE,
+    HttpError,
+    GetCommand,
+    PutCommand,
+    DeleteCommand,
+    BatchWriteCommand,
+    queryAll,
+    strip,
+    now,
+    str,
+    aiUsage,
+    addAiUsage,
+    AI_KEY,
+    AI_MONTHLY_USD,
+    // 홍보 대상 설정에 넣은 공공데이터포털 키가 있으면 그것을, 없으면 서버 키를 씁니다.
+    dataKey: async () => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "outreach" } }))).Item?.dataKey || DATA_KEY,
+  }));
+
 // ---------- 타겟 DB (국민연금 가입 사업장 자료) ----------
 // 관리자 화면이 공공데이터포털의 월간 CSV를 읽어 산업별로 분류한 행을 500개씩 보내고, 여기서는 저장·검색·등록만 합니다.
 
@@ -785,6 +808,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (seg[0] === "leads") return leads()(method, seg, body, user);
   if (seg[0] === "outreach") return outreach().authed(method, seg, body, user);
   if (seg[0] === "partners") return outreach().partnerRoutes(method, seg, body, user);
+  if (seg[0] === "bids") return bids().authed(method, seg, body, user);
 
   if (method === "GET" && path === "/meta") return { stages: STAGES, industries: INDUSTRIES, scoreItems: SCORE_ITEMS, activityTypes: ACTIVITY_TYPES, leadStatus: LEAD_STATUS };
   if (method === "GET" && path === "/me") return { email: user.email };
@@ -931,6 +955,11 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
 }
 
 export const handler = async (event) => {
+  // 매일 09:00 예약 실행 (EventBridge 규칙 dotmate-bids-daily). Function URL 요청에는 requestContext가 있어 여기로 오지 않습니다.
+  if (event?.job === "bids" && !event.requestContext) {
+    const run = await bids().collect("schedule");
+    return { ok: true, run };
+  }
   const method = event.requestContext?.http?.method || "GET";
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";
   if (method === "OPTIONS") return { statusCode: 204 };
