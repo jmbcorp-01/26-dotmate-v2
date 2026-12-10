@@ -40,6 +40,7 @@ const NAV = [
   { href: "/pipeline/", label: "영업 파이프라인" },
   { href: "/outreach/", label: "홍보 대상" },
   { href: "/partners/", label: "소개 파트너" },
+  { href: "/bids/", label: "입찰" },
   { href: "/prospects/", label: "타겟 DB" },
   { href: "/companies/", label: "타겟 기업" },
   { href: "/proposals/", label: "제안서" },

@@ -46,7 +46,7 @@ function mapError(e, cost) {
 }
 
 // JSON 스키마로 답을 받습니다. 웹 도구를 쓰면 pause_turn을 이어 받고, 마지막 도구 뒤의 글을 JSON으로 읽습니다.
-async function ask({ apiKey, system, input, schema, tools = [], maxTokens = 4000, timeout = 70_000, budgetMs = 45_000 }) {
+export async function ask({ apiKey, system, input, schema, tools = [], maxTokens = 4000, timeout = 70_000, budgetMs = 45_000 }) {
   const c = anthropic(apiKey);
   const messages = [{ role: "user", content: input }];
   const acc = [];
@@ -88,7 +88,7 @@ async function ask({ apiKey, system, input, schema, tools = [], maxTokens = 4000
   }
 }
 
-const webSearch = (max) => ({ type: "web_search_20260209", name: "web_search", max_uses: max, user_location: { type: "approximate", country: "KR" } });
+export const webSearch = (max) => ({ type: "web_search_20260209", name: "web_search", max_uses: max, user_location: { type: "approximate", country: "KR" } });
 const webFetch = (max) => ({ type: "web_fetch_20260209", name: "web_fetch", max_uses: max });
 
 // ---------- 1. 묶음 추천 ----------

@@ -58,6 +58,15 @@
       "Effect": "Allow",
       "Action": ["logs:FilterLogEvents", "logs:GetLogEvents", "logs:DescribeLogStreams"],
       "Resource": "arn:aws:logs:ap-northeast-2:242126391246:log-group:/aws/lambda/dotmate-sales-api:*"
+    },
+    {
+      "Sid": "BidsDailySchedule",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule", "events:PutTargets", "events:DescribeRule", "events:ListTargetsByRule",
+        "events:EnableRule", "events:DisableRule"
+      ],
+      "Resource": "arn:aws:events:ap-northeast-2:242126391246:rule/dotmate-bids-daily"
     }
   ]
 }
