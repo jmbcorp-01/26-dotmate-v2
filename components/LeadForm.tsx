@@ -14,6 +14,7 @@ import {
   REVIEW_WHAT,
   SLOTS,
   TIMELINES,
+  DECIDES,
   loadContext,
   type SelfCheckResult,
   type StartKind,
@@ -291,6 +292,10 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
               <legend>생각하는 예산</legend>
               <Chips name="budget" list={BUDGETS} type="radio" required={step === 2} />
             </fieldset>
+            <fieldset className="field">
+              <legend>MVP를 보고 언제쯤 결정하실 수 있나요?</legend>
+              <Chips name="decide" list={DECIDES} type="radio" required={step === 2} />
+            </fieldset>
           </div>
           <div className="step" {...show(3)}>
             {step === 3 && <Contact />}
@@ -307,7 +312,7 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
 
       {last && isRequest && (
         <p className="form-note">
-          MVP 확인 단계까지 비용은 없습니다. MVP의 도메인과 소스 코드는 닷메이트 소유이며, 계약 후 개발이 끝나면 소스 코드 전체를 넘겨 드립니다. 계약하지 않은 MVP는 닷메이트 포트폴리오의 &lsquo;MVP 개발&rsquo; 사례로 쓰일 수 있으며, 회사명은 동의 없이 밝히지 않습니다.
+          MVP 확인 단계까지 비용은 없습니다. MVP의 도메인과 소스 코드는 닷메이트 소유이며, 계약 후 개발이 끝나면 소스 코드 전체를 넘겨 드립니다. 계약하지 않은 MVP는 닷메이트 포트폴리오의 &lsquo;MVP 개발&rsquo; 사례로 쓰일 수 있으며, 회사명은 동의 없이 밝히지 않고 보내 주신 자료는 삭제합니다. 무료 MVP는 회사당 1회, 무료 수정 1회이며 링크는 14일 동안 열어 둡니다.
         </p>
       )}
       {last && <Consent what={kind === "consult" ? "문의" : "신청"} />}

@@ -8,7 +8,7 @@ import Phrase from "@/components/Phrase";
 import JsonLd from "@/components/JsonLd";
 import ReelVideo from "@/components/ReelVideo";
 import { faqs } from "@/lib/faq";
-import { mvpSteps, mvpTerms } from "@/lib/mvp";
+import { mvpRuleList, mvpSteps, mvpTerms } from "@/lib/mvp";
 import { site, pageMeta, orgId } from "@/lib/site";
 
 export const metadata = pageMeta({
@@ -55,10 +55,12 @@ const shortClient = (c: string) => c.replace(/^\(주\)\s*/, "");
 
 // MVP 다음이 진짜 개발: MVP에서 멈추는 곳과 본 개발까지 잇는 팀의 차이.
 const gap = [
+  { k: "누가 만드나", a: "1인 개발자나 템플릿 조립으로 시안만 만들고 끝나는 경우가 많습니다.", b: "2017년부터 개발해 온 팀이 MVP부터 본 개발까지 맡습니다." },
   { k: "결제·회원·보안", a: "MVP에서 멈추거나 다시 만들어야 합니다.", b: "MVP를 만든 팀이 그대로 이어서 붙입니다." },
   { k: "사용자가 늘 때", a: "처음 구조로는 버티지 못하는 경우가 많습니다.", b: "확장을 생각한 구조로 다시 다듬습니다." },
   { k: "오픈 이후", a: "만든 사람 한 명에게 기대게 됩니다.", b: "운영과 개선까지 팀이 맡습니다." },
   { k: "소스 코드", a: "어디에 무엇이 있는지 알기 어렵습니다.", b: "개발이 끝나면 소스 코드 전체를 넘겨 드립니다." },
+  { k: "계약과 정산", a: "개인 거래라 계약서나 세금계산서가 어려울 수 있습니다.", b: "법인과 계약하고 세금계산서를 발행합니다." },
 ];
 
 // 대표 사례와 수치. 숫자는 lib/portfolio.ts의 metrics에서 가져옵니다.
@@ -145,6 +147,14 @@ export default function Home() {
               </div>
             ))}
           </dl>
+          <div className="mvp-rules rv">
+            <h3>무료 MVP 운영 원칙</h3>
+            <ul>
+              {mvpRuleList.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
           <Link href="/portfolio/saenggak/" className="seven rv">
             <b className="num">7일</b>
             <span>

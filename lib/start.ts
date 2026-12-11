@@ -48,6 +48,7 @@ export const REQUEST_FEATURES = [
   "앱스토어 출시",
 ];
 export const TIMELINES = ["1개월 안", "2~3개월", "3개월 이상", "일정은 상의"];
+export const DECIDES = ["MVP 확인 후 1주 안", "2주 안", "한 달 안", "아직 모르겠음"];
 
 // 셀프 진단 결과와 보던 페이지를 상담 폼에 함께 넘깁니다(브라우저 탭 안에서만).
 const KEY = "dotmate.context";

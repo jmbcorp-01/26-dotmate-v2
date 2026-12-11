@@ -935,6 +935,12 @@ html[data-menu-open] .consult-fab { display: none; }
 .terms div { border-top: 1px solid var(--fg); padding-top: 24px; }
 .terms dt { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
 .terms dd { margin: 0; color: var(--mute); font-size: 15.5px; line-height: 1.8; }
+.mvp-rules { margin: 56px 0 0; padding: 28px 32px; border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 16px; }
+.mvp-rules h3 { font-size: 17px; font-weight: 600; margin: 0 0 12px; }
+.mvp-rules ul { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 40px; color: var(--mute); font-size: 15.5px; line-height: 1.7; }
+.mvp-rules li { border: 0; padding: 2px 0; margin: 0; list-style: disc; }
+.mvp-rules-start { margin: 24px 0 0; }
+@media (max-width: 720px) { .mvp-rules { padding: 22px 20px; } .mvp-rules ul { grid-template-columns: minmax(0, 1fr); } }
 .flow .seven { margin-top: 120px; }
 .pf-group + .pf-group { margin-top: var(--sec); }
 .form-note { font-size: 14px; line-height: 1.7; color: var(--gray); margin: 0 0 16px; }

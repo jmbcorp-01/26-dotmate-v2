@@ -5,7 +5,7 @@ import { services, plain } from "@/lib/services";
 import { faqs } from "@/lib/faq";
 import { site, fullAddress } from "@/lib/site";
 import { industries } from "@/lib/industries";
-import { mvpSteps, mvpTerms } from "@/lib/mvp";
+import { mvpRuleList, mvpSteps, mvpTerms } from "@/lib/mvp";
 
 export const dynamic = "force-static";
 
@@ -46,6 +46,7 @@ export function GET() {
     ...mvpSteps.map((st, i) => `${i + 1}. ${st.title}: ${st.body}`),
     "",
     ...mvpTerms.map((t) => `- ${t.title}: ${t.body}`),
+    ...mvpRuleList.map((r) => `- 무료 MVP 원칙: ${r}`),
     "",
     "## 자주 묻는 질문",
     "",

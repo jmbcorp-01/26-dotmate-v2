@@ -13,5 +13,15 @@ export const mvpTerms: { title: string; body: string }[] = [
   { title: "MVP에 들어가는 것", body: "핵심 화면과 핵심 주요 기능까지. 실제로 눌러 보고 판단할 수 있는 수준으로 만듭니다." },
   { title: "비용", body: "MVP를 확인하는 단계까지는 비용이 없습니다. 계약할 때 범위에 맞춰 협의해 정합니다." },
   { title: "소유와 소스 코드", body: "MVP의 도메인과 소스 코드는 닷메이트 소유입니다. 계약 후 개발이 끝나면 소스 코드 전체를 넘겨 드립니다." },
-  { title: "계약하지 않으면", body: "비용은 받지 않습니다. 대신 만든 MVP는 닷메이트 포트폴리오의 ‘MVP 개발’ 사례로 쓰일 수 있습니다. 회사명은 고객 동의 없이 밝히지 않습니다." },
+  { title: "계약하지 않으면", body: "비용은 받지 않습니다. 대신 만든 MVP는 닷메이트 포트폴리오의 ‘MVP 개발’ 사례로 쓰일 수 있습니다. 회사명은 고객 동의 없이 밝히지 않고, 받은 자료는 삭제합니다." },
+];
+
+// 무료 MVP 운영 규칙. 무료 남용과 접수 폭주를 막기 위해 메인, 상담하기, FAQ에 같은 값을 씁니다.
+export const mvpRules = { perCompany: 1, freeRevisions: 1, linkDays: 14, dailySlots: 2 };
+export const mvpRuleList: string[] = [
+  `무료 MVP는 회사당 ${mvpRules.perCompany}회 만들어 드립니다.`,
+  `MVP를 받은 뒤 무료 수정은 ${mvpRules.freeRevisions}회입니다. 그 밖의 변경은 계약 후 본 개발에서 이어 갑니다.`,
+  `MVP 링크는 보내 드린 날부터 ${mvpRules.linkDays}일 동안 열어 둡니다.`,
+  `하루 ${mvpRules.dailySlots}건까지 착수합니다. 접수가 많으면 착수일을 먼저 알려 드립니다.`,
+  "계약하지 않으면 보내 주신 자료는 삭제합니다.",
 ];

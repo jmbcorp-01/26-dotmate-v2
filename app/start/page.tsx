@@ -3,7 +3,7 @@ import Link from "next/link";
 import Phrase from "@/components/Phrase";
 import { pageMeta } from "@/lib/site";
 import { startOptions } from "@/lib/start";
-import { mvpSteps } from "@/lib/mvp";
+import { mvpRuleList, mvpSteps } from "@/lib/mvp";
 
 export const metadata: Metadata = pageMeta({
   title: "상담하기",
@@ -46,6 +46,14 @@ export default function StartPage() {
               <span className="start-main-note">약 {main.time} · 회사명은 동의 없이 공개하지 않습니다</span>
             </span>
           </Link>
+          <div className="mvp-rules mvp-rules-start">
+            <h3>무료 MVP 운영 원칙</h3>
+            <ul>
+              {mvpRuleList.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
 
           <h2 className="start-others-h">아직 요구사항이 정리되지 않았다면</h2>
           <ul className="start-list">
