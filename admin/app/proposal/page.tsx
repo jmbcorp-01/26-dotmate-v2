@@ -8,9 +8,6 @@ import { useData } from "@/lib/useData";
 import {
   BLOCKS,
   STATUS_LABEL,
-  imageUrl,
-  pickReferences,
-  projects,
   templateFor,
   templateForAi,
   type BlockKey,
@@ -19,6 +16,7 @@ import {
   type ProposalView,
 } from "@/lib/proposal";
 import ProposalDoc from "@/components/ProposalDoc";
+import RefPicker, { refLimit } from "@/components/RefPicker";
 
 type Detail = { proposal: Proposal; views: ProposalView[] };
 type Row = Record<string, string>;
@@ -156,60 +154,6 @@ function tidy(b: Blocks): Blocks {
     roi: b.roi && { ...b.roi, items: rows(b.roi.items) },
     cost: b.cost && { ...b.cost, items: rows(b.cost.items) },
   };
-}
-
-// "같은 일을 먼저 해냈습니다" 슬라이드에 넣을 포트폴리오 고르기. 아무것도 고르지 않으면 업종 기본값을 씁니다.
-function RefPicker({
-  limit,
-  industry,
-  value,
-  disabled,
-  set,
-}: {
-  limit: number;
-  industry?: string;
-  value: string[];
-  disabled: boolean;
-  set: (v: string[]) => void;
-}) {
-  const auto = pickReferences(templateFor(industry), undefined, limit).map((x) => x.slug);
-  const toggle = (slug: string) => set(value.includes(slug) ? value.filter((s) => s !== slug) : [...value, slug]);
-  return (
-    <section className="card form block-edit">
-      <div className="spread">
-        <h2 style={{ margin: 0, fontSize: 16 }}>
-          레퍼런스 (포트폴리오) <span className="small muted">최대 {limit}개 · 고른 순서대로 나옵니다</span>
-        </h2>
-        {value.length > 0 && !disabled && (
-          <button className="btn ghost small" onClick={() => set([])}>
-            업종 기본값으로
-          </button>
-        )}
-      </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        {value.length
-          ? `${value.length}개 골랐습니다.`
-          : `고르지 않으면 업종 기본값을 씁니다: ${auto.map((s) => projects.find((x) => x.slug === s)?.client).join(", ")}`}
-      </p>
-      <div className="ref-pick">
-        {projects.map((x) => {
-          const n = value.indexOf(x.slug);
-          return (
-            <label key={x.slug} className={n >= 0 ? "on" : value.length === 0 && auto.includes(x.slug) ? "auto" : ""}>
-              <input type="checkbox" disabled={disabled || (n < 0 && value.length >= limit)} checked={n >= 0} onChange={() => toggle(x.slug)} />
-              {imageUrl(x) && <img src={imageUrl(x)} alt="" />}
-              <span>
-                {n >= 0 && <b>{n + 1}. </b>}
-                <strong>{x.client}</strong>
-                <br />
-                <span className="muted">{x.title}</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </section>
-  );
 }
 
 export default function ProposalEditor() {
@@ -460,6 +404,16 @@ export default function ProposalEditor() {
 
       {tab === "edit" && (
         <div className="grid" style={{ gap: 12 }}>
+          <RefPicker
+            limit={refLimit(p.kind)}
+            industry={p.industry}
+            value={refs}
+            disabled={closed}
+            set={(v) => {
+              setRefs(v);
+              setDirty(true);
+            }}
+          />
           {keys.map(({ key, label }) => (
             <Fragment key={key}>
               <section className={`card form block-edit${flags[key] ? " doc-flag" : ""}`}>
@@ -484,18 +438,6 @@ export default function ProposalEditor() {
                   <BlockEditor k={key} blocks={blocks} set={edit} />
                 </fieldset>
               </section>
-              {key === (p.kind === "intro" ? "cover" : "roi") && (
-                <RefPicker
-                  limit={p.kind === "intro" ? 6 : 3}
-                  industry={p.industry}
-                  value={refs}
-                  disabled={closed}
-                  set={(v) => {
-                    setRefs(v);
-                    setDirty(true);
-                  }}
-                />
-              )}
             </Fragment>
           ))}
           {p.kind === "intro" && (
