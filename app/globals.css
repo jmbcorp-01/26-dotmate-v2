@@ -948,3 +948,26 @@ html[data-menu-open] .consult-fab { display: none; }
   .terms { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 64px; }
   .flow .seven { margin-top: 64px; }
 }
+
+/* 상담하기: 24시간 MVP를 맨 위에 크게 */
+.start-main { display: grid; gap: 40px; margin-top: 56px; padding: clamp(28px, 4vw, 56px); background: var(--ink); color: #fff; border-radius: var(--radius); transition: transform .3s; }
+.start-main:hover { transform: translateY(-4px); }
+.start-main-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 32px; align-items: start; }
+.start-main strong { font-size: clamp(26px, 2.6vw, 38px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
+.start-main-body { color: #c9c9ce; font-size: 17px; line-height: 1.75; }
+.start-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.start-steps li { border-top: 2px solid #3a3a3e; padding-top: 12px; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.start-steps li .mono { display: block; font-size: 11px; color: #8a8a90; margin-bottom: 6px; }
+.start-steps li.hot { border-color: var(--dot); }
+.start-steps li.hot .mono { color: var(--dot); }
+.start-main-cta { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.start-main-note { color: #8a8a90; font-size: 14px; }
+.start-others-h { margin-top: 96px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.start-others-h + .start-list { margin-top: 24px; }
+@media (max-width: 760px) {
+  .start-main { gap: 28px; margin-top: 40px; }
+  .start-main-top { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .start-main-body { font-size: 15.5px; }
+  .start-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .start-others-h { margin-top: 64px; }
+}

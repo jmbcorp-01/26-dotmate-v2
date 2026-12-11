@@ -58,7 +58,7 @@ export default function Footer() {
         </div>
         <div className="footer-bottom">
           <Link href="/privacy/">개인정보 처리방침</Link>
-          <span>© {new Date().getFullYear()} dotmate. 낡은 시스템을 AI 시스템으로.</span>
+          <span>© {new Date().getFullYear()} dotmate. 먼저 보고, 그다음에 정하세요.</span>
         </div>
       </div>
     </footer>
