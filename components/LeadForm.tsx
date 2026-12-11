@@ -25,7 +25,7 @@ type Status = "idle" | "sending" | "done" | "error";
 const DONE: Record<StartKind, { title: string; body: string }> = {
   consult: { title: "질문이 접수됐습니다.", body: "확인하는 대로 메일로 답을 드립니다." },
   meeting: { title: "미팅 요청이 접수됐습니다.", body: "대표가 직접 일정을 확인해 연락드립니다." },
-  request: { title: "의뢰서가 접수됐습니다.", body: "내용을 보고 범위와 견적을 정리해 연락드립니다." },
+  request: { title: "요구사항이 접수됐습니다.", body: "내용을 보고 MVP 범위를 정리해 연락드립니다. 범위를 정한 때부터 24시간 안에(주말·공휴일 제외) MVP 링크를 보내 드립니다." },
   review: { title: "점검 요청이 접수됐습니다.", body: "자료를 먼저 살펴본 뒤 연락드립니다." },
 };
 
@@ -112,7 +112,7 @@ function Contact({ companyRequired = true }: { companyRequired?: boolean }) {
 
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 
-const STEPS = ["무엇을", "일정과 예산", "자세히", "연락처"];
+const STEPS = ["무엇을", "요구사항", "일정과 예산", "연락처"];
 
 export default function LeadForm({ kind }: { kind: StartKind }) {
   const [status, setStatus] = useState<Status>("idle");
@@ -268,29 +268,29 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
               <Chips name="type" list={REQUEST_TYPES} type="radio" required={step === 0} />
             </fieldset>
             <fieldset className="field">
-              <legend>필요한 기능 (여러 개 골라도 됩니다)</legend>
+              <legend>들어갈 기능 (여러 개 골라도 됩니다)</legend>
               <Chips name="features" list={REQUEST_FEATURES} />
             </fieldset>
           </div>
           <div className="step" {...show(1)}>
-            <fieldset className="field">
-              <legend>원하는 일정</legend>
-              <Chips name="timeline" list={TIMELINES} type="radio" required={step === 1} />
-            </fieldset>
-            <fieldset className="field">
-              <legend>생각하는 예산</legend>
-              <Chips name="budget" list={BUDGETS} type="radio" required={step === 1} />
-            </fieldset>
-          </div>
-          <div className="step" {...show(2)}>
             <label className="field">
-              <span>지금 상황과 만들고 싶은 것</span>
-              <textarea name="message" rows={6} placeholder="누가 쓰는지, 지금은 어떻게 일하는지, 꼭 되어야 하는 것을 적어 주세요." />
+              <span>만들고 싶은 것과 꼭 되어야 하는 기능</span>
+              <textarea name="message" rows={7} required={step === 1} placeholder="누가 쓰는지, 첫 화면에서 무엇을 하는지, MVP에서 꼭 확인하고 싶은 기능을 적어 주세요." />
             </label>
             <label className="field">
               <span>참고할 서비스나 자료 링크 (선택)</span>
               <input name="refUrl" type="url" />
             </label>
+          </div>
+          <div className="step" {...show(2)}>
+            <fieldset className="field">
+              <legend>원하는 일정</legend>
+              <Chips name="timeline" list={TIMELINES} type="radio" required={step === 2} />
+            </fieldset>
+            <fieldset className="field">
+              <legend>생각하는 예산</legend>
+              <Chips name="budget" list={BUDGETS} type="radio" required={step === 2} />
+            </fieldset>
           </div>
           <div className="step" {...show(3)}>
             {step === 3 && <Contact />}
@@ -305,6 +305,11 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
         </label>
       </div>
 
+      {last && isRequest && (
+        <p className="form-note">
+          MVP 확인 단계까지 비용은 없습니다. MVP의 도메인과 소스 코드는 닷메이트 소유이며, 계약 후 개발이 끝나면 소스 코드 전체를 넘겨 드립니다. 계약하지 않은 MVP는 닷메이트 포트폴리오의 &lsquo;MVP 개발&rsquo; 사례로 쓰일 수 있습니다.
+        </p>
+      )}
       {last && <Consent what={kind === "consult" ? "문의" : "신청"} />}
 
       {status === "error" && (

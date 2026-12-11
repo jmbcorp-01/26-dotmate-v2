@@ -11,10 +11,10 @@ import { services } from "@/lib/services";
 
 const links = [
   { href: "/", label: "메인" },
-  ...services.map((s) => ({ href: `/services/${s.slug}/`, label: `.AX ${s.name}` })),
-  { href: "/industry/", label: "업종별 AX" },
+  ...services.map((s) => ({ href: `/services/${s.slug}/`, label: `${s.system} 개발` })),
+  { href: "/industry/", label: "업종별 시스템" },
   { href: "/portfolio/", label: "포트폴리오" },
-  { href: "/diagnosis/", label: "무료 .AX 진단" },
+  { href: "/start/request/", label: "24시간 MVP" },
   { href: "/start/", label: "상담하기" },
 ];
 

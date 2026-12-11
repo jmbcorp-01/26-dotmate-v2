@@ -21,7 +21,7 @@ export default function NotFound() {
             홈으로 가기 <span aria-hidden="true">→</span>
           </Link>
           <Link href="/diagnosis/" className="btn-ghost">
-            무료 .AX 진단
+            무료 시스템 진단
           </Link>
         </div>
       </div>

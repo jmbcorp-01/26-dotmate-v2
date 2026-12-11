@@ -4,9 +4,9 @@ import Phrase from "@/components/Phrase";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
-  title: "무료 .AX 진단 · AI 전환 무료 상담",
+  title: "무료 시스템 진단 · AI 전환 무료 상담",
   description:
-    "지금 쓰는 쇼핑몰, ERP, 앱, 홈페이지를 알려주시면 AI로 바뀌는 업무 목록, 우선순위와 예상 비용, 정부 AX 지원사업 연계 가능 여부를 무료로 정리해 드립니다.",
+    "지금 쓰는 쇼핑몰, ERP, 앱, 홈페이지를 알려주시면 AI로 바뀌는 업무 목록, 우선순위와 예상 비용, 정부 지원사업 연계 가능 여부를 무료로 정리해 드립니다.",
   path: "/diagnosis/",
   image: "diagnosis",
 });
@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMeta({
 const gets = [
   "AI로 바뀌는 업무 목록",
   "우선순위와 예상 비용",
-  "정부 AX 지원사업 연계 가능 여부",
+  "정부 지원사업 연계 가능 여부",
 ];
 
 export default function DiagnosisPage() {
@@ -23,7 +23,7 @@ export default function DiagnosisPage() {
     <section className="diag">
       <div className="wrap diag-inner">
         <div className="diag-intro">
-          <p className="hero-kicker">무료 .AX 진단</p>
+          <p className="hero-kicker">무료 시스템 진단</p>
           <h1>
             <Phrase text="지금 시스템을|알려주세요." />
           </h1>

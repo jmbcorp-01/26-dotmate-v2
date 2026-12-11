@@ -79,7 +79,8 @@ export default async function CasePage({ params }: Props) {
           </Link>
           <div className="pf-meta">
             {svc ? <AxName name={svc.name} /> : <span className="ax-name">{p.category}</span>}
-            {p.ax && <span className="badge">AX 전환</span>}
+            {p.mvp && <span className="badge">MVP 개발</span>}
+            {p.ax && <span className="badge">AI 적용</span>}
             {p.status && <span className="badge">{p.status}</span>}
           </div>
           <h1>{p.title}</h1>
@@ -278,7 +279,7 @@ export default async function CasePage({ params }: Props) {
 
       <CtaBand
         title={svc ? `우리 ${svc.system}도|이렇게 바뀔 수|있을까요?` : "우리 회사 업무도|이렇게 바뀔 수|있을까요?"}
-        body="지금 쓰는 시스템을 알려주시면,|바뀌는 업무와 예상 비용을|무료로 정리해 드립니다."
+        body="요구사항을 보내 주시면|24시간 안에 직접 써 볼 수 있는|MVP로 먼저 보여 드립니다."
       />
     </>
   );

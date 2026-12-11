@@ -925,3 +925,26 @@ html[data-menu-open] .consult-fab { display: none; }
   .ind-note { grid-template-columns: 1fr; gap: 14px; padding: 28px 24px; margin-top: 48px; }
   .ind-others { grid-template-columns: 1fr; gap: 16px; margin-top: 56px; }
 }
+
+/* 24시간 MVP 진행 방식 (메인) */
+.flow ol { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 72px; }
+.flow li .mono { margin-bottom: 40px; }
+.flow li.hot { border-top-color: var(--dot); }
+.flow li.hot .mono { color: var(--dot); }
+.terms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin: 120px 0 0; }
+.terms div { border-top: 1px solid var(--fg); padding-top: 24px; }
+.terms dt { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+.terms dd { margin: 0; color: var(--mute); font-size: 15.5px; line-height: 1.8; }
+.flow .seven { margin-top: 120px; }
+.pf-group + .pf-group { margin-top: var(--sec); }
+.form-note { font-size: 14px; line-height: 1.7; color: var(--gray); margin: 0 0 16px; }
+@media (max-width: 1024px) {
+  .flow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .flow ol { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .flow li .mono { margin-bottom: 20px; }
+  .terms { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 64px; }
+  .flow .seven { margin-top: 64px; }
+}

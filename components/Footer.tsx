@@ -12,12 +12,12 @@ export default function Footer() {
             <nav className="footer-nav" aria-label="하단 메뉴">
               {services.map((s) => (
                 <Link key={s.slug} href={`/services/${s.slug}/`}>
-                  .AX {s.name}
+                  {s.system} 개발
                 </Link>
               ))}
-              <Link href="/industry/">업종별 AX</Link>
+              <Link href="/industry/">업종별 시스템</Link>
               <Link href="/portfolio/">포트폴리오</Link>
-              <Link href="/diagnosis/">무료 .AX 진단</Link>
+              <Link href="/diagnosis/">무료 시스템 진단</Link>
               <Link href="/start/">상담하기</Link>
             </nav>
           </div>

@@ -7,7 +7,7 @@ import { startOptions } from "@/lib/start";
 export const metadata: Metadata = pageMeta({
   title: "상담하기",
   description:
-    "궁금한 점 하나만 물어도 되고, 대표 대면 미팅을 요청하거나 바로 의뢰서를 남길 수도 있습니다. 사내에서 AI로 만든 결과물 점검도 받습니다.",
+    "요구사항을 보내 주시면 24시간 안에 직접 써 볼 수 있는 MVP를 보여 드립니다. 가볍게 묻기, 대표 미팅, AI 결과물 점검도 받습니다.",
   path: "/start/",
 });
 
@@ -37,7 +37,7 @@ export default function StartPage() {
             ))}
           </ul>
           <p className="start-foot">
-            지금 시스템부터 진단받고 싶다면 <Link href="/diagnosis/" className="text-link">무료 .AX 진단 <span aria-hidden="true">→</span></Link>
+            지금 쓰는 시스템부터 봐 달라면 <Link href="/diagnosis/" className="text-link">무료 시스템 진단 <span aria-hidden="true">→</span></Link>
           </p>
         </div>
       </section>

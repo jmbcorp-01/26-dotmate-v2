@@ -10,7 +10,7 @@ const description =
   "병원 예약, 성형외과 상담 관리, 약국 재고, 유튜버 굿즈몰, 소상공인 홈페이지, 학원 관리, 제조 ERP, B2B 주문, 화장품 자사몰, 농산물 직거래까지 업종별로 필요한 시스템을 AI 중심으로 만듭니다.";
 
 export const metadata: Metadata = pageMeta({
-  title: "업종별 AX · 병원, 약국, 학원, 제조, 쇼핑몰 시스템 개발",
+  title: "업종별 시스템 · 병원, 약국, 학원, 제조, 쇼핑몰 시스템 개발",
   description,
   path: "/industry/",
   image: "industries",
@@ -24,7 +24,7 @@ export default function IndustriesPage() {
       {
         "@type": "CollectionPage",
         "@id": `${url}#page`,
-        name: "업종별 AX",
+        name: "업종별 시스템",
         description,
         url,
         mainEntity: {
@@ -41,7 +41,7 @@ export default function IndustriesPage() {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "홈", item: `${site.url}/` },
-          { "@type": "ListItem", position: 2, name: "업종별 AX", item: url },
+          { "@type": "ListItem", position: 2, name: "업종별 시스템", item: url },
         ],
       },
     ],
@@ -50,15 +50,15 @@ export default function IndustriesPage() {
   return (
     <>
       <JsonLd data={ld} />
-      <section className="hero hero-sub-page" aria-label="업종별 AX 소개">
+      <section className="hero hero-sub-page" aria-label="업종별 시스템 소개">
         <KeyVisual pos={{ dx: 0.8, dy: 0.3, mdx: 0.78, mdy: 0.22 }} />
         <div className="wrap">
           <nav className="crumb mono" aria-label="현재 위치">
             <Link href="/">dotmate</Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page">업종별 AX</span>
+            <span aria-current="page">업종별 시스템</span>
           </nav>
-          <p className="svc-name">업종별 AX</p>
+          <p className="svc-name">업종별 시스템</p>
           <h1>
             <span className="line">업종마다</span>
             <span className="line">막히는 곳이 다릅니다.</span>
@@ -100,8 +100,7 @@ export default function IndustriesPage() {
 
       <CtaBand
         title="우리 업종이|목록에 없다면."
-        body="지금 쓰는 시스템과 하는 일을 알려주시면|AI로 바뀌는 업무와 예상 비용을|무료로 정리해 드립니다."
-        label="무료 진단 받기"
+        body="만들고 싶은 것을 알려 주시면|24시간 안에 직접 써 볼 수 있는|MVP로 보여 드립니다."
       />
     </>
   );

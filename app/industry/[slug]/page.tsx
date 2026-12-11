@@ -62,7 +62,7 @@ export default async function IndustryPage({ params }: Props) {
             itemOffered: { "@type": "Service", name: b.title, description: b.body },
           })),
         },
-        isRelatedTo: linked.map((s) => ({ "@type": "Service", name: `.AX ${s.name}`, url: `${site.url}/services/${s.slug}/` })),
+        isRelatedTo: linked.map((s) => ({ "@type": "Service", name: `${s.system} 개발`, url: `${site.url}/services/${s.slug}/` })),
       },
       {
         "@type": "FAQPage",
@@ -77,7 +77,7 @@ export default async function IndustryPage({ params }: Props) {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "홈", item: `${site.url}/` },
-          { "@type": "ListItem", position: 2, name: "업종별 AX", item: `${site.url}/industry/` },
+          { "@type": "ListItem", position: 2, name: "업종별 시스템", item: `${site.url}/industry/` },
           { "@type": "ListItem", position: 3, name: ind.name, item: url },
         ],
       },
@@ -93,7 +93,7 @@ export default async function IndustryPage({ params }: Props) {
           <nav className="crumb mono" aria-label="현재 위치">
             <Link href="/">dotmate</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/industry/">업종별 AX</Link>
+            <Link href="/industry/">업종별 시스템</Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{ind.name}</span>
           </nav>
@@ -278,8 +278,7 @@ export default async function IndustryPage({ params }: Props) {
 
       <CtaBand
         title="우리 상황에 맞는|범위부터 정하세요."
-        body="필요한 기능과 예상 비용,|정부 지원사업 연계 여부를|무료로 정리해 드립니다."
-        label="무료 진단 받기"
+        body="요구사항을 보내 주시면|24시간 안에 직접 써 볼 수 있는|MVP로 보여 드립니다."
       />
     </>
   );
