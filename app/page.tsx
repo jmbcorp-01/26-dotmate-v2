@@ -74,10 +74,8 @@ const numSlugs: { slug: string; pick: string }[] = [
 
 export default function Home() {
   const works = sortedProjects();
-  const reels = reelSlugs.flatMap((slug) => {
-    const p = getProject(slug);
-    return p ? [p] : [];
-  });
+  // 속도의 근거(생각)와 끝까지 만든 결과(노리바)를 각자 맞는 자리에 둡니다.
+  const [speedReel, endReel] = reelSlugs.map((slug) => getProject(slug));
   const nums = numSlugs.flatMap(({ slug, pick }) => {
     const p = getProject(slug);
     const m = p?.metrics?.find((x) => x.value === pick);
@@ -139,32 +137,55 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          <dl className="terms rv">
-            {mvpTerms.map((t) => (
-              <div key={t.title}>
-                <dt>{t.title}</dt>
-                <dd>{t.body}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mvp-rules rv">
-            <h3>무료 MVP 운영 원칙</h3>
-            <ul>
-              {mvpRuleList.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          </div>
-          <Link href="/portfolio/saenggak/" className="seven rv">
-            <b className="num">7일</b>
-            <span>
-              <strong>소셜 앱 &lsquo;생각&rsquo;, 기획부터 스토어 출시까지.</strong>
-              <Phrase text="웹과 iOS·Android 앱이 함께 나왔습니다.|AI로 설계, 코드, 테스트를 함께 돌리는 팀이라|24시간 MVP가 가능합니다." />
-            </span>
-            <span className="arrow" aria-hidden="true">→</span>
-          </Link>
         </div>
       </section>
+
+      {speedReel && (() => {
+        const speedReelMetric = speedReel.metrics?.[0];
+        return (
+          <section className="sec reel">
+            <div className="wrap">
+              <div className="reel-intro rv">
+                <p className="mono">24시간이 가능한 이유</p>
+                <h2>
+                  <Phrase text="MVP는 24시간,|출시까지 7일." />
+                </h2>
+                <p className="same-lead">
+                  <Phrase text="AI로 설계, 코드, 테스트를 함께 돌리는 팀입니다.|소셜 앱 ‘생각’은 기획부터|웹·iOS·Android 스토어 출시까지 7일이 걸렸습니다." />
+                </p>
+              </div>
+
+              <Link href={`/portfolio/${speedReel.slug}/`} className="feature">
+                <div className={speedReel.video ? "reel-frame reel-wide" : "reel-frame"} data-reel>
+                  {speedReel.video ? (
+                    <ReelVideo src={speedReel.video.src} poster={speedReel.video.poster} label={`${speedReel.client} ${speedReel.category} 소개 영상`} />
+                  ) : (
+                    <img src={speedReel.image} alt={`${speedReel.client} ${speedReel.category} 화면`} />
+                  )}
+                </div>
+                <div className="reel-cap">
+                  <div>
+                    <p className="mono">
+                      Case study · {speedReel.client} · {speedReel.year}
+                    </p>
+                    <h2>
+                      <Phrase text={speedReel.reelTitle ?? speedReel.title} />
+                    </h2>
+                  </div>
+                  {speedReelMetric && (
+                    <div className="metric-pair">
+                      <div>
+                        <b>{speedReelMetric.value}</b>
+                        <span>{speedReelMetric.label}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Link>
+            </div>
+          </section>
+        );
+      })()}
 
       <section className="sec same-ai" aria-label="MVP 다음이 진짜 개발">
         <div className="wrap">
@@ -192,33 +213,37 @@ export default function Home() {
         </div>
       </section>
 
-      {reels.map((reel) => {
-        const reelMetric = reel.metrics?.[0];
+      {endReel && (() => {
+        const endReelMetric = endReel.metrics?.[0];
         return (
-          <section key={reel.slug} className="sec reel">
+          <section className="sec reel">
             <div className="wrap">
-              <Link href={`/portfolio/${reel.slug}/`} className="feature">
-                <div className={reel.video ? "reel-frame reel-wide" : "reel-frame"} data-reel>
-                  {reel.video ? (
-                    <ReelVideo src={reel.video.src} poster={reel.video.poster} label={`${reel.client} ${reel.category} 소개 영상`} />
+              <div className="reel-intro rv">
+                <p className="mono">끝까지 만든 결과</p>
+              </div>
+
+              <Link href={`/portfolio/${endReel.slug}/`} className="feature">
+                <div className={endReel.video ? "reel-frame reel-wide" : "reel-frame"} data-reel>
+                  {endReel.video ? (
+                    <ReelVideo src={endReel.video.src} poster={endReel.video.poster} label={`${endReel.client} ${endReel.category} 소개 영상`} />
                   ) : (
-                    <img src={reel.image} alt={`${reel.client} ${reel.category} 화면`} />
+                    <img src={endReel.image} alt={`${endReel.client} ${endReel.category} 화면`} />
                   )}
                 </div>
                 <div className="reel-cap">
                   <div>
                     <p className="mono">
-                      Case study · {reel.client} · {reel.year}
+                      Case study · {endReel.client} · {endReel.year}
                     </p>
                     <h2>
-                      <Phrase text={reel.reelTitle ?? reel.title} />
+                      <Phrase text={endReel.reelTitle ?? endReel.title} />
                     </h2>
                   </div>
-                  {reelMetric && (
+                  {endReelMetric && (
                     <div className="metric-pair">
                       <div>
-                        <b>{reelMetric.value}</b>
-                        <span>{reelMetric.label}</span>
+                        <b>{endReelMetric.value}</b>
+                        <span>{endReelMetric.label}</span>
                       </div>
                     </div>
                   )}
@@ -227,7 +252,21 @@ export default function Home() {
             </div>
           </section>
         );
-      })}
+      })()}
+
+      <section className="sec nums" aria-label="숫자로 보는 성과">
+        <div className="wrap">
+          <ul>
+            {nums.map((n) => (
+              <li key={n.slug} className="rv">
+                <b className="num">{n.value}</b>
+                <p>{n.label}</p>
+                <small>{n.client}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       <section id="services" className="sec svc">
         <div className="wrap">
@@ -291,17 +330,34 @@ export default function Home() {
         <img alt="" src={works[0]?.thumb ?? works[0]?.image ?? ""} />
       </div>
 
-      <section className="sec nums" aria-label="숫자로 보는 성과">
+      <section id="mvp-terms" className="sec mvp-cond" aria-label="무료 MVP 조건">
         <div className="wrap">
-          <ul>
-            {nums.map((n) => (
-              <li key={n.slug} className="rv">
-                <b className="num">{n.value}</b>
-                <p>{n.label}</p>
-                <small>{n.client}</small>
-              </li>
+          <div className="sec-top rv">
+            <h2>
+              무료 MVP,
+              <br />
+              이렇게 운영합니다.
+            </h2>
+            <Link href="/start/request/" className="mono">
+              요구사항 보내기 →
+            </Link>
+          </div>
+          <dl className="terms rv">
+            {mvpTerms.map((t) => (
+              <div key={t.title}>
+                <dt>{t.title}</dt>
+                <dd>{t.body}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
+          <div className="mvp-rules rv">
+            <h3>무료 MVP 운영 원칙</h3>
+            <ul>
+              {mvpRuleList.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
