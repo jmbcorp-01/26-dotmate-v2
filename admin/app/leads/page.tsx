@@ -137,6 +137,7 @@ function Detail({ lead, onChange }: { lead: Lead; onChange: () => void }) {
             <Row k="필요한 기능" v={l.request.features.join(", ")} />
             <Row k="희망 일정" v={l.request.timeline} />
             <Row k="결정 시점" v={l.request.decide} />
+            <Row k="요구사항 문서" v={l.request.docUrl} />
             <Row k="참고 자료" v={l.request.refUrl} />
           </>
         )}

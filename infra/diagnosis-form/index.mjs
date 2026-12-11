@@ -114,6 +114,7 @@ export function parse(data) {
       timeline: clean(data.timeline, 40),
       decide: clean(data.decide, 40),
       refUrl: clean(data.refUrl, 300),
+      docUrl: clean(data.docUrl, 500),
     };
   }
   if (kind === "review") {
@@ -152,6 +153,7 @@ function rows(f, at, companyName) {
   }
   if (f.request) {
     r.push(["의뢰 유형", f.request.type || "-"], ["필요한 기능", f.request.features.join(", ") || "-"], ["희망 일정", f.request.timeline || "-"], ["결정 시점", f.request.decide || "-"]);
+    if (f.request.docUrl) r.push(["요구사항 문서", f.request.docUrl]);
     if (f.request.refUrl) r.push(["참고 자료", f.request.refUrl]);
   }
   if (f.review) {

@@ -557,6 +557,7 @@ html:has(.paper) body::before { background: #fff; }
   background: var(--white);
   color: var(--ink);
 }
+.field-hint { font-size: 13.5px; line-height: 1.6; color: var(--mute, #6b6b70); }
 .field input:focus,
 .field textarea:focus {
   outline: none;

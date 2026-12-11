@@ -119,6 +119,8 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const [step, setStep] = useState(0);
+  // 요구사항 문서 링크를 넣으면 설명 칸은 짧게 적거나 비워 둬도 됩니다.
+  const [docUrl, setDocUrl] = useState("");
   const [ctx, setCtx] = useState<{ selfcheck?: SelfCheckResult; page?: string; src?: string }>({});
   useEffect(() => {
     // 제안 메일·시안·리포트 링크(/start/request/?src=...)로 바로 들어와도 출처가 남게 주소의 src를 먼저 봅니다.
@@ -280,8 +282,22 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
           </div>
           <div className="step" {...show(1)}>
             <label className="field">
-              <span>만들고 싶은 것과 꼭 되어야 하는 기능</span>
-              <textarea name="message" rows={7} required={step === 1} placeholder="누가 쓰는지, 첫 화면에서 무엇을 하는지, MVP에서 꼭 확인하고 싶은 기능을 적어 주세요." />
+              <span>요구사항 문서 링크 (있으면)</span>
+              <input
+                name="docUrl"
+                type="url"
+                value={docUrl}
+                onChange={(e) => setDocUrl(e.target.value.trim())}
+                placeholder="기획서, 요구사항 정리 문서, 화면 설계 등 (구글 문서·노션·드라이브)"
+                aria-describedby="doc-hint"
+              />
+              <small id="doc-hint" className="field-hint">
+                링크가 있는 사람 누구나 볼 수 있게 공유 설정을 바꿔 주세요. 문서를 주시면 아래 설명은 짧게 적어도 됩니다.
+              </small>
+            </label>
+            <label className="field">
+              <span>만들고 싶은 것과 꼭 되어야 하는 기능{docUrl ? " (선택)" : ""}</span>
+              <textarea name="message" rows={7} required={step === 1 && !docUrl} placeholder="누가 쓰는지, 첫 화면에서 무엇을 하는지, MVP에서 꼭 확인하고 싶은 기능을 적어 주세요." />
             </label>
             <label className="field">
               <span>참고할 서비스나 자료 링크 (선택)</span>
