@@ -1,0 +1,551 @@
+// 수요 신호: 개발 외주가 필요해질 가능성이 큰 중소기업·창업자를 매일 모읍니다.
+//  - 투자 유치: 시드·프리A·시리즈A 소식 (투자 직후에 제품 개발 수요가 생깁니다)
+//  - 지원사업 선정: 예비·초기창업패키지, 팁스(TIPS), 창업도약패키지 선정 소식 (사업비와 개발 기한이 정해져 있습니다)
+//  - 개발자 채용: "첫 개발자", "창업 멤버", "CTO"를 찾는 채용공고 (외주로 먼저 시작할 가능성이 큽니다)
+//
+// 매일 09:00 자동(무료 출처만): 스타트업 매체 RSS(플래텀·벤처스퀘어 등), 네이버 뉴스 검색 API(키를 넣었을 때), 사람인 채용공고 API(키를 넣었을 때).
+// 버튼으로만(유료): Claude 웹 검색으로 공개된 선정 명단·외주 개발사 찾는 글 등을 더 찾습니다.
+// 로그인이 필요한 곳은 읽지 않고, 각 서비스가 공개한 API·RSS만 씁니다.
+// 예약 실행: EventBridge 규칙 dotmate-bids-daily의 두 번째 대상이 이 Lambda를 {"job":"demand"}로 호출 (infra/sales-api/deploy.sh)
+//
+// 저장:  pk=DEMAND     sk=<url 해시>   신호 한 건 (status·companyId는 관리자 입력, 다시 모아도 유지). AI가 뺀 것은 status=drop으로 남겨 다시 판단하지 않습니다.
+//        pk=DEMANDMETA sk=latest       마지막 실행 결과, 최근 실행 기록
+//        pk=SETTINGS   sk=demand       출처 키, 검색어, RSS 주소
+import { createHash } from "node:crypto";
+import { ask, webSearch, DOTMATE } from "./outreach-ai.mjs";
+import { AiError } from "./ai-score.mjs";
+import { normOrg } from "./bids.mjs";
+
+export const DEMAND_KINDS = ["투자 유치", "지원사업 선정", "개발자 채용", "외주 의뢰", "기타"];
+export const DEMAND_STATUS = { new: "새 신호", star: "관심", contacted: "연락함", skip: "제외" };
+
+export const DEFAULT_FEEDS = ["https://platum.kr/feed", "https://www.venturesquare.net/feed"];
+export const DEFAULT_NEWS = ["시드 투자 유치", "프리A 투자 유치", "시리즈A 투자 유치", "팁스 선정", "예비창업패키지 선정", "초기창업패키지 선정", "창업도약패키지 선정"];
+export const DEFAULT_JOBS = ["창업멤버 개발자", "초기멤버 개발자", "첫 개발자", "CTO 채용", "개발팀 셋업"];
+
+const KEEP_DAYS = 60; // 손대지 않은 신호는 찾은 뒤 60일이 지나면 지웁니다 (관심·연락함·타겟 기업 연결은 남김)
+const DROP_KEEP_DAYS = 14; // AI가 뺀 기사는 다시 판단하지 않도록 14일 동안 기억합니다
+const NEWS_DAYS = 4; // 이보다 오래된 기사·공고는 받지 않습니다 (첫 실행·하루 빠진 날 대비 여유)
+
+// 1차 거르기: 신호가 될 만한 기사 제목·본문 말
+const SIGNAL_RE = /투자\s*유치|투자를?\s*받|시드|프리\s*-?\s*A|프리\s*시리즈|시리즈\s*A|pre-?\s*a|series\s*a|엔젤\s*투자|브릿지\s*투자|팁스|TIPS|창업\s*패키지|창업도약|예비\s*창업|초기\s*창업|딥테크|바우처|선정/i;
+const NOISE_RE = /펀드\s*결성|모태펀드|출자\s*사업|상장|IPO|코스닥|코스피|인수합병|M&A|시리즈\s*[C-F]\b|채용\s*설명회|모집\s*공고|참가\s*기업\s*모집|신청\s*접수/i;
+
+const kstNow = () => new Date(Date.now() + 9 * 3600_000);
+const kstDate = () => kstNow().toISOString().slice(0, 10);
+const hash = (v) => createHash("sha1").update(String(v).replace(/#.*$/, "").replace(/[?&]utm_[^&]+/g, "")).digest("hex").slice(0, 16);
+const daysAgo = (n) => new Date(Date.now() - n * 86400_000);
+
+// HTML 태그·엔티티를 걷어낸 글
+export function plain(v) {
+  return String(v || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&quot;|&#34;/g, '"')
+    .replace(/&#39;|&apos;|&#8217;|&#8216;/g, "'")
+    .replace(/&#8220;|&#8221;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// RSS 2.0 / Atom의 글 목록 (외부 라이브러리 없이 필요한 칸만 읽습니다)
+export function parseFeed(xml) {
+  const out = [];
+  const blocks = String(xml).match(/<(item|entry)\b[\s\S]*?<\/\1>/g) || [];
+  const tag = (b, name) => {
+    const m = new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`).exec(b);
+    return m ? m[1] : "";
+  };
+  for (const b of blocks) {
+    let link = plain(tag(b, "link"));
+    if (!link) link = /<link\b[^>]*href="([^"]+)"/.exec(b)?.[1] || "";
+    const title = plain(tag(b, "title"));
+    if (!title || !/^https?:\/\//.test(link)) continue;
+    const date = new Date(plain(tag(b, "pubDate") || tag(b, "published") || tag(b, "updated") || tag(b, "dc:date")));
+    out.push({
+      title,
+      url: link,
+      text: plain(tag(b, "description") || tag(b, "summary") || tag(b, "content:encoded")).slice(0, 400),
+      date: Number.isNaN(date.getTime()) ? undefined : date.toISOString(),
+    });
+  }
+  return out;
+}
+
+export class DemandSourceError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
+async function getText(url, init = {}) {
+  let res;
+  try {
+    res = await fetch(url, { ...init, headers: { "User-Agent": "dotmate-admin/1.0 (+https://dotmate.co.kr)", ...(init.headers || {}) }, signal: AbortSignal.timeout(15_000) });
+  } catch {
+    throw new DemandSourceError("unreachable");
+  }
+  return { status: res.status, text: await res.text() };
+}
+
+// ---------- 출처별 수집 ----------
+
+async function fromFeed(url) {
+  const r = await getText(url, { headers: { Accept: "application/rss+xml, application/xml, text/xml" } });
+  if (r.status >= 400) throw new DemandSourceError(`http_${r.status}`);
+  const name = new URL(url).hostname.replace(/^www\./, "");
+  return parseFeed(r.text).map((x) => ({ ...x, source: "rss", sourceName: name }));
+}
+
+// 네이버 검색 API(뉴스): 하루 25,000회 무료. developers.naver.com에서 애플리케이션 등록 → 검색 API 선택 → Client ID/Secret.
+async function fromNaver(id, secret, query) {
+  const qs = new URLSearchParams({ query, display: "50", sort: "date" });
+  const r = await getText(`https://openapi.naver.com/v1/search/news.json?${qs}`, { headers: { "X-Naver-Client-Id": id, "X-Naver-Client-Secret": secret } });
+  if (r.status === 401 || r.status === 403) throw new DemandSourceError("naver_key_invalid");
+  if (r.status === 429) throw new DemandSourceError("naver_limit");
+  if (r.status >= 400) throw new DemandSourceError("naver_error");
+  let data;
+  try {
+    data = JSON.parse(r.text);
+  } catch {
+    throw new DemandSourceError("naver_error");
+  }
+  return (data.items || []).map((x) => {
+    const d = new Date(x.pubDate);
+    return {
+      source: "naver",
+      sourceName: "네이버 뉴스",
+      title: plain(x.title),
+      url: x.originallink || x.link,
+      text: plain(x.description).slice(0, 400),
+      date: Number.isNaN(d.getTime()) ? undefined : d.toISOString(),
+    };
+  });
+}
+
+// 사람인 채용공고 API: oapi.saramin.co.kr 이용 신청 후 받은 access-key. 하루 500회.
+async function fromSaramin(key, keywords) {
+  const qs = new URLSearchParams({ "access-key": key, keywords, count: "50", sort: "pd", fields: "posting-date,expiration-date,count" });
+  const r = await getText(`https://oapi.saramin.co.kr/job-search?${qs}`, { headers: { Accept: "application/json" } });
+  if (r.status === 401 || r.status === 403 || /access-key|accesskey/i.test(r.status >= 400 ? r.text : "")) throw new DemandSourceError("saramin_key_invalid");
+  if (r.status === 429) throw new DemandSourceError("saramin_limit");
+  if (r.status >= 400) throw new DemandSourceError("saramin_error");
+  let data;
+  try {
+    data = JSON.parse(r.text);
+  } catch {
+    throw new DemandSourceError("saramin_error");
+  }
+  const jobs = data?.jobs?.job || [];
+  return (Array.isArray(jobs) ? jobs : [jobs]).map((j) => {
+    const p = j.position || {};
+    const ts = Number(j["posting-timestamp"]);
+    return {
+      source: "saramin",
+      sourceName: "사람인",
+      kindHint: "개발자 채용",
+      title: plain(p.title),
+      company: plain(j.company?.detail?.name),
+      url: j.url,
+      text: [p["job-code"]?.name, p["experience-level"]?.name, p.location?.name && plain(p.location.name), p.industry?.name, j.keyword].filter(Boolean).join(" · ").slice(0, 300),
+      date: ts ? new Date(ts * 1000).toISOString() : undefined,
+      deadline: j["expiration-timestamp"] ? new Date(Number(j["expiration-timestamp"]) * 1000 + 9 * 3600_000).toISOString().slice(0, 10) : undefined,
+    };
+  });
+}
+
+// ---------- Claude: 기사에서 기업·신호 뽑기, 웹 검색 ----------
+
+const s = { type: "string" };
+const obj = (props) => ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
+const ENTRY = {
+  i: { type: "integer" },
+  company: s,
+  kind: { type: "string", enum: DEMAND_KINDS },
+  stage: s,
+  fit: { type: "integer", enum: [1, 2, 3] },
+  summary: s,
+  pitch: s,
+};
+
+const EXTRACT_SYSTEM = `${DOTMATE}
+
+당신은 닷메이트의 영업 리서처입니다. 기사·채용공고 목록에서 "곧 웹·앱·시스템 개발을 맡길 가능성이 큰 한국 중소기업·스타트업"을 골라내세요.
+각 줄(i)마다, 신호의 주인공 기업 하나당 한 항목을 만드세요. 기사 하나에 여러 기업이 나오면(선정 기업 명단 등) 기업마다 항목을 만드세요(한 기사에서 최대 10곳).
+- company: 투자를 받은·선정된·채용하는 기업 이름. 투자사·운용사·기관·대기업 이름은 쓰지 마세요. 기사에 이름이 없으면 그 줄은 빼세요.
+- kind: 투자 유치(시드·프리A·시리즈A·엔젤·브릿지), 지원사업 선정(예비·초기창업패키지, 팁스, 창업도약, 바우처, 지자체·기관 육성 프로그램), 개발자 채용, 외주 의뢰(개발사를 찾는다는 글), 기타.
+- stage: 투자 단계·금액이나 사업 이름을 짧게 (예: "시드 5억", "팁스", "예비창업패키지"). 모르면 빈 문자열.
+- fit: 3 = 창업 초기·소규모라 외주 개발 수요가 뚜렷함(앱·플랫폼·서비스를 만들어야 함), 2 = 가능성 있음, 1 = 약함(이미 개발 조직이 큰 회사, 제조·바이오처럼 소프트웨어 수요가 적은 곳).
+- summary: 무슨 회사이고 무슨 일이 있었는지 한 문장(60자 이내). 목록에 없는 사실은 지어내지 마세요.
+- pitch: 닷메이트가 제안할 만한 것 한 구절(40자 이내, 예: "투자 후 MVP 앱 개발", "사업비로 플랫폼 구축").
+빼야 할 것: 투자사·펀드 소식, 상장·인수합병, 시리즈B 이상 대형 투자, 해외 기업, 행사·모집 공고·칼럼처럼 특정 기업의 신호가 아닌 글, 개발과 무관한 직무 채용.
+해당 없는 줄은 항목을 만들지 않으면 됩니다.`;
+
+async function extract(apiKey, list) {
+  const schema = obj({ items: { type: "array", items: obj(ENTRY) } });
+  const input = list
+    .map((x, i) => `${i}. [${x.sourceName}] ${x.company ? `${x.company} | ` : ""}${x.title}${x.text ? ` | ${x.text.slice(0, 220)}` : ""}`)
+    .join("\n");
+  const r = await ask({ apiKey, system: EXTRACT_SYSTEM, input, schema, maxTokens: 8000, timeout: 90_000 });
+  const out = [];
+  for (const x of r.out.items || []) if (Number.isInteger(x.i) && list[x.i] && String(x.company || "").trim()) out.push(x);
+  return { items: out, cost: r.cost };
+}
+
+const WEB_SYSTEM = `${DOTMATE}
+
+당신은 닷메이트의 영업 리서처입니다. 웹 검색으로 최근 14일 안에 공개된 "개발 외주 수요" 신호를 찾으세요.
+찾을 것:
+- 지원사업 선정: 창업진흥원·K-Startup·지자체 창업지원센터·테크노파크가 공개한 예비·초기창업패키지, 팁스, 창업도약패키지, 바우처 선정 기업 명단이나 선정 소식
+- 투자 유치: 시드·프리A·시리즈A 투자를 받은 국내 초기 스타트업 (더브이씨·혁신의숲 공개 페이지, 스타트업 매체)
+- 외주 의뢰: 공개 커뮤니티(디스콰이엇 등)·공개 게시판에 올라온 "개발사·외주 개발 찾습니다" 글
+규칙:
+- 로그인해야 보이는 내용은 쓰지 마세요. 검색 결과에서 실제로 확인한 것만, 지어내지 마세요.
+- company는 신호의 주인공 기업(투자사·기관 이름 말고), url은 원문 주소, date는 YYYY-MM-DD(모르면 빈 문자열).
+- fit·summary·pitch 기준: fit 3 = 초기·소규모라 외주 개발 수요가 뚜렷함, 2 = 가능성, 1 = 약함. summary 60자 이내, pitch 40자 이내.
+- 이미 알고 있는 기업은 빼세요. 최대 15건, 검색은 8회 이내. 못 찾았으면 items를 비우고 notes에 찾아본 곳을 한 문장.`;
+
+async function findWeb(apiKey, { extra, known }) {
+  const schema = obj({
+    items: { type: "array", items: obj({ company: s, kind: { type: "string", enum: DEMAND_KINDS }, stage: s, fit: { type: "integer", enum: [1, 2, 3] }, title: s, summary: s, pitch: s, url: s, date: s }) },
+    notes: s,
+  });
+  const input = [
+    `오늘 날짜: ${kstDate()}`,
+    extra.length ? `특히 이런 신호를 더 찾으세요: ${extra.join(", ")}` : null,
+    known.length ? `이미 알고 있는 기업(빼세요): ${known.slice(0, 80).join(", ")}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const r = await ask({ apiKey, system: WEB_SYSTEM, input, schema, tools: [webSearch(8)], maxTokens: 8000, timeout: 90_000, budgetMs: 80_000 });
+  const items = Array.isArray(r.out.items) ? r.out.items.slice(0, 15) : [];
+  console.log("demand web", JSON.stringify({ searches: r.searches, found: items.length, notes: String(r.out.notes || "").slice(0, 300) }));
+  return { items, cost: r.cost };
+}
+
+// AI 없이 쓸 때: 제목 말로 종류만 짐작합니다.
+export function guessKind(x) {
+  if (x.kindHint) return x.kindHint;
+  const t = `${x.title} ${x.text || ""}`;
+  if (/투자\s*유치|투자를?\s*받|시드|프리\s*-?\s*A|시리즈\s*A|pre-?\s*a|series\s*a|엔젤|브릿지/i.test(t)) return "투자 유치";
+  if (/팁스|TIPS|창업\s*패키지|창업도약|예비\s*창업|초기\s*창업|바우처|선정/i.test(t)) return "지원사업 선정";
+  return "기타";
+}
+
+// ---------- 라우트·예약 실행 ----------
+
+export function makeDemandRoutes(ctx) {
+  const { db, TABLE, HttpError, GetCommand, PutCommand, BatchWriteCommand, queryAll, strip, now, newId, str, aiUsage, addAiUsage, AI_KEY, AI_MONTHLY_USD, putCompany, addActivity } = ctx;
+  const get = async (pk, sk) => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk, sk } }))).Item;
+  const put = (Item) => db.send(new PutCommand({ TableName: TABLE, Item }));
+  const lines = (v, max = 30) =>
+    String(v || "")
+      .split(/[,\n]/)
+      .map((w) => w.trim())
+      .filter(Boolean)
+      .slice(0, max);
+
+  async function writeAll(items) {
+    for (let i = 0; i < items.length; i += 25) {
+      await db.send(new BatchWriteCommand({ RequestItems: { [TABLE]: items.slice(i, i + 25).map((Item) => ({ PutRequest: { Item } })) } }));
+    }
+  }
+  async function deleteAll(keys) {
+    for (let i = 0; i < keys.length; i += 25) {
+      await db.send(new BatchWriteCommand({ RequestItems: { [TABLE]: keys.slice(i, i + 25).map((Key) => ({ DeleteRequest: { Key } })) } }));
+    }
+  }
+  const aiLeft = async () => (AI_KEY ? (await aiUsage()).usd < AI_MONTHLY_USD : false);
+
+  async function settings() {
+    const r = (await get("SETTINGS", "demand")) || {};
+    return {
+      feeds: r.feeds ?? DEFAULT_FEEDS.join("\n"),
+      news: r.news ?? DEFAULT_NEWS.join(", "),
+      jobs: r.jobs ?? DEFAULT_JOBS.join(", "),
+      exclude: r.exclude || "",
+      minFit: r.minFit || 1,
+      naverId: r.naverId || "",
+      naverSecret: r.naverSecret || "",
+      saraminKey: r.saraminKey || "",
+      raw: r,
+    };
+  }
+  const mask = (k) => (k ? `${k.slice(0, 3)}…${k.slice(-3)}` : "");
+  const publicSettings = (st) => ({ feeds: st.feeds, news: st.news, jobs: st.jobs, exclude: st.exclude, minFit: st.minFit, naverId: mask(st.naverId), naverSecret: mask(st.naverSecret), saraminKey: mask(st.saraminKey) });
+
+  // 타겟 기업 이름표 (이미 등록한 회사면 배지와 링크)
+  async function companyIndex() {
+    const map = new Map();
+    for (const c of await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "COMPANY" } })) {
+      const k = normOrg(c.name);
+      if (k.length >= 2) map.set(k, { id: c.sk, name: c.name, grade: c.grade || undefined });
+    }
+    return map;
+  }
+
+  function toItem(raw, e, at) {
+    const company = str(e?.company ?? raw.company, 100) || "";
+    const url = str(raw.url, 500);
+    const id = hash(`${url}|${normOrg(company)}`);
+    return {
+      pk: "DEMAND",
+      sk: id,
+      id,
+      source: raw.source,
+      sourceName: raw.sourceName,
+      company,
+      companyKey: normOrg(company),
+      kind: DEMAND_KINDS.includes(e?.kind) ? e.kind : guessKind(raw),
+      stage: str(e?.stage, 60) || undefined,
+      fit: [1, 2, 3].includes(e?.fit) ? e.fit : undefined,
+      title: str(raw.title, 200),
+      summary: str(e?.summary, 160) || str(raw.text, 160) || undefined,
+      pitch: str(e?.pitch, 80) || undefined,
+      url,
+      date: raw.date ? new Date(Date.parse(raw.date) + 9 * 3600_000).toISOString().slice(0, 10) : undefined,
+      deadline: raw.deadline,
+      checked: e ? "ai" : "keyword",
+      status: "new",
+      foundAt: at,
+    };
+  }
+
+  // 한 번 모으기. by: "schedule" 또는 관리자 이메일. web=true면 Claude 웹 검색도 합니다(버튼).
+  async function collect(by, { web = false } = {}) {
+    const started = Date.now();
+    const st = await settings();
+    const meta = (await get("DEMANDMETA", "latest")) || {};
+    const existing = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "DEMAND" } });
+    const urlSeen = new Set(existing.map((x) => hash(x.url)));
+    const errors = [];
+    const extraEx = lines(st.exclude);
+    const since = daysAgo(NEWS_DAYS).toISOString();
+    const counts = { rss: 0, naver: 0, saramin: 0, web: 0 };
+
+    // 1) 무료 출처를 함께
+    const jobs = [];
+    for (const f of lines(st.feeds, 10).filter((u) => /^https?:\/\//.test(u))) {
+      jobs.push(fromFeed(f).catch((e) => (errors.push({ source: "rss", code: e.code || "error", detail: new URL(f).hostname }), [])));
+    }
+    if (st.naverId && st.naverSecret) {
+      for (const q of lines(st.news, 15)) {
+        jobs.push(fromNaver(st.naverId, st.naverSecret, q).catch((e) => (errors.push({ source: "naver", code: e.code || "naver_error" }), [])));
+      }
+    }
+    if (st.saraminKey) {
+      for (const k of lines(st.jobs, 10)) {
+        jobs.push(fromSaramin(st.saraminKey, k).catch((e) => (errors.push({ source: "saramin", code: e.code || "saramin_error" }), [])));
+      }
+    }
+    const raw = (await Promise.all(jobs)).flat();
+    const fresh = [];
+    const batchSeen = new Set();
+    for (const x of raw) {
+      if (!x.url || !/^https?:\/\//.test(x.url) || !x.title) continue;
+      if (x.date && x.date < since) continue;
+      const h = hash(x.url);
+      if (urlSeen.has(h) || batchSeen.has(h)) continue;
+      batchSeen.add(h);
+      const t = `${x.title} ${x.text || ""}`;
+      if (extraEx.some((w) => t.includes(w))) continue;
+      if (x.source !== "saramin" && (!SIGNAL_RE.test(t) || NOISE_RE.test(x.title))) continue;
+      counts[x.source]++;
+      fresh.push(x);
+    }
+
+    // 2) Claude가 기업 이름·종류·적합도를 뽑습니다 (기사 40건씩, 최대 240건)
+    const at = now();
+    const writes = [];
+    let aiCost = 0;
+    const canAi = await aiLeft();
+    const list = fresh.slice(0, 240);
+    if (list.length && canAi) {
+      const batches = [];
+      for (let i = 0; i < list.length; i += 40) batches.push(list.slice(i, i + 40));
+      await Promise.all(
+        batches.map(async (batch) => {
+          try {
+            const r = await extract(AI_KEY, batch);
+            aiCost += r.cost;
+            const used = new Set();
+            for (const e of r.items) {
+              used.add(e.i);
+              writes.push(toItem(batch[e.i], e, at));
+            }
+            // 신호가 없다고 본 기사는 다시 판단하지 않도록 기억만 해 둡니다
+            batch.forEach((x, i) => {
+              if (!used.has(i)) writes.push({ pk: "DEMAND", sk: hash(x.url), id: hash(x.url), url: str(x.url, 500), title: str(x.title, 200), source: x.source, status: "drop", foundAt: at });
+            });
+          } catch (e) {
+            if (!(e instanceof AiError)) throw e;
+            aiCost += e.cost || 0;
+            errors.push({ source: "ai", code: e.code });
+            for (const x of batch) writes.push(toItem(x, null, at));
+          }
+        }),
+      );
+    } else {
+      if (list.length) errors.push({ source: "ai", code: AI_KEY ? "ai_budget" : "ai_key_missing" });
+      for (const x of list) writes.push(toItem(x, null, at));
+    }
+
+    // 3) 버튼: Claude 웹 검색
+    if (web) {
+      if (!canAi) errors.push({ source: "web", code: AI_KEY ? "ai_budget" : "ai_key_missing" });
+      else {
+        try {
+          const known = [...new Set(existing.filter((x) => x.company && x.status !== "drop").map((x) => x.company))];
+          const r = await findWeb(AI_KEY, { extra: lines(st.news, 10), known });
+          aiCost += r.cost;
+          for (const x of r.items) {
+            if (!/^https?:\/\//.test(x.url || "") || !x.company || urlSeen.has(hash(x.url))) continue;
+            counts.web++;
+            writes.push(toItem({ source: "web", sourceName: "웹 검색", title: x.title || x.summary, url: x.url, date: x.date ? `${x.date.slice(0, 10)}T00:00:00Z` : undefined }, x, at));
+          }
+        } catch (e) {
+          if (!(e instanceof AiError)) throw e;
+          aiCost += e.cost || 0;
+          errors.push({ source: "web", code: e.code });
+        }
+      }
+    }
+    if (aiCost) await addAiUsage(aiCost);
+
+    // 4) 이미 있는 신호는 그대로(상태 유지), 타겟 기업과 이름이 같으면 연결 표시
+    const have = new Set(existing.map((x) => x.sk));
+    const uniq = new Map();
+    for (const w of writes) if (!have.has(w.sk) && !uniq.has(w.sk)) uniq.set(w.sk, w);
+    let added = 0;
+    try {
+      const cos = await companyIndex();
+      for (const w of uniq.values()) {
+        if (w.status === "drop") continue;
+        added++;
+        const m = w.companyKey && cos.get(w.companyKey);
+        if (m) w.match = m;
+      }
+    } catch (e) {
+      console.error("demand match", e?.message);
+    }
+    await writeAll([...uniq.values()]);
+
+    // 5) 정리
+    const cut = daysAgo(KEEP_DAYS).toISOString();
+    const dropCut = daysAgo(DROP_KEEP_DAYS).toISOString();
+    const old = existing.filter((x) => (x.status === "drop" ? String(x.foundAt) < dropCut : ["new", "skip"].includes(x.status) && !x.companyId && String(x.foundAt) < cut));
+    await deleteAll(old.map((x) => ({ pk: x.pk, sk: x.sk })));
+
+    const run = { at, by, web, ms: Date.now() - started, fetched: raw.length, candidates: fresh.length, added, counts, removed: old.length, aiCost: Math.round(aiCost * 10000) / 10000, errors };
+    await put({ pk: "DEMANDMETA", sk: "latest", ...run, history: [run, ...(meta.history || [])].slice(0, 14) });
+    console.log("demand", JSON.stringify({ ...run, by: by === "schedule" ? by : "admin" }));
+    return run;
+  }
+
+  async function list() {
+    const [items, meta, st] = await Promise.all([queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "DEMAND" } }), get("DEMANDMETA", "latest"), settings()]);
+    return {
+      items: items.filter((x) => x.status !== "drop").map(strip),
+      meta: meta ? strip(meta) : null,
+      settings: publicSettings(st),
+      status: DEMAND_STATUS,
+      kinds: DEMAND_KINDS,
+    };
+  }
+
+  // 같은 기업의 신호를 타겟 기업 하나로: 있으면 연결, 없으면 만들고 "발굴" 영업 건을 엽니다.
+  async function link(companyKey, user) {
+    const all = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "DEMAND" } })).filter((x) => x.companyKey === companyKey && x.status !== "drop");
+    if (!all.length) throw new HttpError(404, "not_found");
+    const cos = await companyIndex();
+    let company = cos.get(companyKey);
+    let created = false;
+    const first = [...all].sort((a, b) => (b.fit || 0) - (a.fit || 0))[0];
+    const evidence = all.map((x) => `- [${x.kind}${x.stage ? ` · ${x.stage}` : ""}] ${x.title} (${x.date || x.foundAt.slice(0, 10)}) ${x.url}`).join("\n");
+    if (!company) {
+      const c = await putCompany(
+        {
+          name: first.company,
+          source: `수요 신호: ${[...new Set(all.map((x) => x.kind))].join(", ")}`,
+          memo: [first.summary, first.pitch && `제안 포인트: ${first.pitch}`, `신호:\n${evidence}`].filter(Boolean).join("\n").slice(0, 3000),
+          tags: ["수요 신호", first.kind],
+        },
+        user,
+      );
+      company = { id: c.id, name: c.name };
+      created = true;
+      const dealId = newId();
+      const next = new Date(Date.now() + 9 * 3600_000 + 2 * 86400_000).toISOString().slice(0, 10);
+      const action = first.kind === "투자 유치" ? "투자 축하와 함께 제품 개발 제안" : first.kind === "지원사업 선정" ? "선정 축하와 함께 사업비 개발 일정 제안" : first.kind === "개발자 채용" ? "채용 전 외주로 먼저 시작하는 방안 제안" : "첫 연락";
+      await put({ pk: "DEAL", sk: dealId, id: dealId, title: `${c.name} ${first.pitch || first.kind}`.slice(0, 100), companyId: c.id, companyName: c.name, stage: "발굴", nextAction: action, nextDate: next, createdAt: now(), updatedAt: now() });
+      await addActivity(c.id, { type: "메모", body: `수요 신호에서 등록 (영업 건: 발굴)\n${evidence}`.slice(0, 2000) }, user);
+    } else {
+      await addActivity(company.id, { type: "메모", body: `수요 신호 연결\n${evidence}`.slice(0, 2000) }, user);
+    }
+    const at = now();
+    const updated = all.map((x) => ({ ...x, companyId: company.id, match: { id: company.id, name: company.name, grade: company.grade }, status: x.status === "new" ? "star" : x.status, updatedAt: at }));
+    await writeAll(updated);
+    return { companyId: company.id, created, items: updated.map(strip) };
+  }
+
+  async function authed(method, seg, body, user) {
+    if (method === "GET" && seg.length === 1) return list();
+    if (method === "POST" && seg[1] === "run" && seg.length === 2) {
+      const run = await collect(user.email, { web: body.web === true });
+      return { run, ...(await list()) };
+    }
+    if (method === "POST" && seg[1] === "link" && seg.length === 2) {
+      const key = str(body.companyKey, 120);
+      if (!key) throw new HttpError(400, "company_required");
+      return link(key, user);
+    }
+    if (method === "PUT" && seg[1] === "settings" && seg.length === 2) {
+      const prev = await settings();
+      const keyOf = (name, re) => {
+        if (body[name] === "") return "";
+        if (typeof body[name] !== "string" || body[name].includes("…")) return prev.raw[name] || "";
+        const v = body[name].trim();
+        if (!re.test(v)) throw new HttpError(400, "key_invalid");
+        return v;
+      };
+      const item = {
+        pk: "SETTINGS",
+        sk: "demand",
+        feeds: str(body.feeds, 2000) ?? prev.feeds,
+        news: str(body.news, 1000) ?? prev.news,
+        jobs: str(body.jobs, 1000) ?? prev.jobs,
+        exclude: str(body.exclude, 1000) ?? prev.exclude,
+        minFit: [1, 2, 3].includes(body.minFit) ? body.minFit : prev.minFit,
+        naverId: keyOf("naverId", /^[A-Za-z0-9_-]{8,40}$/) || undefined,
+        naverSecret: keyOf("naverSecret", /^[A-Za-z0-9_-]{6,40}$/) || undefined,
+        saraminKey: keyOf("saraminKey", /^[A-Za-z0-9_-]{16,120}$/) || undefined,
+        updatedAt: now(),
+        by: user.email,
+      };
+      await put(item);
+      return { settings: publicSettings(await settings()) };
+    }
+    // PUT /demand/<id> { status, memo }
+    if (method === "PUT" && seg.length === 2) {
+      const prev = await get("DEMAND", decodeURIComponent(seg[1]));
+      if (!prev || prev.status === "drop") throw new HttpError(404, "not_found");
+      const item = {
+        ...prev,
+        status: Object.keys(DEMAND_STATUS).includes(body.status) ? body.status : prev.status,
+        memo: typeof body.memo === "string" ? str(body.memo, 1000) : prev.memo,
+        updatedAt: now(),
+      };
+      await put(item);
+      return { item: strip(item) };
+    }
+    throw new HttpError(404, "not_found");
+  }
+
+  return { authed, collect };
+}

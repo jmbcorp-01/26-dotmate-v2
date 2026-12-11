@@ -34,25 +34,53 @@ function QrCode({ text }: { text: string }) {
   return <div className="qr" role="img" aria-label="인증 앱 등록용 QR 코드" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-const NAV = [
-  { href: "/", label: "대시보드" },
-  { href: "/leads/", label: "받은 문의" },
-  { href: "/pipeline/", label: "영업 파이프라인" },
-  { href: "/outreach/", label: "홍보 대상" },
-  { href: "/partners/", label: "소개 파트너" },
-  { href: "/bids/", label: "입찰" },
-  { href: "/prospects/", label: "타겟 DB" },
-  { href: "/companies/", label: "타겟 기업" },
-  { href: "/proposals/", label: "제안서" },
-  { href: "/quotes/", label: "견적서" },
-  { href: "/inquiry/", label: "문의 등록" },
-  { href: "/import/", label: "일괄 등록" },
-  { href: "/settings/", label: "견적 설정" },
+// 메뉴: 대시보드 아래에 하는 일별로 묶었습니다(영업 발굴 → 영업 관리 → 등록·설정).
+const NAV: { label: string; items: { href: string; label: string }[] }[] = [
+  {
+    label: "영업 발굴",
+    items: [
+      { href: "/demand/", label: "수요 신호" },
+      { href: "/bids/", label: "입찰" },
+      { href: "/outreach/", label: "홍보 대상" },
+      { href: "/partners/", label: "소개 파트너" },
+      { href: "/prospects/", label: "타겟 DB" },
+    ],
+  },
+  {
+    label: "영업 관리",
+    items: [
+      { href: "/leads/", label: "받은 문의" },
+      { href: "/pipeline/", label: "영업 파이프라인" },
+      { href: "/companies/", label: "타겟 기업" },
+      { href: "/proposals/", label: "제안서" },
+      { href: "/quotes/", label: "견적서" },
+    ],
+  },
+  {
+    label: "등록·설정",
+    items: [
+      { href: "/inquiry/", label: "문의 등록" },
+      { href: "/import/", label: "일괄 등록" },
+      { href: "/settings/", label: "견적 설정" },
+    ],
+  },
 ];
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [closed, setClosed] = useState<string[]>([]);
+  const [mobile, setMobile] = useState(false);
   const path = usePathname();
+  useEffect(() => {
+    try {
+      setClosed(JSON.parse(localStorage.getItem("dotmate-nav-closed") || "[]"));
+    } catch {}
+    setMobile(window.matchMedia("(max-width: 860px)").matches);
+  }, []);
+  // 휴대폰 드롭다운은 다른 화면으로 가면 닫습니다.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 860px)").matches) document.querySelectorAll<HTMLDetailsElement>(".nav-group[open]").forEach((d) => d.removeAttribute("open"));
+  }, [path]);
 
   useEffect(() => {
     setSession(loadSession());
@@ -66,6 +94,21 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   if (session === undefined) return null;
   if (!session) return <Login onDone={setSession} />;
 
+  // 접어 둔 묶음은 브라우저에 기억합니다. 지금 보고 있는 화면이 든 묶음은 늘 펼칩니다.
+  const toggle = (label: string, el: HTMLDetailsElement) => {
+    if (mobile) {
+      // 휴대폰: 한 번에 한 묶음만 펼치는 드롭다운
+      document.querySelectorAll<HTMLDetailsElement>(".nav-group[open]").forEach((d) => d !== el && d.removeAttribute("open"));
+      el.toggleAttribute("open");
+      return;
+    }
+    const next = el.open ? [...closed, label] : closed.filter((x) => x !== label);
+    setClosed(next);
+    el.open = !el.open;
+    try {
+      localStorage.setItem("dotmate-nav-closed", JSON.stringify(next));
+    } catch {}
+  };
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) || (href === "/companies/" && path.startsWith("/company")) || (href === "/proposals/" && path.startsWith("/proposal")) || (href === "/quotes/" && path.startsWith("/quote")));
 
   return (
@@ -75,11 +118,32 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           <i aria-hidden /> 닷메이트 영업
         </div>
         <nav className="nav" aria-label="관리자 메뉴">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined}>
-              {n.label}
-            </Link>
-          ))}
+          <Link href="/" aria-current={current("/") ? "page" : undefined}>
+            대시보드
+          </Link>
+          {NAV.map((g) => {
+            const here = g.items.some((n) => current(n.href));
+            return (
+              <details key={g.label} className="nav-group" open={!mobile && (here || !closed.includes(g.label))}>
+                <summary
+                  className={here ? "here" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    toggle(g.label, e.currentTarget.parentElement as HTMLDetailsElement);
+                  }}
+                >
+                  {g.label}
+                </summary>
+                <div className="nav-sub">
+                  {g.items.map((n) => (
+                    <Link key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined}>
+                      {n.label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            );
+          })}
         </nav>
         <div className="side-foot">
           <div>{session.email}</div>
