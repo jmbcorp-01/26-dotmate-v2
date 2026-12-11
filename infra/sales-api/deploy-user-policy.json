@@ -62,10 +62,7 @@
     {
       "Sid": "BidsDailySchedule",
       "Effect": "Allow",
-      "Action": [
-        "events:PutRule", "events:PutTargets", "events:DescribeRule", "events:ListTargetsByRule",
-        "events:EnableRule", "events:DisableRule"
-      ],
+      "Action": "events:*",
       "Resource": "arn:aws:events:ap-northeast-2:242126391246:rule/dotmate-bids-daily"
     }
   ]

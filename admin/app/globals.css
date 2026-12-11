@@ -112,6 +112,44 @@ p {
   color: var(--ink);
   font-weight: 700;
 }
+.nav-group {
+  margin-top: 6px;
+}
+.nav-group summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gray);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+  user-select: none;
+}
+.nav-group summary::-webkit-details-marker {
+  display: none;
+}
+.nav-group summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.nav-group[open] summary::after {
+  transform: rotate(45deg);
+}
+.nav-group summary:hover,
+.nav-group summary.here {
+  color: var(--ink);
+}
+.nav-sub a {
+  padding-left: 18px;
+}
 .side-foot {
   margin-top: auto;
   padding: 10px;
@@ -156,6 +194,46 @@ p {
   }
   .nav a {
     white-space: nowrap;
+  }
+  .side {
+    overflow: visible;
+  }
+  .nav {
+    align-items: center;
+    overflow-x: auto;
+  }
+  .nav-group {
+    margin-top: 0;
+    position: relative;
+  }
+  .nav-group summary {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .nav-group[open] summary {
+    background: var(--mist);
+  }
+  .nav-sub {
+    display: none;
+  }
+  .nav-group[open] .nav-sub {
+    display: block;
+    position: fixed;
+    top: 52px;
+    left: 12px;
+    right: 12px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    z-index: 20;
+  }
+  .nav-sub a {
+    padding-left: 10px;
   }
   .side-foot {
     display: none;

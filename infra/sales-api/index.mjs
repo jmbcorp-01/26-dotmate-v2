@@ -17,6 +17,7 @@ import { makeQuoteRoutes } from "./quotes.mjs";
 import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
 import { makeOutreachRoutes } from "./outreach.mjs";
 import { makeBidRoutes } from "./bids.mjs";
+import { makeDemandRoutes } from "./demand.mjs";
 
 const TABLE = process.env.TABLE_NAME || "dotmate-sales";
 const REGION = process.env.AWS_REGION || "ap-northeast-2";
@@ -581,7 +582,30 @@ const bids = () =>
     AI_KEY,
     AI_MONTHLY_USD,
     // 홍보 대상 설정에 넣은 공공데이터포털 키가 있으면 그것을, 없으면 서버 키를 씁니다.
+    INDUSTRIES,
     dataKey: async () => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "outreach" } }))).Item?.dataKey || DATA_KEY,
+  }));
+
+let demandRoutes;
+const demand = () =>
+  (demandRoutes ??= makeDemandRoutes({
+    db,
+    TABLE,
+    HttpError,
+    GetCommand,
+    PutCommand,
+    BatchWriteCommand,
+    queryAll,
+    strip,
+    now,
+    newId,
+    str,
+    aiUsage,
+    addAiUsage,
+    AI_KEY,
+    AI_MONTHLY_USD,
+    putCompany,
+    addActivity,
   }));
 
 // ---------- 타겟 DB (국민연금 가입 사업장 자료) ----------
@@ -809,6 +833,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (seg[0] === "outreach") return outreach().authed(method, seg, body, user);
   if (seg[0] === "partners") return outreach().partnerRoutes(method, seg, body, user);
   if (seg[0] === "bids") return bids().authed(method, seg, body, user);
+  if (seg[0] === "demand") return demand().authed(method, seg, body, user);
 
   if (method === "GET" && path === "/meta") return { stages: STAGES, industries: INDUSTRIES, scoreItems: SCORE_ITEMS, activityTypes: ACTIVITY_TYPES, leadStatus: LEAD_STATUS };
   if (method === "GET" && path === "/me") return { email: user.email };
@@ -844,6 +869,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
           const a = children.find((c) => c.sk === "PREP");
           return a ? strip(a) : null;
         })(),
+        signals: await bids().companySignals(id),
         deals,
       };
     }
@@ -959,6 +985,37 @@ export const handler = async (event) => {
   if (event?.job === "bids" && !event.requestContext) {
     const run = await bids().collect("schedule");
     return { ok: true, run };
+  }
+  // 수요 신호 매일 09:00 (같은 규칙의 두 번째 대상): 무료 출처(RSS·네이버 뉴스·사람인)만. 웹 검색은 관리자 버튼으로만.
+  if (event?.job === "demand" && !event.requestContext) {
+    const run = await demand().collect("schedule");
+    return { ok: true, run };
+  }
+  // 운영 점검용(IAM으로 직접 호출할 때만): 수요 신호 요약
+  if (event?.job === "demand-dump" && !event.requestContext) {
+    const items = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "DEMAND" } });
+    const meta = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "DEMANDMETA", sk: "latest" } }));
+    return {
+      meta: meta.Item ? strip(meta.Item) : null,
+      items: items.filter((x) => x.status !== "drop").map((x) => [x.source, x.kind, x.fit || "", x.company, x.stage || "", x.title, x.date || ""]),
+      dropped: items.filter((x) => x.status === "drop").length,
+    };
+  }
+  // 타겟 기업 개발 신호를 예약으로 돌리고 싶을 때: 예약 규칙에 {"job":"signals"} 대상을 추가 (지금은 관리자 화면 버튼으로만 실행)
+  if (event?.job === "signals" && !event.requestContext) {
+    const run = await bids().signals("schedule");
+    return { ok: true, run };
+  }
+  // 운영 점검용(IAM으로 직접 호출할 때만): 저장된 입찰 공고 요약
+  if (event?.job === "bids-dump" && !event.requestContext) {
+    const items = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "BID" } });
+    const sig = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "SIGNAL" } });
+    const cos = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "COMPANY" } });
+    return {
+      bids: items.map((b) => [b.source, b.checked, b.field, b.org, b.title, b.budget || b.budgetText || "", b.deadline || "", b.match?.type || ""]),
+      signals: sig.map((x) => [x.companyName, x.kind, x.title, x.date || "", x.url]),
+      companies: cos.reduce((a, c) => ((a[c.grade || "-"] = (a[c.grade || "-"] || 0) + 1), a), {}),
+    };
   }
   const method = event.requestContext?.http?.method || "GET";
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";

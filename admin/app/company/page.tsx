@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { api, errorText, won } from "@/lib/api";
 import { useData } from "@/lib/useData";
 import { createProposal } from "@/lib/proposalApi";
+import { CompanySignals, type Signal } from "@/components/Signals";
 import { createQuote, useQuoteSettings } from "@/lib/quoteApi";
 import { QUOTE_STATUS, eokMan, type Quote } from "@/lib/quote";
 import { STATUS_LABEL, type Proposal } from "@/lib/proposal";
@@ -23,7 +24,7 @@ import {
   type Deal,
 } from "@/lib/types";
 
-type Detail = { company: Company; contacts: Contact[]; activities: Activity[]; deals: Deal[]; aiScore: AiScore | null; prep: SalesPrep | null };
+type Detail = { company: Company; contacts: Contact[]; activities: Activity[]; deals: Deal[]; aiScore: AiScore | null; prep: SalesPrep | null; signals?: Signal[] };
 
 export default function CompanyPage() {
   const [id, setId] = useState<string | null>(null);
@@ -71,6 +72,7 @@ export default function CompanyPage() {
           <Lookup company={company} onSaved={reload} />
           <AiDraft company={company} draft={data.aiScore} onSaved={reload} />
           <Prep company={company} prep={data.prep} contacts={data.contacts} onSaved={reload} />
+          <CompanySignals companyId={company.id} items={data.signals || []} onChange={reload} />
           <Proposals company={company} />
           <Quotes company={company} />
           <CompanyForm key={company.updatedAt} company={company} onSaved={reload} />
