@@ -2,43 +2,23 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { errorText } from "@/lib/api";
 import { useData } from "@/lib/useData";
 import type { Company } from "@/lib/types";
 import { STATUS_LABEL, type Proposal } from "@/lib/proposal";
-import { createProposal } from "@/lib/proposalApi";
+import NewProposal from "@/components/NewProposal";
 
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }) : "-");
 
 export default function Proposals() {
-  const router = useRouter();
   const { data, error } = useData<{ items: Proposal[] }>("/proposals");
   const companies = useData<{ items: Company[] }>("/companies");
   const [status, setStatus] = useState("");
-  const [companyId, setCompanyId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
 
   const rows = useMemo(() => (data?.items || []).filter((p) => !status || p.status === status), [data, status]);
   const sortedCompanies = useMemo(
     () => [...(companies.data?.items || [])].sort((a, b) => b.scoreTotal - a.scoreTotal || a.name.localeCompare(b.name)),
     [companies.data],
   );
-
-  async function create(kind: "mini" | "intro") {
-    const c = sortedCompanies.find((x) => x.id === companyId);
-    if (!c) return setErr("기업을 먼저 고르세요.");
-    setBusy(true);
-    setErr("");
-    try {
-      const p = await createProposal(c, kind);
-      router.push(`/proposal/?id=${p.id}`);
-    } catch (e) {
-      setErr(errorText(e));
-      setBusy(false);
-    }
-  }
 
   return (
     <>
@@ -50,23 +30,7 @@ export default function Proposals() {
       </div>
 
       <section className="card form" style={{ marginBottom: 16 }}>
-        <div className="row">
-          <select value={companyId} onChange={(e) => setCompanyId(e.target.value)} aria-label="기업 선택" style={{ minWidth: 220 }}>
-            <option value="">기업 선택</option>
-            {sortedCompanies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} {c.grade ? `(${c.grade})` : ""} · {c.industry}
-              </option>
-            ))}
-          </select>
-          <button className="btn" disabled={busy} onClick={() => create("mini")}>
-            미니 제안서 만들기
-          </button>
-          <button className="btn ghost" disabled={busy} onClick={() => create("intro")}>
-            회사소개서 만들기
-          </button>
-        </div>
-        {err && <p className="notice">{err}</p>}
+        <NewProposal companies={sortedCompanies} />
       </section>
 
       <div className="row" style={{ marginBottom: 12 }}>

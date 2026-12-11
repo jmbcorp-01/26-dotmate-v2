@@ -26,6 +26,8 @@ const MESSAGES: Record<string, string> = {
   ai_key_missing: "Claude API 키가 아직 서버에 설정되지 않았습니다.",
   ai_key_invalid: "Claude API 키가 올바르지 않거나 사용이 막혀 있습니다.",
   ai_billing: "Claude API 결제 정보나 크레딧을 확인해 주세요.",
+  bad_slug: "주소(slug)는 영문 소문자, 숫자, 하이픈으로 2자 이상 써 주세요.",
+  slug_taken: "이미 같은 주소(slug)의 포트폴리오가 있습니다.",
   ai_budget: "이번 달 AI 사용 예산을 다 썼습니다. 다음 달에 다시 쓸 수 있습니다.",
   ai_rate_limited: "AI 요청이 몰렸습니다. 잠시 후 다시 시도해 주세요.",
   ai_unreachable: "Claude API에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",

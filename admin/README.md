@@ -13,6 +13,7 @@
 | `/outreach/` | 홍보 대상: 묶음(Claude 추천·직접) → 모이는 곳 찾기(유튜브·지역 업체·지원사업·채용공고·셀러) → 무료 진단 리포트·시안 → 맞춤 제안 메일 초안 → 대표가 메일 앱으로 직접 발송 후 기록 |
 | `/partners/` | 소개 파트너: 소개 링크(`dotmate.co.kr/?src=r-코드`), 소개 문의·계약·수수료 정산 |
 | `/bids/` | 입찰: 매일 09:00(EventBridge `dotmate-bids-daily`)에 나라장터 용역 공고(공공데이터포털 "조달청_나라장터 입찰공고정보서비스")와 Claude 웹 검색(대기업·기관 자체 공고)에서 개발 관련 공고만 모음. 발주처·공고명·요약·예산·마감·원문 링크, 관심·참여 검토·제외 표시와 메모 — `infra/sales-api/bids.mjs` |
+| `/portfolio/` | 포트폴리오: 기본 정보(고객, 주소, 한 줄 설명, 메모) → "Claude로 사례 초안 쓰기"(버튼 누를 때만 AI, 공개 주소를 직접 읽음) → 확인 후 저장. 저장 즉시 제안서 레퍼런스로 고를 수 있고(DynamoDB `PORT`), "홈페이지에 올리기"를 켠 사례는 사이트 배포 때 Lambda를 `{"job":"portfolio-dump"}`로 호출해 받아 `lib/portfolio.ts`로 옮기고 사이트 캡처를 붙여 올림 — `infra/sales-api/portfolio.mjs` |
 | `/u/`, `/r/`, `/m/` | 고객용(로그인 없음): 수신거부, 무료 진단 리포트, 메인 화면 시안 |
 
 홍보 메일은 서버가 보내지 않습니다. 제목 "(광고)", 보내는 사람 정보, 수신거부 링크는 서버가 항상 붙이고(`infra/sales-api/outreach.mjs`의 `composeMail`), 수신거부 주소는 초안·발송 기록이 막힙니다. 유튜브 검색과 속도 진단은 "보내는 사람·검색 키"에 넣는 Google API 키(YouTube Data API v3, PageSpeed Insights API)를 씁니다.

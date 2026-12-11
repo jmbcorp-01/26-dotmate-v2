@@ -1024,3 +1024,20 @@ html[data-menu-open] .fab-stack { display: none; }
   .home .sec-top { margin-bottom: 40px; }
   .home .reel-intro { margin-bottom: 32px; }
 }
+
+/* 포트폴리오 분류: 상위 탭(MVP 개발 · 구축 사례) + 하위 칩(쇼핑몰·ERP·앱·웹) */
+.pf-filter { display: grid; gap: 20px; margin-bottom: 80px; }
+.pf-tabs { display: flex; flex-wrap: wrap; gap: 32px; border-bottom: 1px solid var(--rule); }
+.pf-tabs button { appearance: none; border: 0; background: none; padding: 0 0 16px; margin-bottom: -1px; font: inherit; font-size: var(--t-tm); font-weight: 600; letter-spacing: -0.02em; color: var(--mute); border-bottom: 2px solid transparent; cursor: pointer; }
+.pf-tabs button:hover { color: var(--fg); }
+.pf-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.pf-tabs button span, .pf-subs button span { font-size: 0.72em; font-weight: 500; color: var(--mute); margin-left: 3px; }
+.pf-subs { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-subs button { appearance: none; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--dim); background: transparent; color: var(--mute); cursor: pointer; }
+.pf-subs button:hover { color: var(--fg); border-color: var(--mute); }
+.pf-subs button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.pf-subs button[aria-pressed="true"] span { color: inherit; opacity: 0.6; }
+@media (max-width: 760px) {
+  .pf-filter { margin-bottom: 56px; }
+  .pf-tabs { gap: 22px; }
+}

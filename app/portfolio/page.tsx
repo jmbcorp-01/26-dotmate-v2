@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/site";
 import Link from "next/link";
-import { sortedProjects, type Project } from "@/lib/portfolio";
-import { services } from "@/lib/services";
-import AxName from "@/components/AxName";
+import { sortedProjects } from "@/lib/portfolio";
+import PortfolioBrowser from "@/components/PortfolioBrowser";
 import Phrase from "@/components/Phrase";
 import CtaBand from "@/components/CtaBand";
 
@@ -14,38 +13,8 @@ export const metadata: Metadata = pageMeta({
   image: "portfolio",
 });
 
-const nameOf = (slug: string) => services.find((s) => s.slug === slug)?.name ?? "";
-
-// 카테고리: 24시간 MVP로 만든 사례(MVP 개발)는 따로 모아 먼저 보여 줍니다. 사례가 생기기 전에는 숨깁니다.
-const groups = (list: Project[]) =>
-  [
-    { key: "mvp", title: "MVP 개발", note: "요구사항을 받고 24시간 안에 만든 MVP", items: list.filter((p) => p.mvp) },
-    { key: "build", title: "구축 사례", note: "본 개발과 운영까지 맡은 서비스", items: list.filter((p) => !p.mvp) },
-  ].filter((g) => g.items.length > 0);
-
-function Card({ p }: { p: Project }) {
-  const img = p.thumb ?? p.image;
-  return (
-    <Link href={`/portfolio/${p.slug}/`} className="pf-card rv">
-      <div className="ph">{img && <img src={img} alt={`${p.client} 로고`} loading="lazy" />}</div>
-      <div className="pf-meta">
-        {p.service ? <AxName name={nameOf(p.service)} /> : <span className="ax-name">{p.category}</span>}
-        <span className="muted">
-          {p.client} · {p.period}
-        </span>
-        {p.mvp && <span className="badge">MVP 개발</span>}
-        {p.ax && <span className="badge">AI 적용</span>}
-        {p.status && <span className="badge">{p.status}</span>}
-      </div>
-      <h3>{p.title}</h3>
-      <p>{p.summary}</p>
-    </Link>
-  );
-}
-
 export default function PortfolioPage() {
   const sorted = sortedProjects();
-  const gs = groups(sorted);
 
   return (
     <>
@@ -77,21 +46,7 @@ export default function PortfolioPage() {
               </Link>
             </div>
           ) : (
-            gs.map((g) => (
-              <div key={g.key} className="pf-group">
-                {gs.length > 1 && (
-                  <div className="sec-top rv">
-                    <h2>{g.title}</h2>
-                    <span className="mono">{g.note} · {g.items.length}건</span>
-                  </div>
-                )}
-                <div className="pf-grid">
-                  {g.items.map((p) => (
-                    <Card key={p.slug} p={p} />
-                  ))}
-                </div>
-              </div>
-            ))
+            <PortfolioBrowser items={sorted} />
           )}
         </div>
       </section>

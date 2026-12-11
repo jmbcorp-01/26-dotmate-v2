@@ -53,6 +53,7 @@ const NAV: { label: string; items: { href: string; label: string }[] }[] = [
       { href: "/pipeline/", label: "영업 파이프라인" },
       { href: "/companies/", label: "타겟 기업" },
       { href: "/proposals/", label: "제안서" },
+      { href: "/portfolio/", label: "포트폴리오" },
       { href: "/quotes/", label: "견적서" },
     ],
   },
