@@ -69,6 +69,7 @@ export default function Home() {
   return (
     <>
       <JsonLd data={homeLd} />
+      <div className="home">
       <section className="hero" aria-label="소개">
         <KeyVisual />
         <div className="wrap">
@@ -240,6 +241,7 @@ export default function Home() {
         title="요구사항을 보내면,|24시간 뒤|직접 눌러 보세요."
         body="MVP 확인까지 비용은 없습니다.|계약은 보고 나서 정하세요."
       />
+      </div>
     </>
   );
 }

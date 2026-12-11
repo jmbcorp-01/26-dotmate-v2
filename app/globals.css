@@ -994,3 +994,17 @@ html[data-menu-open] .consult-fab { display: none; }
 .reel-intro .same-lead { margin-top: 32px; }
 .mvp-cond .terms { margin-top: 0; }
 @media (max-width: 720px) { .reel-intro { margin-bottom: 40px; } }
+
+/* 메인: 섹션 사이 여백을 한 가지 리듬으로 맞춤 (콘텐츠 끝 → 다음 제목 약 160px, 모바일 약 96px) */
+.home { --sec: clamp(96px, 11vw, 160px); }
+.home .sec-top { margin-bottom: 72px; }
+.home .same-ai { padding-top: 0; }
+.home .same-ai > .wrap > .mono { margin-bottom: 32px; }
+.home .close { padding-top: clamp(64px, 7vw, 104px); }
+.home .reel-intro { margin-bottom: 56px; }
+.home .reel-cap { margin-top: 40px; }
+@media (max-width: 720px) {
+  .home .flow { padding-top: 40px; }
+  .home .sec-top { margin-bottom: 40px; }
+  .home .reel-intro { margin-bottom: 32px; }
+}
