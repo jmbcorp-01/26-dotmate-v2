@@ -26,7 +26,7 @@ export function createQuote(company: Company, s: QuoteSettings) {
     method: "POST",
     body: {
       companyId: company.id,
-      title: `${company.name} AX 견적서`,
+      title: `${company.name} 견적서`,
       pricing: "value", // 새 견적은 가치 기준(결과물·범위)으로 시작합니다
       showBasis: false,
       items: [],

@@ -120,7 +120,12 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
   const [error, setError] = useState("");
   const [step, setStep] = useState(0);
   const [ctx, setCtx] = useState<{ selfcheck?: SelfCheckResult; page?: string; src?: string }>({});
-  useEffect(() => setCtx(loadContext()), []);
+  useEffect(() => {
+    // 제안 메일·시안·리포트 링크(/start/request/?src=...)로 바로 들어와도 출처가 남게 주소의 src를 먼저 봅니다.
+    const src = new URLSearchParams(window.location.search).get("src") || "";
+    const c = loadContext();
+    setCtx(/^[or]-[A-Za-z0-9]{10}$/.test(src) ? { ...c, src } : c);
+  }, []);
 
   const isRequest = kind === "request";
   const last = !isRequest || step === STEPS.length - 1;
