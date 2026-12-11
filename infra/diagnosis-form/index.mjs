@@ -112,6 +112,7 @@ export function parse(data) {
       type: clean(data.type, 40),
       features: strs(data.features, 12, 60),
       timeline: clean(data.timeline, 40),
+      decide: clean(data.decide, 40),
       refUrl: clean(data.refUrl, 300),
     };
   }
@@ -150,7 +151,7 @@ function rows(f, at, companyName) {
     if (f.meeting.topics) r.push(["논의할 주제", f.meeting.topics]);
   }
   if (f.request) {
-    r.push(["의뢰 유형", f.request.type || "-"], ["필요한 기능", f.request.features.join(", ") || "-"], ["희망 일정", f.request.timeline || "-"]);
+    r.push(["의뢰 유형", f.request.type || "-"], ["필요한 기능", f.request.features.join(", ") || "-"], ["희망 일정", f.request.timeline || "-"], ["결정 시점", f.request.decide || "-"]);
     if (f.request.refUrl) r.push(["참고 자료", f.request.refUrl]);
   }
   if (f.review) {

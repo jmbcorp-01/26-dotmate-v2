@@ -159,7 +159,7 @@ export type Lead = {
   meetingAt?: string;
   systems?: string[];
   meeting?: { dates: string[]; slot: string; place: string; address: string; topics: string };
-  request?: { type: string; features: string[]; timeline: string; refUrl: string };
+  request?: { type: string; features: string[]; timeline: string; decide?: string; refUrl: string };
   review?: { what: string[]; link: string };
   selfcheck?: { industry: string; systems: string[]; aiWork: string[]; staff: string; level: number; limits: string[]; hours: number; summary: string };
   createdAt: string;

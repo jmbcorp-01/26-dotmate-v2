@@ -5,10 +5,10 @@ export const site = {
   url: "https://dotmate.co.kr",
   name: "닷메이트",
   nameEn: "dotmate",
-  slogan: "낡은 시스템을 AI 시스템으로",
-  defaultTitle: "닷메이트 | 낡은 시스템을 AI 시스템으로, 중소기업 AX 전환",
+  slogan: "먼저 보고, 그다음에 정하세요",
+  defaultTitle: "닷메이트 | 24시간 MVP 개발, 먼저 보고 정하세요",
   description:
-    "닷메이트는 2017년부터 웹, 앱, 쇼핑몰, 사내 시스템을 만들어 온 개발 회사입니다. 중소기업의 쇼핑몰, ERP, 앱, 홈페이지를 AI 중심 시스템으로 다시 만드는 AX 전환을 합니다.",
+    "닷메이트는 2017년부터 웹, 앱, 쇼핑몰, 사내 시스템을 만들어 온 개발 회사입니다. 요구사항을 받으면 24시간 안에 핵심 화면과 핵심 기능이 들어간 MVP를 보여 드리고, 고객이 확인한 뒤 계약해 본 개발과 운영까지 맡습니다.",
   businessNumber: "328-31-00498",
   foundingYear: "2017",
   email: "dotmate@dotmate.co.kr",

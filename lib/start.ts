@@ -3,31 +3,31 @@ export type StartKind = "consult" | "meeting" | "request" | "review";
 
 export const startOptions: { kind: StartKind; no: string; title: string; body: string; time: string }[] = [
   {
-    kind: "consult",
+    kind: "request",
     no: "01",
+    title: "요구사항 보내기 · 24시간 MVP",
+    body: "만들고 싶은 것을 알려 주세요. 범위를 함께 정한 뒤 24시간 안에 직접 써 볼 수 있는 MVP를 보여 드립니다. 비용은 보고 나서 정합니다.",
+    time: "3분",
+  },
+  {
+    kind: "consult",
+    no: "02",
     title: "가볍게 묻기",
-    body: "아직 정해진 건 없지만 궁금한 게 있을 때. 질문 하나만 남겨도 됩니다.",
+    body: "만들 것이 아직 흐릿할 때. 질문 하나만 남겨도 요구사항 정리부터 도와 드립니다.",
     time: "1분",
   },
   {
     kind: "meeting",
-    no: "02",
-    title: "대표 미팅 요청",
-    body: "시스템을 크게 바꿀 계획이라면 대표가 직접 찾아가 지금 일하는 방식부터 듣습니다.",
-    time: "2분",
-  },
-  {
-    kind: "request",
     no: "03",
-    title: "바로 의뢰하기",
-    body: "만들 것이 정해졌다면 네 단계로 의뢰서를 남겨 주세요. 범위와 견적을 정리해 드립니다.",
-    time: "3분",
+    title: "대표 미팅 요청",
+    body: "규모가 크거나 여러 부서가 얽힌 개발이라면 대표가 직접 만나 요구사항을 함께 정의합니다.",
+    time: "2분",
   },
   {
     kind: "review",
     no: "04",
     title: "AI 결과물 점검받기",
-    body: "사내에서 AI로 만든 프롬프트, 자동화, 코드가 왜 기대만큼 안 나오는지 봐 드립니다.",
+    body: "사내에서 AI로 만든 앱, 자동화, 코드가 왜 기대만큼 안 되는지 봐 드립니다. 필요하면 MVP로 다시 만들어 보여 드립니다.",
     time: "2분",
   },
 ];
@@ -48,6 +48,7 @@ export const REQUEST_FEATURES = [
   "앱스토어 출시",
 ];
 export const TIMELINES = ["1개월 안", "2~3개월", "3개월 이상", "일정은 상의"];
+export const DECIDES = ["MVP 확인 후 1주 안", "2주 안", "한 달 안", "아직 모르겠음"];
 
 // 셀프 진단 결과와 보던 페이지를 상담 폼에 함께 넘깁니다(브라우저 탭 안에서만).
 const KEY = "dotmate.context";

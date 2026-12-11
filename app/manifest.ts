@@ -4,9 +4,9 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "닷메이트 | 낡은 시스템을 AI 시스템으로",
+    name: "닷메이트 | 먼저 보고, 그다음에 정하세요",
     short_name: "닷메이트",
-    description: "중소기업의 쇼핑몰, ERP, 앱, 홈페이지를 AI 시스템으로 다시 만드는 닷메이트",
+    description: "요구사항을 받으면 24시간 안에 MVP로 먼저 보여 주는 개발 회사, 닷메이트",
     lang: "ko",
     start_url: "/",
     display: "browser",

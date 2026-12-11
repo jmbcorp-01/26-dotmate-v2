@@ -5,7 +5,7 @@ import { privacy as p } from "@/lib/privacy";
 
 export const metadata: Metadata = pageMeta({
   title: "개인정보 처리방침",
-  description: "닷메이트가 무료 .AX 진단 신청과 상담하기 등에서 받는 개인정보의 항목, 이용 목적, 보유 기간과 정보주체의 권리를 안내합니다.",
+  description: "닷메이트가 무료 시스템 진단 신청과 상담하기 등에서 받는 개인정보의 항목, 이용 목적, 보유 기간과 정보주체의 권리를 안내합니다.",
   path: "/privacy/",
 });
 
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
           </ul>
 
           <h2 id="p2">제2조 처리하는 개인정보 항목</h2>
-          <p>회사는 홈페이지의 &lsquo;무료 .AX 진단 신청&rsquo;과 &lsquo;상담하기&rsquo;(가볍게 묻기, 대표 미팅 요청, 의뢰서, AI 결과물 점검) 양식을 통해 정보주체로부터 직접 다음 항목을 수집합니다. 회원가입 기능은 없습니다.</p>
+          <p>회사는 홈페이지의 &lsquo;무료 시스템 진단 신청&rsquo;과 &lsquo;상담하기&rsquo;(가볍게 묻기, 대표 미팅 요청, 의뢰서, AI 결과물 점검) 양식을 통해 정보주체로부터 직접 다음 항목을 수집합니다. 회원가입 기능은 없습니다.</p>
           <div className="policy-table">
             <table>
               <thead>
@@ -162,7 +162,7 @@ export default function PrivacyPage() {
           <p>이 개인정보 처리방침은 <strong>{p.effectiveDate}</strong>부터 적용됩니다. 내용이 바뀌면 시행 7일 전부터 홈페이지를 통해 알리겠습니다.</p>
 
           <p className="policy-meta">
-            {p.company} · 사업자등록번호 {p.bizNo} · <Link href="/diagnosis/">무료 .AX 진단 신청</Link> · <Link href="/start/">상담하기</Link>
+            {p.company} · 사업자등록번호 {p.bizNo} · <Link href="/diagnosis/">무료 시스템 진단 신청</Link> · <Link href="/start/">상담하기</Link>
           </p>
         </article>
       </div>

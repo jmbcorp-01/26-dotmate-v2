@@ -50,7 +50,7 @@ export default async function ServicePage({ params }: Props) {
       {
         "@type": "Service",
         "@id": `${url}#service`,
-        name: `.AX ${s.name}`,
+        name: `${s.system} 개발`,
         alternateName: s.serviceType,
         serviceType: s.serviceType,
         description: `${s.summary}. ${s.after.join(" ")}`,
@@ -61,7 +61,7 @@ export default async function ServicePage({ params }: Props) {
         audience: { "@type": "BusinessAudience", audienceType: s.fit.join(", ") },
         hasOfferCatalog: {
           "@type": "OfferCatalog",
-          name: `.AX ${s.name}에서 만드는 것`,
+          name: `${s.system} 개발에서 만드는 것`,
           itemListElement: s.build.map((b) => ({
             "@type": "Offer",
             itemOffered: { "@type": "Service", name: b.title, description: b.body },
@@ -72,7 +72,7 @@ export default async function ServicePage({ params }: Props) {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "홈", item: `${site.url}/` },
-          { "@type": "ListItem", position: 2, name: `.AX ${s.name}`, item: url },
+          { "@type": "ListItem", position: 2, name: `${s.system} 개발`, item: url },
         ],
       },
     ],
@@ -81,7 +81,7 @@ export default async function ServicePage({ params }: Props) {
   return (
     <>
       <JsonLd data={ld} />
-      <section className="hero hero-sub-page" aria-label={`.AX ${s.name} 소개`}>
+      <section className="hero hero-sub-page" aria-label={`${s.system} 개발 소개`}>
         <KeyVisual pos={{ dx: 0.8, dy: 0.3, mdx: 0.78, mdy: 0.22 }} />
         <div className="wrap">
           <nav className="crumb mono" aria-label="현재 위치">
@@ -89,7 +89,7 @@ export default async function ServicePage({ params }: Props) {
             <span aria-hidden="true">/</span>
             <span>서비스</span>
             <span aria-hidden="true">/</span>
-            <span aria-current="page">.AX {s.name}</span>
+            <span aria-current="page">{s.system} 개발</span>
           </nav>
           <p className="svc-name">
             <AxName name={s.name} />
@@ -119,14 +119,14 @@ export default async function ServicePage({ params }: Props) {
               지금의 {s.system}
               {withGwa(s.system)}
               <br />
-              AX 이후의 {s.system}.
+              닷메이트가 만든 {s.system}.
             </h2>
             <span className="mono">Before / After</span>
           </div>
           <div className="cmp-head mono" aria-hidden="true">
             <span>지금</span>
             <span />
-            <span>.AX 이후</span>
+            <span>바뀐 뒤</span>
           </div>
           <ol className="cmp-list">
             {s.now.map((t, i) => (
@@ -139,7 +139,7 @@ export default async function ServicePage({ params }: Props) {
                   <i />
                 </span>
                 <p className="a">
-                  <span className="mono">.AX 이후 {String(i + 1).padStart(2, "0")}</span>
+                  <span className="mono">바뀐 뒤 {String(i + 1).padStart(2, "0")}</span>
                   {s.after[i]}
                 </p>
               </li>
@@ -165,7 +165,7 @@ export default async function ServicePage({ params }: Props) {
         <div className="wrap">
           <div className="sec-top rv">
             <h2>이렇게 만듭니다.</h2>
-            <span className="mono">.AX {s.name} 구성</span>
+            <span className="mono">{s.system} 개발 구성</span>
           </div>
           <ul className="build-grid">
             {s.build.map((b, i) => (
@@ -261,7 +261,7 @@ export default async function ServicePage({ params }: Props) {
       <section className="sec others">
         <div className="wrap">
           <div className="sec-top rv">
-            <h2>다른 .AX 서비스</h2>
+            <h2>다른 서비스</h2>
           </div>
           <ul className="svc-list">
             {others.map((o) => (
@@ -278,7 +278,7 @@ export default async function ServicePage({ params }: Props) {
             ))}
           </ul>
           {forIndustries.length > 0 && (
-            <nav className="ind-others" aria-label={`.AX ${s.name} 관련 업종`}>
+            <nav className="ind-others" aria-label={`${s.system} 개발 관련 업종`}>
               <span className="mono">업종별로 보기</span>
               <ul>
                 {forIndustries.map((i) => (
@@ -293,9 +293,8 @@ export default async function ServicePage({ params }: Props) {
       </section>
 
       <CtaBand
-        title={`우리 ${s.system}부터|진단해 보세요.`}
-        body={`지금 ${s.system}에서 AI로 바뀌는 업무와 예상 비용,|정부 AX 지원사업 가능 여부를|무료로 알려드립니다.`}
-        label={`${s.system} 무료 진단 받기`}
+        title={`새 ${s.system},|먼저 보고|정하세요.`}
+        body={`요구사항을 보내 주시면|24시간 안에 핵심 화면과 기능이 들어간|${s.system} MVP를 보여 드립니다.`}
       />
     </>
   );

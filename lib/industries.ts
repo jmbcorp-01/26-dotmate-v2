@@ -12,7 +12,7 @@ export type Industry = {
   build: { title: string; body: string }[]; // 만드는 기능
   fit: string[]; // 이런 곳에 맞습니다
   note?: string; // 업종 규정 등 미리 챙기는 점
-  services: string[]; // 연결되는 .AX 서비스 slug
+  services: string[]; // 연결되는 서비스 slug
   cases: string[]; // 관련 포트폴리오 slug (없으면 빈 배열)
   faqs: { q: string; a: string }[];
   seoTitle: string; // 검색 결과 제목 (뒤에 " | 닷메이트"가 붙습니다)

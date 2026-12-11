@@ -17,7 +17,7 @@ const LEVELS = [
 ];
 const LIMITS = ["결과가 매번 다름", "결국 사람이 다시 고침", "회사 데이터를 못 씀", "복사·붙여넣기가 많음", "쓰는 사람마다 품질이 다름", "보안이 걱정됨"];
 const CASES: Record<string, { href: string; label: string }> = {
-  제조: { href: "/services/erp/", label: ".AX ERP" },
+  제조: { href: "/services/erp/", label: "ERP 개발" },
   "유통·쇼핑몰": { href: "/portfolio/matchum/", label: "맞춤 사례" },
   "서비스·교육": { href: "/portfolio/alion/", label: "알리온 사례" },
   "IT·플랫폼": { href: "/portfolio/saenggak/", label: "'생각' 사례" },

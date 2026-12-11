@@ -20,9 +20,9 @@ export const metadata: Metadata = {
     template: "%s | 닷메이트",
   },
   description:
-    "쇼핑몰, ERP, 앱, 홈페이지. 2017년부터 시스템을 만들어 온 닷메이트가 중소기업의 낡은 시스템을 AI 시스템으로 다시 만듭니다. 무료 .AX 진단으로 시작하세요.",
+    "요구사항을 주시면 24시간 안에 직접 써 볼 수 있는 MVP로 보여 드립니다. 2017년부터 쇼핑몰, ERP, 앱, 홈페이지를 만들어 온 닷메이트. MVP 확인까지 비용 없이, 보고 나서 계약을 정하세요.",
   applicationName: site.name,
-  keywords: ["AX 전환", "AI 전환", "중소기업 AI 도입", "AI 쇼핑몰", "AI ERP", "AI 앱 개발", "AI 홈페이지", "AI 검색 최적화", "닷메이트", "dotmate"],
+  keywords: ["MVP 개발", "24시간 MVP", "시제품 개발", "외주 개발", "중소기업 AI 도입", "AI 쇼핑몰", "AI ERP", "AI 앱 개발", "AI 홈페이지", "AI 검색 최적화", "닷메이트", "dotmate"],
   authors: [{ name: site.name, url: site.url }],
   creator: site.name,
   publisher: site.name,
@@ -75,14 +75,14 @@ const orgLd = {
         streetAddress: site.address.street,
       },
       areaServed: { "@type": "Country", name: "대한민국" },
-      knowsAbout: ["AX 전환", "AI 시스템 구축", "쇼핑몰 구축", "ERP 구축", "앱 개발", "홈페이지 제작", "AI 검색 최적화"],
+      knowsAbout: ["MVP 개발", "AI 시스템 구축", "쇼핑몰 구축", "ERP 구축", "앱 개발", "홈페이지 제작", "AI 검색 최적화"],
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer service",
         email: site.email,
         telephone: site.phone,
         availableLanguage: ["ko"],
-        url: `${site.url}/diagnosis/`,
+        url: `${site.url}/start/request/`,
       },
     },
     {
