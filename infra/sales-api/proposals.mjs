@@ -66,7 +66,7 @@ export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutComman
         companyId: company.id,
         companyName: company.name,
         industry: company.industry,
-        title: str(body.title, 120) || (kind === "intro" ? `${company.name} 회사소개서` : `${company.name} AX 미니 제안서`),
+        title: str(body.title, 120) || (kind === "intro" ? `${company.name} 회사소개서` : `${company.name} 미니 제안서`),
         blocks,
         flags: {},
         status: "draft",

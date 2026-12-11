@@ -210,7 +210,7 @@ function CompanyForm({ company, onSaved }: { company: Company; onSaved: () => vo
 }
 
 function Deals({ company, deals, onChange }: { company: Company; deals: Deal[]; onChange: () => void }) {
-  const blank = { title: "", product: "무료 AX 진단", stage: "발굴", amount: "", nextAction: "", nextDate: "" };
+  const blank = { title: "", product: "24시간 MVP", stage: "발굴", amount: "", nextAction: "", nextDate: "" };
   const [f, setF] = useState(blank);
   const [open, setOpen] = useState(deals.length === 0);
   const [error, setError] = useState("");

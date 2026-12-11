@@ -265,6 +265,15 @@ export function planFor(type: PayType, supply: number, p: Payment): PayPlan {
 // 가치 기준 견적의 결과물 기본 구성. 금액은 견적마다 정합니다(0원으로 들어갑니다).
 export const VALUE_PRESETS: { key: string; label: string; items: { phase: string; name: string; note: string }[] }[] = [
   {
+    key: "mvp-first",
+    label: "24시간 MVP 후 본 개발",
+    items: [
+      { phase: "24시간 MVP", name: "24시간 MVP (확인 완료)", note: "계약 전 무료로 제공한 MVP. 0원" },
+      { phase: "본 개발", name: "MVP 기반 서비스 완성", note: "확인하신 MVP를 결제·보안·관리자까지 갖춘 서비스로 완성" },
+      { phase: "운영", name: "오픈 후 첫 달 안정화와 소스 코드 전체 인도", note: "오류 수정, 사용 데이터 확인, 개선 1회" },
+    ],
+  },
+  {
     key: "app-mvp",
     label: "앱 MVP 빠른 출시",
     items: [
@@ -284,18 +293,18 @@ export const VALUE_PRESETS: { key: string; label: string; items: { phase: string
   },
   {
     key: "commerce",
-    label: ".AX 커머스",
+    label: "쇼핑몰 개발",
     items: [
-      { phase: ".AX 커머스", name: "AI 상품 등록", note: "사진과 기본 정보로 상세페이지, 옵션, 검색 키워드 생성" },
-      { phase: ".AX 커머스", name: "AI 상담", note: "주문·배송·교환 문의 1차 응대와 상담 내역 정리" },
+      { phase: "쇼핑몰 개발", name: "AI 상품 등록", note: "사진과 기본 정보로 상세페이지, 옵션, 검색 키워드 생성" },
+      { phase: "쇼핑몰 개발", name: "AI 상담", note: "주문·배송·교환 문의 1차 응대와 상담 내역 정리" },
     ],
   },
   {
     key: "erp",
-    label: ".AX ERP",
+    label: "ERP 개발",
     items: [
-      { phase: ".AX ERP", name: "문서 자동 입력", note: "거래명세서, 세금계산서, 발주서를 읽어 시스템에 입력" },
-      { phase: ".AX ERP", name: "대화형 조회", note: "메뉴를 찾지 않고 말로 묻고 답 받기" },
+      { phase: "ERP 개발", name: "문서 자동 입력", note: "거래명세서, 세금계산서, 발주서를 읽어 시스템에 입력" },
+      { phase: "ERP 개발", name: "대화형 조회", note: "메뉴를 찾지 않고 말로 묻고 답 받기" },
     ],
   },
 ];
@@ -312,31 +321,31 @@ export const PRESETS: { key: string; label: string; items: { kind: "labor" | "ex
     label: "정밀 컨설팅",
     items: [
       { kind: "labor", phase: "정밀 컨설팅", name: "현행 업무·시스템 분석", role: "IT컨설턴트", days: 6 },
-      { kind: "labor", phase: "정밀 컨설팅", name: "AX 적용 업무 설계", role: "업무분석가", days: 4 },
+      { kind: "labor", phase: "정밀 컨설팅", name: "시스템 적용 업무 설계", role: "업무분석가", days: 4 },
     ],
   },
   {
     key: "poc",
-    label: "AX PoC",
+    label: "24시간 MVP 이후 1차 개발",
     items: [
-      { kind: "labor", phase: "AX PoC", name: "PoC 기획과 효과 측정 설계", role: "IT기획자", days: 4 },
-      { kind: "labor", phase: "AX PoC", name: "화면 설계·디자인", role: "UI/UX디자이너", days: 4 },
-      { kind: "labor", phase: "AX PoC", name: "AI 기능 개발과 연동", role: "응용SW개발자", days: 16 },
-      { kind: "labor", phase: "AX PoC", name: "테스트", role: "IT테스터", days: 3 },
-      { kind: "expense", phase: "AX PoC", name: "AI API 사용료 (PoC 기간)", unit: 300000, qty: 1 },
+      { kind: "labor", phase: "1차 개발", name: "1차 개발 기획과 효과 측정 설계", role: "IT기획자", days: 4 },
+      { kind: "labor", phase: "1차 개발", name: "화면 설계·디자인", role: "UI/UX디자이너", days: 4 },
+      { kind: "labor", phase: "1차 개발", name: "AI 기능 개발과 연동", role: "응용SW개발자", days: 16 },
+      { kind: "labor", phase: "1차 개발", name: "테스트", role: "IT테스터", days: 3 },
+      { kind: "expense", phase: "1차 개발", name: "AI API 사용료 (개발 기간)", unit: 300000, qty: 1 },
     ],
   },
   {
     key: "build",
-    label: "AX 플랫폼 구축",
+    label: "본 개발",
     items: [
-      { kind: "labor", phase: "AX 플랫폼 구축", name: "사업 관리", role: "IT PM", days: 15 },
-      { kind: "labor", phase: "AX 플랫폼 구축", name: "서비스 기획", role: "IT기획자", days: 15 },
-      { kind: "labor", phase: "AX 플랫폼 구축", name: "UI/UX 디자인", role: "UI/UX디자이너", days: 20 },
-      { kind: "labor", phase: "AX 플랫폼 구축", name: "프론트엔드·백엔드 개발", role: "응용SW개발자", days: 60 },
-      { kind: "labor", phase: "AX 플랫폼 구축", name: "AI 에이전트 설계", role: "IT아키텍트", days: 10 },
-      { kind: "labor", phase: "AX 플랫폼 구축", name: "통합 테스트", role: "IT테스터", days: 10 },
-      { kind: "expense", phase: "AX 플랫폼 구축", name: "클라우드 서버 구성", unit: 500000, qty: 1 },
+      { kind: "labor", phase: "본 개발", name: "사업 관리", role: "IT PM", days: 15 },
+      { kind: "labor", phase: "본 개발", name: "서비스 기획", role: "IT기획자", days: 15 },
+      { kind: "labor", phase: "본 개발", name: "UI/UX 디자인", role: "UI/UX디자이너", days: 20 },
+      { kind: "labor", phase: "본 개발", name: "프론트엔드·백엔드 개발", role: "응용SW개발자", days: 60 },
+      { kind: "labor", phase: "본 개발", name: "AI 에이전트 설계", role: "IT아키텍트", days: 10 },
+      { kind: "labor", phase: "본 개발", name: "통합 테스트", role: "IT테스터", days: 10 },
+      { kind: "expense", phase: "본 개발", name: "클라우드 서버 구성", unit: 500000, qty: 1 },
     ],
   },
 ];

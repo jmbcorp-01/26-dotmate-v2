@@ -91,7 +91,7 @@ export type Deal = {
 };
 
 // 전략 문서 07장 영업 상품
-export const PRODUCTS = ["무료 AX 진단", "정밀 컨설팅", "AX PoC", "AX 플랫폼 구축", "운영·고도화"] as const;
+export const PRODUCTS = ["24시간 MVP", "본 개발", "운영·고도화", "정밀 컨설팅"] as const;
 
 export type AiScore = {
   companyId: string;

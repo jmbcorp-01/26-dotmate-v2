@@ -5,6 +5,7 @@ import {
   CONTACT,
   EXTRA_REFERENCES,
   PROCESS,
+  MVP_RULES,
   SITE_URL,
   imageUrl,
   pickReferences,
@@ -76,7 +77,7 @@ function Cover({ companyName, title, sub }: { companyName: string; title: string
 function Closing({ steps = [] }: { steps?: string[] }) {
   return (
     <div className="closing">
-      <h2>30분이면 시작할 수 있습니다</h2>
+      <h2>요구사항을 보내 주시면 24시간 안에 보여 드립니다</h2>
       {steps.length ? (
         <ol>
           {steps.slice(0, 3).map((x, i) => (
@@ -84,7 +85,7 @@ function Closing({ steps = [] }: { steps?: string[] }) {
           ))}
         </ol>
       ) : (
-        <p>지금 쓰시는 시스템과 업무를 들려주시면, AI로 바꿀 곳을 1주 안에 정리해 드립니다. 진단은 무료입니다.</p>
+        <p>만들고 싶은 것을 알려 주시면 범위를 함께 정한 뒤 24시간 안에 직접 써 볼 수 있는 MVP를 보여 드립니다. 계약은 보고 나서 정하시면 됩니다.</p>
       )}
       <dl>
         <dt>메일</dt>
@@ -284,7 +285,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
       section: "회사 소개",
       body: (
         <>
-          <h2>시스템 안에서 AI가 일하게 만듭니다</h2>
+          <h2>먼저 보고, 그다음에 정하세요</h2>
           <p className="lede">{ABOUT.intro}</p>
           <div className="shift">
             {ABOUT.dxToAx.map((x) => (
@@ -302,7 +303,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
       section: "경쟁력",
       body: (
         <>
-          <h2>만들고, 검증하고, 끝까지 운영합니다</h2>
+          <h2>먼저 보여 드리고, 끝까지 만듭니다</h2>
           <div className="cols cols-4">
             {ABOUT.strengths.map((x) => (
               <div key={x.title}>
@@ -329,7 +330,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
       section: "서비스",
       body: (
         <>
-          <h2>네 가지 시스템을 AI 시스템으로</h2>
+          <h2>네 가지 시스템을 만듭니다</h2>
           <div className="cols cols-4">
             {services.map((x) => (
               <div key={x.slug}>
@@ -346,7 +347,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
       section: "진행 방식",
       body: (
         <>
-          <h2>무료 진단에서 시작합니다</h2>
+          <h2>24시간 MVP에서 시작합니다</h2>
           <ol className="road road-5">
             {PROCESS.map((p) => (
               <li key={p.step}>
@@ -357,6 +358,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
               </li>
             ))}
           </ol>
+          <p className="small muted">{MVP_RULES}</p>
         </>
       ),
     },

@@ -26,7 +26,7 @@ export const BLOCKS: { key: BlockKey; label: string }[] = [
   { key: "cover", label: "표지" },
   { key: "situation", label: "고객 현황" },
   { key: "problems", label: "문제와 해법" },
-  { key: "areas", label: "AX 적용 영역" },
+  { key: "areas", label: "MVP 핵심 기능" },
   { key: "beforeAfter", label: "도입 전후" },
   { key: "roi", label: "기대 효과" },
   { key: "plan", label: "추진 방안" },
@@ -77,8 +77,8 @@ export type Template = {
 
 const COMMON: Template = {
   key: "common",
-  name: "공통 AX",
-  title: "반복 업무를 줄이고 매출 업무에 집중하는 AI 전환(AX) 제안",
+  name: "공통",
+  title: "반복 업무를 줄이고 매출 업무에 집중하는 시스템 제안",
   audience: ["대표", "운영 총괄", "IT 담당자"],
   services: ["erp", "web"],
   references: ["matchum", "nongbujangteo", "alion"],
@@ -87,7 +87,7 @@ const COMMON: Template = {
     { problem: "고객 문의 답변이 담당자 근무 시간에 묶여 있습니다.", solution: "AI 상담이 자주 묻는 질문에 먼저 답하고, 필요한 건만 담당자에게 넘깁니다." },
     { problem: "보고서와 현황 집계에 매주 몇 시간씩 씁니다.", solution: "데이터를 모아 요약 보고서를 자동으로 만들고, 이상 징후만 알려줍니다." },
     { problem: "업무 노하우가 사람에게만 있어 담당자가 바뀌면 흔들립니다.", solution: "사내 문서와 처리 기록을 AI가 찾아 답하는 사내 지식 도우미를 둡니다." },
-    { problem: "기존 시스템이 오래되어 고치기 어렵고 비용이 큽니다.", solution: "핵심 업무부터 작게 다시 만들고(PoC), 효과를 확인한 뒤 넓힙니다." },
+    { problem: "기존 시스템이 오래되어 고치기 어렵고 비용이 큽니다.", solution: "핵심 업무부터 24시간 MVP로 먼저 보여 드리고, 확인한 뒤 넓힙니다." },
   ],
   areas: [
     { title: "AI 상담·응대", body: "문의 분류와 1차 답변을 AI가 맡고 담당자는 판단이 필요한 일만 처리합니다." },
@@ -101,7 +101,7 @@ export const TEMPLATES: Template[] = [
   {
     key: "beauty",
     name: "뷰티",
-    title: "글로벌 뷰티 브랜드 경쟁력 강화를 위한 AI 커머스 플랫폼 전환 제안",
+    title: "글로벌 뷰티 브랜드 경쟁력 강화를 위한 커머스 플랫폼 제안",
     audience: ["대표", "이커머스 사업부장", "해외사업 담당자"],
     services: ["commerce"],
     references: ["matchum", "kyde"],
@@ -121,7 +121,7 @@ export const TEMPLATES: Template[] = [
   {
     key: "commerce",
     name: "이커머스·유통",
-    title: "운영 인력은 그대로, 매출 업무에 집중하는 AI 커머스 전환 제안",
+    title: "운영 인력은 그대로, 매출 업무에 집중하는 커머스 시스템 제안",
     audience: ["대표", "이커머스 팀장", "MD·CS 책임자"],
     services: ["commerce", "erp"],
     references: ["matchum", "kyde", "nongbujangteo"],
@@ -211,47 +211,47 @@ export const templateFor = (industry?: string) => TEMPLATES.find((t) => t.key ==
 // 템플릿만으로 채운 미니 제안서 초안 (AI를 쓰지 않을 때 시작점). 고객 사실이 없으니 현황 칸은 비워 둡니다.
 export function blankMini(companyName: string, t: Template): Blocks {
   return {
-    cover: { title: t.title, subtitle: `${companyName} 맞춤 AX 미니 제안` },
+    cover: { title: t.title, subtitle: `${companyName} 맞춤 미니 제안 · 24시간 MVP로 먼저 보여 드립니다` },
     situation: [],
     problems: t.pairs.slice(0, 3),
     areas: t.areas,
     beforeAfter: t.pairs.slice(0, 3).map((p) => ({ before: p.problem, after: p.solution })),
-    roi: { items: [], note: "정확한 효과는 무료 AX 진단에서 현재 업무량을 확인한 뒤 계산해 드립니다." },
+    roi: { items: [], note: "정확한 효과는 MVP를 함께 써 보며 현재 업무량을 확인한 뒤 계산해 드립니다." },
     plan: [
-      { phase: "무료 AX 진단", period: "1주", body: "현재 시스템과 업무를 살펴보고 AI로 바꿀 곳 3~5개를 정리합니다." },
-      { phase: "AX PoC", period: "4~8주", body: "효과가 가장 큰 업무 하나를 작게 만들어 실제 숫자로 확인합니다." },
-      { phase: "AX 플랫폼 구축", period: "협의", body: "검증된 기능을 중심으로 시스템을 넓히고 운영에 붙입니다." },
+      { phase: "요구사항 정의", period: "1~2일", body: "만들고 싶은 것과 MVP에 넣을 핵심 화면·기능을 함께 정합니다." },
+      { phase: "24시간 MVP", period: "24시간", body: "범위를 정한 때부터 24시간 안에(주말·공휴일 제외) 직접 써 볼 수 있는 MVP를 보여 드립니다." },
+      { phase: "본 개발", period: "협의", body: "확인하신 MVP를 바탕으로 계약하고, 같은 팀이 결제·보안·운영까지 갖춘 서비스로 완성합니다." },
     ],
     cost: {
       items: [
-        { item: "무료 AX 진단", amount: "0원", note: "" },
-        { item: "AX PoC", amount: "300만~1,000만 원", note: "범위에 따라 달라집니다." },
-        { item: "AX 플랫폼 구축", amount: "협의", note: "진단 후 정밀 견적을 드립니다." },
+        { item: "요구사항 정의", amount: "0원", note: "" },
+        { item: "24시간 MVP", amount: "0원", note: "회사당 1회, 계약하지 않아도 비용 없음" },
+        { item: "본 개발", amount: "협의", note: "MVP를 확인하신 뒤 범위에 맞춰 정합니다." },
       ],
-      note: "부가세 별도. 정밀 견적은 진단 후 드립니다.",
+      note: "부가세 별도. 본 개발 비용은 MVP 확인 후 협의합니다.",
     },
-    nextStep: ["30분 화상 미팅으로 현재 업무와 시스템을 들려주세요.", "무료 AX 진단 결과를 1주 안에 정리해 드립니다."],
+    nextStep: ["만들고 싶은 것을 요구사항으로 보내 주세요.", "범위를 정한 때부터 24시간 안에 MVP 링크를 드립니다."],
   };
 }
 
 export const blankIntro = (companyName: string): Blocks => ({
-  cover: { title: "낡은 시스템을 AI 시스템으로", subtitle: "닷메이트 회사소개서 · AI 전환(AX) 개발 회사" },
+  cover: { title: "먼저 보고, 그다음에 정하세요", subtitle: "닷메이트 회사소개서 · 24시간 MVP 개발 회사" },
 });
 
 // ---------- 표준 블록 ----------
 
 export const ABOUT = {
-  slogan: "낡은 시스템을 AI 시스템으로",
+  slogan: "먼저 보고, 그다음에 정하세요",
   intro:
-    "닷메이트는 2017년부터 웹, 앱, 쇼핑몰, 사내 시스템을 만들어 온 개발 회사입니다. 지금은 중소기업의 쇼핑몰, ERP, 앱, 홈페이지를 AI가 일하는 시스템으로 다시 만드는 AI 전환(AX)을 합니다.",
+    "닷메이트는 2017년부터 웹, 앱, 쇼핑몰, 사내 시스템을 만들어 온 개발 회사입니다. 요구사항을 받으면 24시간 안에 MVP로 먼저 보여 드리고, 고객이 확인한 뒤 계약해 본 개발과 운영까지 같은 팀이 맡습니다.",
   dxToAx: [
-    { title: "DX", body: "종이와 엑셀을 시스템으로 옮겼습니다. 하지만 입력, 확인, 응대는 여전히 사람이 합니다." },
-    { title: "AX", body: "시스템 안에서 AI가 입력, 응대, 집계, 보고를 맡습니다. 사람은 판단과 고객 관계에 집중합니다." },
+    { title: "MVP에서 멈추면", body: "빨리 만드는 곳은 많습니다. 하지만 결제·보안·운영 앞에서 멈추거나 처음부터 다시 만들게 됩니다." },
+    { title: "닷메이트와 끝까지", body: "계약 전에 MVP로 먼저 보여 드리고, 그 MVP를 만든 팀이 본 개발과 운영까지 이어서 맡습니다." },
   ],
   strengths: [
     { title: "2017년부터 만들어 온 개발 회사", body: "기획, 디자인, 개발, 운영을 한 팀이 끝까지 맡습니다. AI 기능만 붙이고 떠나지 않습니다." },
-    { title: "작게 검증하고 넓힙니다", body: "효과가 큰 업무 하나로 PoC를 먼저 해 숫자로 확인한 뒤 투자를 결정하실 수 있습니다." },
-    { title: "AI로 개발도 빠르게", body: "설계, 코드, 테스트에 AI 에이전트를 써서 12개월 예상 프로젝트를 2개월에 출시한 경험이 있습니다." },
+    { title: "계약 전에 MVP로 먼저 보여 드립니다", body: "요구사항을 받으면 24시간 안에 핵심 화면과 기능이 동작하는 MVP를 무료로 만들어 드립니다. 보고 나서 결정하세요." },
+    { title: "AI로 개발도 빠르게", body: "설계, 코드, 테스트에 AI를 써서 24시간 MVP가 가능하고, 12개월 예상 프로젝트를 2개월에 출시한 경험이 있습니다." },
     { title: "운영까지 책임", body: "MBC 14F 플랫폼은 개발 후 3년째 운영하고 있습니다. 만든 뒤의 개선과 장애 대응까지 맡습니다." },
   ],
 };
@@ -263,12 +263,14 @@ export const EXTRA_REFERENCES = [
 ];
 
 export const PROCESS = [
-  { step: "무료 AX 진단", body: "현재 시스템과 업무를 보고 AI로 바꿀 곳 3~5개를 정리합니다.", period: "1주", price: "0원" },
-  { step: "정밀 컨설팅", body: "업무 흐름, 데이터, 효과를 자세히 분석하고 실행 계획을 만듭니다.", period: "2~4주", price: "100만~300만 원" },
-  { step: "AX PoC", body: "효과가 가장 큰 업무 하나를 작게 만들어 실제 숫자로 확인합니다.", period: "4~8주", price: "300만~1,000만 원" },
-  { step: "AX 플랫폼 구축", body: "검증된 기능을 중심으로 시스템을 다시 만들고 운영에 붙입니다.", period: "2~6개월", price: "1,500만 원~1억 원 이상" },
-  { step: "운영·고도화", body: "운영하면서 AI 기능을 계속 개선하고 장애에 대응합니다.", period: "월 단위", price: "월 50만~300만 원" },
+  { step: "문의·요구사항 정의", body: "만들고 싶은 것, 쓰는 사람, 꼭 되어야 하는 기능을 함께 정리합니다.", period: "1~2일", price: "0원" },
+  { step: "MVP 범위 결정", body: "24시간 안에 만들 핵심 화면과 핵심 기능을 정해 함께 확정합니다.", period: "당일", price: "0원" },
+  { step: "24시간 MVP", body: "범위를 정한 때부터 24시간 안에 직접 써 볼 수 있는 MVP를 보내 드립니다. 주말·공휴일 제외.", period: "24시간", price: "0원" },
+  { step: "확인 후 계약", body: "직접 써 보고 계약 여부를 정합니다. 계약하지 않아도 비용은 없습니다.", period: "고객 결정", price: "0원" },
+  { step: "본 개발·운영", body: "MVP를 만든 같은 팀이 결제·보안·운영까지 갖춘 서비스로 완성하고, 끝나면 소스 코드 전체를 넘겨 드립니다.", period: "협의", price: "MVP 확인 후 협의" },
 ];
+// 무료 MVP 운영 원칙 (사이트 lib/mvp.ts의 mvpRuleList와 같은 내용)
+export const MVP_RULES = "무료 MVP는 회사당 1회, 받은 뒤 무료 수정 1회, 링크는 14일 동안 열어 둡니다. 계약하지 않으면 보내 주신 자료는 삭제하고, MVP는 회사명 없이 닷메이트 포트폴리오에 쓰일 수 있습니다.";
 
 export { services, projects };
 

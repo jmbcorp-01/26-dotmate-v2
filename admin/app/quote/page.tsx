@@ -162,8 +162,8 @@ export default function QuoteEditor() {
       kind === "deliverable"
         ? { kind, phase: phases[phases.length - 1] || "결과물", name: "", role: "", days: 0, unit: 0, qty: 1, amount: 0, note: "" }
         : kind === "labor"
-        ? { kind, phase: phases[phases.length - 1] || "AX PoC", name: "", role: role.role, days: 5, unit: role.daily, qty: 1, amount: 0, note: "" }
-        : { kind, phase: phases[phases.length - 1] || "AX PoC", name: "", role: "", days: 0, unit: 0, qty: 1, amount: 0, note: "" },
+        ? { kind, phase: phases[phases.length - 1] || "본 개발", name: "", role: role.role, days: 5, unit: role.daily, qty: 1, amount: 0, note: "" }
+        : { kind, phase: phases[phases.length - 1] || "본 개발", name: "", role: "", days: 0, unit: 0, qty: 1, amount: 0, note: "" },
     ]);
   };
 

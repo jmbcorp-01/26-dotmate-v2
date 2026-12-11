@@ -101,10 +101,10 @@ export function composeMail({ sender, place, draft, links, landing }) {
   const add = [
     links.proposal && `${place.name} 맞춤 제안서: ${ADMIN}/p/?c=${links.proposal}`,
     links.intro && place.introCode && `닷메이트 회사소개서: ${ADMIN}/p/?c=${place.introCode}`,
-    links.report && `무료 진단 리포트: ${ADMIN}/r/?c=${place.code}`,
+    links.report && `무료 점검 리포트: ${ADMIN}/r/?c=${place.code}`,
     links.mock && `메인 화면 시안: ${ADMIN}/m/?c=${place.code}`,
     landing && LANDINGS[landing] && `닷메이트 ${LANDINGS[landing]} 안내: ${SITE}/industry/${landing}/?src=o-${place.code}`,
-    `무료 AX 진단 신청: ${SITE}/diagnosis/?src=o-${place.code}`,
+    `요구사항 보내기 · 24시간 MVP: ${SITE}/start/request/?src=o-${place.code}`,
   ].filter(Boolean);
   const origin = place.kind === "youtube" ? "유튜브 채널 정보란" : place.emailSource ? "공개된 홈페이지·게시물" : "";
   const body = [String(draft.body || "").trim(), "", ...add, footer(sender, place.code, origin)].join("\n");
@@ -604,7 +604,7 @@ export function makeOutreachRoutes(ctx) {
       companyName: company?.name || p.name,
       industry: company?.industry || group.industry,
       title: `${p.name} 회사소개서`,
-      blocks: { cover: { title: group.introTitle || "낡은 시스템을 AI 시스템으로", subtitle: group.introSubtitle || "닷메이트 회사소개서 · AI 전환(AX) 개발 회사" } },
+      blocks: { cover: { title: group.introTitle || "먼저 보고, 그다음에 정하세요", subtitle: group.introSubtitle || "닷메이트 회사소개서 · 24시간 MVP 개발 회사" } },
       flags: {},
       status: "sent",
       code,

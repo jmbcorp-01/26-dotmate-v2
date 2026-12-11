@@ -95,10 +95,10 @@ export default function ReportPage() {
         </section>
       )}
       <section className="card rp-cta">
-        <h2>점수 뒤의 이야기는 30분이면 충분합니다</h2>
-        <p>예약·상담·주문이 실제로 어디서 끊기는지, AI를 붙이면 무엇이 줄어드는지 무료 AX 진단에서 정리해 드립니다.</p>
-        <a className="btn" href={`${r.sender.site}/diagnosis/?src=${r.src}`}>
-          무료 진단 신청
+        <h2>고칠 점이 보이면, 24시간 안에 MVP로 보여 드립니다</h2>
+        <p>새로 만들거나 바꾸고 싶은 것을 알려 주시면 핵심 화면과 기능이 동작하는 MVP를 24시간 안에(주말·공휴일 제외) 무료로 먼저 보여 드립니다.</p>
+        <a className="btn" href={`${r.sender.site}/start/request/?src=${r.src}`}>
+          요구사항 보내기
         </a>
         <p className="small muted" style={{ marginTop: 12 }}>
           {r.sender.company} · {r.sender.title} {r.sender.name} · {r.sender.phone} · {r.sender.email}
