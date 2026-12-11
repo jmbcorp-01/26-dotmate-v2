@@ -1,7 +1,8 @@
 "use client";
 
 // 헤더와 전체 화면 메뉴.
-// - 헤더는 화면 위에 떠 있고(mix-blend-mode: difference) 검정·흰 바탕 어디서든 보입니다.
+// - 헤더는 화면 위에 떠 있고, 스크롤하면 바탕을 깔아 로고가 원래 색 그대로 보입니다
+//   (예전엔 색 반전(mix-blend-mode)이라 사진·흰 카드 위에서 로고가 검정·청록으로 바뀌었습니다).
 // - 메뉴는 헤더 밖에 따로 그려서 색 반전의 영향을 받지 않습니다.
 // - 페이지 이동, 링크 클릭, ESC에 닫히고, 열린 동안 Tab 포커스는 메뉴 안에서만 돕니다.
 import Link from "next/link";
@@ -22,6 +23,7 @@ const norm = (p: string) => (p.endsWith("/") ? p : `${p}/`);
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const openRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -34,6 +36,13 @@ export default function Header() {
 
   useEffect(() => {
     setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, [pathname]);
 
   useEffect(() => {
@@ -76,7 +85,7 @@ export default function Header() {
       <a href="#main" className="skip">
         본문 바로가기
       </a>
-      <header className="site-header">
+      <header className="site-header" data-scrolled={scrolled ? "" : undefined}>
         <div className="wrap header-inner">
           <Link href="/" className="brand" aria-label="닷메이트 홈">
             <img className="logo-light" src="/logo-white.png" alt=".mate" width={84} height={23} />

@@ -118,15 +118,24 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .text-link { font-weight: 600; display: inline-flex; gap: 8px; align-items: center; }
 .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-/* 헤더: 화면 위에 떠 있고, 흰 바탕 위에서도 보이도록 색을 반전합니다. */
+/* 헤더: 화면 위에 떠 있습니다. 어두운 페이지는 흰 로고, 흰 바탕 페이지(.paper)는 검정 로고를 씁니다. */
 body::before {
   content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 45; background: var(--bg);
 }
 .site-header {
   position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); z-index: 40;
-  mix-blend-mode: difference; pointer-events: none;
+  pointer-events: none; transition: background-color .3s, box-shadow .3s;
 }
-.header-inner { display: flex; align-items: center; justify-content: space-between; height: var(--header-h); }
+.header-inner { display: flex; align-items: center; justify-content: space-between; height: var(--header-h); transition: height .3s; }
+/* 스크롤하면 헤더에 바탕을 깔아, 아래 사진·흰 카드와 상관없이 로고 원래 색이 그대로 보이게 합니다. */
+.site-header[data-scrolled] {
+  pointer-events: auto;
+  background: rgba(5, 5, 6, .86);
+  -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px);
+  box-shadow: 0 1px 0 var(--rule);
+}
+.site-header[data-scrolled] .header-inner { height: 72px; }
+@media (max-width: 734px) { .site-header[data-scrolled] .header-inner { height: var(--header-h); } }
 .site-header a, .site-header button { pointer-events: auto; }
 .brand img { height: 22px; width: auto; }
 .menu-btn { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; height: 44px; padding: 0 4px; color: #fff; }
@@ -460,8 +469,8 @@ html[data-menu-open] { overflow: hidden; }
   padding-top: calc(var(--header-h) + 64px);
   color-scheme: light;
 }
-/* 흰 바탕 페이지에서는 색 반전 대신 검정 헤더를 씁니다(빨간 점이 청록으로 반전되지 않도록). */
-html:has(.paper) .site-header { mix-blend-mode: normal; }
+/* 흰 바탕 페이지에서는 검정 로고와 흰 헤더 바탕을 씁니다. */
+html:has(.paper) .site-header[data-scrolled] { background: rgba(255, 255, 255, .88); box-shadow: 0 1px 0 var(--line); }
 .brand .logo-dark { display: none; }
 html:has(.paper) .site-header .logo-light { display: none; }
 html:has(.paper) .site-header .logo-dark { display: block; }
