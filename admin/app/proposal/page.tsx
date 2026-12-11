@@ -17,6 +17,7 @@ import {
 } from "@/lib/proposal";
 import ProposalDoc from "@/components/ProposalDoc";
 import RefPicker, { refLimit } from "@/components/RefPicker";
+import { useAdminCases } from "@/lib/portfolioApi";
 
 type Detail = { proposal: Proposal; views: ProposalView[] };
 type Row = Record<string, string>;
@@ -174,6 +175,7 @@ export default function ProposalEditor() {
   const [usage, setUsage] = useState<{ usd: number; cap: number } | null>(null);
   const [instruction, setInstruction] = useState("");
   const [refs, setRefs] = useState<string[]>([]);
+  const { extra } = useAdminCases();
 
   const p = data?.proposal;
   const load = (x: Proposal) => {
@@ -405,6 +407,7 @@ export default function ProposalEditor() {
       {tab === "edit" && (
         <div className="grid" style={{ gap: 12 }}>
           <RefPicker
+            extra={extra}
             limit={refLimit(p.kind)}
             industry={p.industry}
             value={refs}
@@ -447,7 +450,7 @@ export default function ProposalEditor() {
           )}
         </div>
       )}
-      {tab === "preview" && <ProposalDoc kind={p.kind} companyName={p.companyName} industry={p.industry} blocks={tidy(blocks)} flags={flags} refs={refs} />}
+      {tab === "preview" && <ProposalDoc kind={p.kind} companyName={p.companyName} industry={p.industry} blocks={tidy(blocks)} flags={flags} refs={refs} extra={extra} />}
 
       {data.views.length > 0 && (
         <section className="card" style={{ marginTop: 16 }}>

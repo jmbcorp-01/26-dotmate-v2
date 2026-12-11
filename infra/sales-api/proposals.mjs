@@ -39,7 +39,7 @@ const cleanRefs = (v) => [...new Set(v.filter((s) => typeof s === "string" && /^
 
 const newCode = () => randomBytes(9).toString("base64url"); // 12자, 추측 불가
 
-export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, newId, str, getCompany, addActivity, ai }) {
+export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, newId, str, getCompany, addActivity, ai, refCases = async () => [] }) {
   const get = async (id) => {
     const r = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "PROP", sk: id } }));
     if (!r.Item) throw new HttpError(404, "not_found");
@@ -187,6 +187,7 @@ export function makeProposalRoutes({ db, TABLE, HttpError, GetCommand, PutComman
       industry: item.industry,
       blocks: item.blocks,
       refs: item.refs,
+      refCases: await refCases(item.refs || []), // 관리자에서 만든 포트폴리오 (홈페이지에 아직 없는 사례)
       sentAt: item.sentAt,
       expiresAt: item.expiresAt,
     };

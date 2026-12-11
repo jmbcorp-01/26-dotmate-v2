@@ -59,7 +59,7 @@ export default function PublicProposalPage() {
               PDF로 저장
             </button>
           </div>
-          <ProposalDoc kind={doc.kind} companyName={doc.companyName} industry={doc.industry} blocks={doc.blocks} refs={doc.refs} />
+          <ProposalDoc kind={doc.kind} companyName={doc.companyName} industry={doc.industry} blocks={doc.blocks} refs={doc.refs} extra={doc.refCases} />
           <ProposalCta code={code} companyName={doc.companyName} />
         </>
       )}

@@ -58,7 +58,9 @@ export type Proposal = {
   updatedAt: string;
 };
 export type ProposalView = { at: string; device?: string };
-export type PublicProposal = Pick<Proposal, "kind" | "title" | "companyName" | "industry" | "blocks" | "refs" | "sentAt" | "expiresAt">;
+export type PublicProposal = Pick<Proposal, "kind" | "title" | "companyName" | "industry" | "blocks" | "refs" | "sentAt" | "expiresAt"> & {
+  refCases?: Project[]; // 고른 레퍼런스 중 관리자 포트폴리오 메뉴에서 만든 사례
+};
 
 export const STATUS_LABEL: Record<Proposal["status"], string> = { draft: "작성 중", sent: "발송됨", closed: "닫힘" };
 
@@ -275,8 +277,10 @@ export const MVP_RULES = "무료 MVP는 회사당 1회, 받은 뒤 무료 수정
 export { services, projects };
 
 // 직접 고른 포트폴리오(picked)가 있으면 그 순서대로, 없으면 업종 템플릿 순서로 보여 줍니다.
-export function pickReferences(t: Template, picked: string[] | undefined, limit: number): Project[] {
-  const chosen = (picked || []).map((s) => projects.find((p) => p.slug === s)).filter((p): p is Project => !!p);
+// extra: 관리자 포트폴리오 메뉴에서 만든 사례 (홈페이지에 아직 없는 사례). 고를 수는 있지만 업종 기본값에는 들어가지 않습니다.
+export function pickReferences(t: Template, picked: string[] | undefined, limit: number, extra: Project[] = []): Project[] {
+  const pool = [...projects, ...extra];
+  const chosen = (picked || []).map((s) => pool.find((p) => p.slug === s)).filter((p): p is Project => !!p);
   return (chosen.length ? chosen : referencesFor(t)).slice(0, limit);
 }
 
@@ -289,7 +293,10 @@ export function referencesFor(t: Template): Project[] {
     .filter((p): p is Project => !!p);
 }
 
-export const imageUrl = (p: Project) => (p.image ? SITE_URL + p.image : undefined);
+export const onSite = (p: Project) => projects.some((x) => x.slug === p.slug);
+export const imageUrl = (p: Project) => (p.image ? (/^https?:\/\//.test(p.image) ? p.image : SITE_URL + p.image) : undefined);
+// 레퍼런스 카드 링크: 홈페이지 사례면 상세 페이지, 관리자에서만 만든 사례면 공개 사이트
+export const caseLink = (p: Project) => (onSite(p) ? `${SITE_URL}/portfolio/${p.slug}/` : p.url);
 
 // AI에 보낼 템플릿 요약 (전체 표준 블록은 보내지 않아 비용을 줄입니다)
 export const templateForAi = (t: Template) => ({

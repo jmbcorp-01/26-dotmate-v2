@@ -1,6 +1,7 @@
 "use client";
 
-import { imageUrl, pickReferences, projects, templateFor } from "@/lib/proposal";
+import { imageUrl, onSite, pickReferences, projects, templateFor } from "@/lib/proposal";
+import type { Project } from "@/lib/site/portfolio";
 
 // 제안서의 "같은 일을 먼저 해냈습니다" 슬라이드에 넣을 포트폴리오 고르기.
 // 목록은 홈페이지 포트폴리오(lib/portfolio.ts)를 그대로 씁니다. 아무것도 고르지 않으면 업종 기본값을 씁니다.
@@ -13,6 +14,7 @@ export default function RefPicker({
   disabled = false,
   set,
   bare = false,
+  extra = [],
 }: {
   limit: number;
   industry?: string;
@@ -20,11 +22,12 @@ export default function RefPicker({
   disabled?: boolean;
   set: (v: string[]) => void;
   bare?: boolean; // 카드 테두리 없이 (다른 카드 안에 넣을 때)
+  extra?: Project[]; // 관리자 포트폴리오 메뉴에서 만든 사례
 }) {
   const auto = pickReferences(templateFor(industry), undefined, limit).map((x) => x.slug);
   const toggle = (slug: string) => set(value.includes(slug) ? value.filter((s) => s !== slug) : [...value, slug]);
   // 최신 사례가 먼저 보이도록
-  const list = [...projects].sort((a, b) => b.year * 100 + b.month - (a.year * 100 + a.month));
+  const list = [...projects, ...extra].sort((a, b) => b.year * 100 + b.month - (a.year * 100 + a.month));
   return (
     <section className={bare ? "form" : "card form block-edit"}>
       <div className="spread">
@@ -54,6 +57,7 @@ export default function RefPicker({
                 {n >= 0 && <b>{n + 1}. </b>}
                 <strong>{x.client}</strong>
                 {x.status && <span className="badge"> {x.status}</span>}
+                {!onSite(x) && <span className="badge"> 관리자 등록</span>}
                 <br />
                 <span className="muted">{x.title}</span>
               </span>

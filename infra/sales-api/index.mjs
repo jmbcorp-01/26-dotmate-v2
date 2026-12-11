@@ -13,6 +13,7 @@ import {
   BatchWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { makeProposalRoutes } from "./proposals.mjs";
+import { makePortfolioRoutes } from "./portfolio.mjs";
 import { makeQuoteRoutes } from "./quotes.mjs";
 import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
 import { makeOutreachRoutes } from "./outreach.mjs";
@@ -527,7 +528,33 @@ const proposals = () =>
     getCompany,
     addActivity,
     ai: aiProposal,
+    refCases: (refs) => portfolio().byRefs(refs),
   }));
+
+// ---------- 포트폴리오 (관리자에서 만드는 사례) ----------
+
+async function aiPortfolio({ basics, examples }) {
+  const usage = await aiUsage();
+  if (usage.usd >= AI_MONTHLY_USD) throw new HttpError(429, "ai_budget");
+  const { draftPortfolio } = await import("./ai-portfolio.mjs");
+  const { AiError } = await import("./ai-score.mjs");
+  try {
+    // PREP_NO_FETCH=1: 웹 페이지 읽기가 막힌 로컬 테스트용
+    const r = await draftPortfolio({ apiKey: AI_KEY, basics, examples, fetchPages: process.env.PREP_NO_FETCH !== "1" });
+    await addAiUsage(r.cost);
+    return { draft: r.draft, model: r.model, usage: await aiUsage() };
+  } catch (e) {
+    if (e instanceof AiError) {
+      if (e.cost) await addAiUsage(e.cost);
+      throw new HttpError(e.code === "ai_key_missing" ? 503 : 502, e.code);
+    }
+    throw e;
+  }
+}
+
+let portfolioRoutes;
+const portfolio = () =>
+  (portfolioRoutes ??= makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, ai: aiPortfolio }));
 
 let quoteRoutes;
 const quotes = () =>
@@ -828,6 +855,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (method === "GET" && path === "/ai/usage") return aiUsage();
   if (seg[0] === "companies" && seg.length === 3 && seg[2] === "prep" && method === "POST") return prepRoute(seg[1], user);
   if (seg[0] === "proposals") return proposals().authed(method, seg, body, user);
+  if (seg[0] === "portfolio") return portfolio().authed(method, seg, body, user);
   if (seg[0] === "quotes" || (seg[0] === "settings" && seg[1] === "quote")) return quotes().authed(method, seg, body, user);
   if (seg[0] === "leads") return leads()(method, seg, body, user);
   if (seg[0] === "outreach") return outreach().authed(method, seg, body, user);
@@ -1016,6 +1044,11 @@ export const handler = async (event) => {
       signals: sig.map((x) => [x.companyName, x.kind, x.title, x.date || "", x.url]),
       companies: cos.reduce((a, c) => ((a[c.grade || "-"] = (a[c.grade || "-"] || 0) + 1), a), {}),
     };
+  }
+  // 사이트 배포용(IAM으로 직접 호출할 때만): "홈페이지에 올리기"를 켠 관리자 포트폴리오
+  if (event?.job === "portfolio-dump" && !event.requestContext) {
+    const items = await portfolio().all();
+    return { items: items.filter((x) => x.publish).map(strip) };
   }
   const method = event.requestContext?.http?.method || "GET";
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";

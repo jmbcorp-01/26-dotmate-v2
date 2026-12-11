@@ -6,12 +6,14 @@ import { errorText } from "@/lib/api";
 import type { Company } from "@/lib/types";
 import { createProposal } from "@/lib/proposalApi";
 import RefPicker, { refLimit } from "@/components/RefPicker";
+import { useAdminCases } from "@/lib/portfolioApi";
 
 type Kind = "mini" | "intro";
 
 // 제안서 만들기: 종류 → (기업) → 넣을 포트폴리오 → 만들기. 제안서 목록과 기업 상세에서 같이 씁니다.
 export default function NewProposal({ company, companies }: { company?: Company; companies?: Company[] }) {
   const router = useRouter();
+  const { extra } = useAdminCases();
   const [kind, setKind] = useState<Kind>("mini");
   const [companyId, setCompanyId] = useState("");
   const [refs, setRefs] = useState<string[]>([]);
@@ -70,7 +72,7 @@ export default function NewProposal({ company, companies }: { company?: Company;
         <summary className="small">
           넣을 포트폴리오 고르기 <span className="muted">(선택 · {refs.length ? `${refs.length}개 고름` : "안 고르면 업종 기본값"})</span>
         </summary>
-        <RefPicker bare limit={limit} industry={target?.industry} value={refs} set={setRefs} />
+        <RefPicker bare extra={extra} limit={limit} industry={target?.industry} value={refs} set={setRefs} />
       </details>
       {err && <p className="notice">{err}</p>}
     </div>

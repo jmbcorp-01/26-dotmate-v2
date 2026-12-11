@@ -7,6 +7,7 @@ import {
   PROCESS,
   MVP_RULES,
   SITE_URL,
+  caseLink,
   imageUrl,
   pickReferences,
   services,
@@ -14,6 +15,7 @@ import {
   type BlockKey,
   type Blocks,
 } from "@/lib/proposal";
+import type { Project } from "@/lib/site/portfolio";
 
 type Props = {
   kind: "mini" | "intro";
@@ -22,6 +24,7 @@ type Props = {
   blocks: Blocks;
   flags?: Partial<Record<BlockKey, true>>; // 편집기 미리보기에서만: 확인 안 된 블록 표시
   refs?: string[]; // 직접 고른 포트폴리오 slug
+  extra?: Project[]; // 관리자 포트폴리오 메뉴에서 만든 사례
 };
 
 type SlideDef = {
@@ -106,13 +109,15 @@ function Closing({ steps = [] }: { steps?: string[] }) {
   );
 }
 
-function Refs({ industry, limit, picked }: { industry?: string; limit: number; picked?: string[] }) {
-  const items = pickReferences(templateFor(industry), picked, limit);
+type RefSel = { picked?: string[]; extra?: Project[] };
+
+function Refs({ industry, limit, sel }: { industry?: string; limit: number; sel: RefSel }) {
+  const items = pickReferences(templateFor(industry), sel.picked, limit, sel.extra);
   return (
     <>
       <div className={`refs refs-${limit}`}>
         {items.map((p) => (
-          <a key={p.slug} className="ref" href={`${SITE_URL}/portfolio/${p.slug}/`} target="_blank" rel="noreferrer">
+          <a key={p.slug} className="ref" href={caseLink(p)} target="_blank" rel="noreferrer">
             {imageUrl(p) && <img src={imageUrl(p)} alt={`${p.client} 화면`} />}
             <strong>{p.title}</strong>
             <span>
@@ -132,7 +137,7 @@ function Refs({ industry, limit, picked }: { industry?: string; limit: number; p
   );
 }
 
-function miniSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}, refs?: string[]): SlideDef[] {
+function miniSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}, sel: RefSel = {}): SlideDef[] {
   const problems = list(b.problems, 3);
   const areas = list(b.areas, 4);
   const ba = list(b.beforeAfter, 3);
@@ -233,7 +238,7 @@ function miniSlides(companyName: string, industry: string | undefined, b: Blocks
     body: (
       <>
         <h2>같은 일을 먼저 해냈습니다</h2>
-        <Refs industry={industry} limit={3} picked={refs} />
+        <Refs industry={industry} limit={3} sel={sel} />
       </>
     ),
   });
@@ -272,7 +277,7 @@ function miniSlides(companyName: string, industry: string | undefined, b: Blocks
   return s;
 }
 
-function introSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}, refs?: string[]): SlideDef[] {
+function introSlides(companyName: string, industry: string | undefined, b: Blocks, f: Props["flags"] = {}, sel: RefSel = {}): SlideDef[] {
   return [
     {
       key: "cover",
@@ -321,7 +326,7 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
       body: (
         <>
           <h2>지금도 돌아가는 시스템들</h2>
-          <Refs industry={industry} limit={6} picked={refs} />
+          <Refs industry={industry} limit={6} sel={sel} />
         </>
       ),
     },
@@ -366,7 +371,8 @@ function introSlides(companyName: string, industry: string | undefined, b: Block
   ];
 }
 
-export default function ProposalDoc({ kind, companyName, industry, blocks, flags, refs }: Props) {
-  const slides = kind === "intro" ? introSlides(companyName, industry, blocks, flags, refs) : miniSlides(companyName, industry, blocks, flags, refs);
+export default function ProposalDoc({ kind, companyName, industry, blocks, flags, refs, extra }: Props) {
+  const sel = { picked: refs, extra };
+  const slides = kind === "intro" ? introSlides(companyName, industry, blocks, flags, sel) : miniSlides(companyName, industry, blocks, flags, sel);
   return <Deck slides={slides} companyName={companyName} />;
 }
