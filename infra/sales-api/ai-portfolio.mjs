@@ -20,7 +20,12 @@ const SYSTEM = `당신은 개발 회사 닷메이트의 포트폴리오 작성�
 - service는 commerce(쇼핑몰·커머스), erp(사내 시스템), app(앱), web(웹사이트·웹 플랫폼) 중 가장 가까운 것 하나.
 - image는 사이트에서 찾은 대표 이미지(og:image 등)의 절대 주소. 못 찾았으면 빈 문자열.
 - notes에는 관리자가 확인해야 할 점(추정한 내용, 찾지 못한 정보)을 짧게 적으세요.
-- 사이트 읽기는 2회 이내로 꼭 필요한 만큼만 하세요.`;
+- 사이트 읽기는 2회 이내로 꼭 필요한 만큼만 하세요.
+
+"분류: MVP 개발"이면 요구사항을 받고 24시간 안에(주말·공휴일 제외) 만든 MVP 사례입니다.
+- 무엇을 요청받았고, 24시간 안에 어떤 핵심 화면과 기능을 동작하게 만들었는지 중심으로 쓰세요. 본 개발이나 운영 성과처럼 쓰지 마세요.
+- problem은 고객이 만들고 싶었던 것과 그 이유, solution은 MVP에 넣은 핵심 화면·기능, results는 고객이 MVP로 확인한 것과 다음 단계(계약 여부는 메모에 있을 때만).
+- 고객 이름이 "비공개"이면 회사명을 쓰지 말고 업종으로만 부르세요.`;
 
 const str = { type: "string" };
 const arr = (items) => ({ type: "array", items });
@@ -55,6 +60,7 @@ export async function draftPortfolio({ apiKey, basics, examples = [], fetchPages
     f("업종", basics.industry),
     f("진행 시기", basics.period),
     f("진행 상태", basics.status),
+    basics.mvp ? "- 분류: MVP 개발 (24시간 MVP)" : "- 분류: 구축 사례",
     basics.notes ? `메모 (관리자가 확인한 사실):\n${basics.notes}` : null,
     "",
     "## 기존 사례 (형식과 어조 참고용, 내용은 가져오지 마세요)",

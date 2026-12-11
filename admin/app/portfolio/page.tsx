@@ -36,6 +36,7 @@ export default function PortfolioList() {
               <tr>
                 <th>고객</th>
                 <th>제목</th>
+                <th>분류</th>
                 <th>구분</th>
                 <th>시기</th>
                 <th>홈페이지</th>
@@ -49,6 +50,7 @@ export default function PortfolioList() {
                     <Link href={`/portfolio/edit/?slug=${x.slug}`}>{x.client}</Link>
                   </td>
                   <td className="wrap">{x.title}</td>
+                  <td>{x.mvp ? <span className="badge">MVP 개발</span> : "구축 사례"}</td>
                   <td>{x.category}</td>
                   <td>{x.period}</td>
                   <td>{x.publish ? <span className="badge good">올리기 요청</span> : <span className="muted small">안 올림</span>}</td>
@@ -69,7 +71,7 @@ export default function PortfolioList() {
           <a key={x.slug} className="ref-pick-item" href={`https://dotmate.co.kr/portfolio/${x.slug}/`} target="_blank" rel="noreferrer">
             {imageUrl(x) ? <img src={imageUrl(x)} alt="" /> : <span className="ref-pick-noimg" />}
             <span>
-              <strong>{x.client}</strong> {x.status && <span className="badge">{x.status}</span>}
+              <strong>{x.client}</strong> {x.mvp && <span className="badge">MVP 개발</span>} {x.status && <span className="badge">{x.status}</span>}
               <br />
               <span className="muted">{x.title}</span>
               <br />

@@ -75,6 +75,7 @@ export function makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutComma
         period: text(body.basics?.period, 40),
         status: text(body.basics?.status, 20),
         notes: text(body.basics?.notes, 3000),
+        mvp: body.basics?.mvp === true,
       };
       if (!basics.client || (!basics.oneLine && !basics.url && !basics.notes)) throw new HttpError(400, "bad_request");
       const examples = Array.isArray(body.examples) ? body.examples.slice(0, 2).map((x) => cleanCase(x)) : [];
