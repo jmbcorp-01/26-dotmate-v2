@@ -125,7 +125,7 @@ export default function Home() {
                   <Phrase text="MVP는 24시간,|출시까지 7일." />
                 </h2>
                 <p className="same-lead">
-                  <Phrase text="AI로 설계, 코드, 테스트를 함께 돌리는 팀입니다.|소셜 앱 ‘생각’은 기획부터|웹·iOS·Android 스토어 출시까지 7일이 걸렸습니다." />
+                  <Phrase text="소셜 앱 ‘생각’은 기획부터|웹·iOS·Android 스토어 출시까지|7일이 걸렸습니다." />
                 </p>
               </div>
 
