@@ -787,15 +787,30 @@ html:has(.paper) body::before { background: #fff; }
 }
 
 /* ===== 상담하기 (떠 있는 버튼, /start, 단계형 의뢰서) ===== */
-.consult-fab {
+.fab-stack {
   position: fixed; right: max(20px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); z-index: 40;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none;
+}
+.fab-stack > * { pointer-events: auto; }
+.consult-fab {
   display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 999px;
   background: var(--dot); color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
   transition: background-color .2s, transform .3s;
 }
 .consult-fab::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
 .consult-fab:hover { background: var(--dot-hover); transform: translateY(-2px); }
-html[data-menu-open] .consult-fab { display: none; }
+html[data-menu-open] .fab-stack { display: none; }
+/* 맨 위로: 상담하기 버튼 아래, 오른쪽 끝을 맞춤. 나타나기 전에도 자리를 잡아 두어 상담하기가 움직이지 않게 합니다. */
+.top-fab {
+  width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .18);
+  background: #1a1a1d; color: #fff; display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+  opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .25s, transform .25s, visibility .25s, background-color .2s;
+}
+.top-fab.on { opacity: 1; visibility: visible; transform: none; }
+.top-fab:hover { background: #2a2a2e; }
+.top-fab:focus-visible { outline: 2px solid var(--dot); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .top-fab { transition: none; } }
 
 .close-btns { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 
