@@ -92,7 +92,7 @@ export const projects: Project[] = [
     summary:
       "AI가 쓴 글과 붙여넣기를 막고, 사람이 손으로 친 생각만 기록하고 나누는 플랫폼입니다. 글마다 쓰는 데 걸린 시간이 함께 남고, 웹과 iOS·Android 앱으로 한국어와 영어를 지원합니다.",
     image: "/portfolio/saenggak/poster.jpg",
-    thumb: "/portfolio/thumb/saenggak.png",
+    thumb: "/portfolio/thumb/saenggak.jpg",
     video: { src: "/portfolio/saenggak/header.mp4", poster: "/portfolio/saenggak/poster.jpg" },
     gallery: [
       { src: "/portfolio/saenggak/app-1.jpg", alt: "시작 화면: 사람이 직접 쓴 생각만" },
@@ -145,7 +145,7 @@ export const projects: Project[] = [
     summary:
       "시장 분석, 소재 발굴, 저작권 검증, 작화 검증처럼 제작을 늦추던 작업을 AI가 맡아 작품 출시 기간을 70% 이상 줄인 글로벌 웹툰 플랫폼입니다.",
     image: "/portfolio/noriva.jpg",
-    thumb: "/portfolio/thumb/noriva.png",
+    thumb: "/portfolio/thumb/noriva.jpg",
     url: "https://k-noriva.com/",
     ax: true,
     status: "개발 중",
@@ -189,7 +189,7 @@ export const projects: Project[] = [
     summary:
       "쇼피파이의 각종 수수료를 걷어내고 자체 글로벌 이커머스로 전환했습니다. 상품 등록부터 수출 신고, 배송까지 AI 에이전트가 맡아 운영 업무가 90% 이상 줄었습니다.",
     image: "/portfolio/matchum.jpg",
-    thumb: "/portfolio/thumb/matchum.png",
+    thumb: "/portfolio/thumb/matchum.jpg",
     url: "https://trymatchum.com/",
     ax: true,
     problem: [
@@ -236,7 +236,7 @@ export const projects: Project[] = [
     summary:
       "수기로 관리하던 아이들의 입·퇴실을 앱 플랫폼으로 전환했습니다. 기록은 자동으로 남고, 선생님은 행정 대신 아이들에게 더 집중합니다.",
     image: "/portfolio/alion.jpg",
-    thumb: "/portfolio/thumb/alion.png",
+    thumb: "/portfolio/thumb/alion.jpg",
     url: "https://alionhub.com/",
     ax: true,
     problem: [
@@ -278,7 +278,7 @@ export const projects: Project[] = [
     summary:
       "중간 유통 단계를 줄여 농가 수익을 높이는 B2B 농산물 경매 플랫폼입니다. 1년으로 예상되던 과업을 기획부터 출시까지 2개월 만에 마쳤습니다.",
     image: "/portfolio/nongbujangteo.jpg",
-    thumb: "/portfolio/thumb/nongbujangteo.png",
+    thumb: "/portfolio/thumb/nongbujangteo.jpg",
     url: "https://nongbujangteo.kr/",
     ax: true,
     problem: [
@@ -324,7 +324,7 @@ export const projects: Project[] = [
     summary:
       "향수 브랜드 KYDE(카이드)의 카페24 전용 스킨과 시그니처 향 추천 퀴즈를 AI로 2주 만에 만들어, 예정된 런칭 일정을 지켰습니다.",
     image: "/portfolio/kyde.jpg",
-    thumb: "/portfolio/thumb/kyde.png",
+    thumb: "/portfolio/thumb/kyde.jpg",
     url: "https://kyde.kr/",
     ax: true,
     problem: [
@@ -364,7 +364,7 @@ export const projects: Project[] = [
     summary:
       "전업 트레이더 고객의 매매 기법을 하네스 에이전트 방식으로 옮겨, 10여 개의 AI 에이전트가 시장 분석부터 매매까지 자동으로 운용합니다.",
     image: "/portfolio/ai-trading.jpg",
-    thumb: "/portfolio/thumb/ai-trading.png",
+    thumb: "/portfolio/thumb/ai-trading.jpg",
     imageNote: "고객 보호를 위해 실제 화면 대신 구성 개념을 담은 이미지를 사용했습니다.",
     ax: true,
     problem: [
