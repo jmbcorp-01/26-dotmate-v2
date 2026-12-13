@@ -1,12 +1,7 @@
-import Link from "next/link";
 import { services } from "@/lib/services";
 import ParallaxHero from "@/components/ParallaxHero";
-import { sortedProjects, getProject } from "@/lib/portfolio";
-import CtaBand from "@/components/CtaBand";
-import Phrase from "@/components/Phrase";
+import { sortedProjects } from "@/lib/portfolio";
 import JsonLd from "@/components/JsonLd";
-import ReelVideo from "@/components/ReelVideo";
-import { faqs } from "@/lib/faq";
 import { site, pageMeta, orgId } from "@/lib/site";
 
 export const metadata = pageMeta({
@@ -37,167 +32,20 @@ const homeLd = {
         url: `${site.url}/services/${s.slug}/`,
       })),
     },
-    {
-      "@type": "FAQPage",
-      mainEntity: faqs.map((f) => ({
-        "@type": "Question",
-        name: f.q,
-        acceptedAnswer: { "@type": "Answer", text: f.a },
-      })),
-    },
   ],
 };
 
-const serviceLabel: Record<string, string> = { commerce: "커머스", erp: "ERP", app: "앱", web: "웹" };
-const shortClient = (c: string) => c.replace(/^\(주\)\s*/, "");
-
-// MVP 다음이 진짜 개발: MVP에서 멈추는 곳과 본 개발까지 잇는 팀의 차이.
-const gap = [
-  { k: "누가 만드나", a: "1인 개발자나 템플릿 조립으로 시안만 만들고 끝나는 경우가 많습니다.", b: "2017년부터 개발해 온 팀이 MVP부터 본 개발까지 맡습니다." },
-  { k: "MVP 다음", a: "결제·회원·보안에서 멈추거나 처음부터 다시 만들어야 합니다.", b: "MVP를 만든 팀이 그대로 이어서 붙이고, 오픈 뒤 운영까지 맡습니다." },
-  { k: "소스와 계약", a: "개인 거래라 소스 코드와 계약서, 세금계산서가 불분명할 수 있습니다.", b: "법인과 계약하고, 개발이 끝나면 소스 코드 전체를 넘겨 드립니다." },
-];
-
-// 대표 사례: 24시간 MVP 속도의 근거가 되는 생각 앱.
-const featuredSlug = "saenggak";
-
 export default function Home() {
-  const works = sortedProjects();
-  const speedReel = getProject(featuredSlug);
+  // 패럴랙스 안 '사례' 장면에 보여 줄 대표 사례 4건.
+  const works = sortedProjects()
+    .slice(0, 4)
+    .map((p) => ({ slug: p.slug, client: p.client.replace(/^\(주\)\s*/, ""), title: p.title, img: p.thumb ?? p.image ?? "" }));
 
   return (
     <>
       <JsonLd data={homeLd} />
       <div className="home">
-      <ParallaxHero />
-
-      {speedReel && (() => {
-        const speedReelMetric = speedReel.metrics?.[0];
-        return (
-          <section className="sec reel">
-            <div className="wrap">
-              <div className="reel-intro rv">
-                <p className="mono">포트폴리오</p>
-                <h2>
-                  <Phrase text="MVP는 24시간,|출시까지 7일." />
-                </h2>
-                <p className="same-lead">
-                  <Phrase text="소셜 앱 ‘생각’은 기획부터|웹·iOS·Android 스토어 출시까지|7일이 걸렸습니다." />
-                </p>
-              </div>
-
-              <Link href={`/portfolio/${speedReel.slug}/`} className="feature">
-                <div className={speedReel.video ? "reel-frame reel-wide" : "reel-frame"} data-reel>
-                  {speedReel.video ? (
-                    <ReelVideo src={speedReel.video.src} poster={speedReel.video.poster} label={`${speedReel.client} ${speedReel.category} 소개 영상`} />
-                  ) : (
-                    <img src={speedReel.image} alt={`${speedReel.client} ${speedReel.category} 화면`} />
-                  )}
-                </div>
-                <div className="reel-cap">
-                  <div>
-                    <p className="mono">
-                      Case study · {speedReel.client} · {speedReel.year}
-                    </p>
-                    <h2>
-                      <Phrase text={speedReel.reelTitle ?? speedReel.title} />
-                    </h2>
-                  </div>
-                  {speedReelMetric && (
-                    <div className="metric-pair">
-                      <div>
-                        <b>{speedReelMetric.value}</b>
-                        <span>{speedReelMetric.label}</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </Link>
-            </div>
-          </section>
-        );
-      })()}
-
-      <section className="sec work">
-        <div className="wrap">
-          <div className="sec-top rv">
-            <h2>다른 작업</h2>
-            <Link href="/portfolio/" className="mono">
-              공개 사례 {works.length}건 · 전체 보기 →
-            </Link>
-          </div>
-          <ul className="work-list" data-peek>
-            {works.map((p) => {
-              const img = p.thumb ?? p.image;
-              return (
-                <li key={p.slug}>
-                  <Link href={`/portfolio/${p.slug}/`} data-img={img}>
-                    <span className="th" aria-hidden="true">
-                      {img && <img src={img} alt="" loading="lazy" />}
-                    </span>
-                    <span className="cl">{shortClient(p.client)}</span>
-                    <span className="ct">{p.title}</span>
-                    <span className="yr mono">
-                      {p.year} · {p.service ? serviceLabel[p.service] : "AI"}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-      <div className="peek" aria-hidden="true">
-        <img alt="" src={works[0]?.thumb ?? works[0]?.image ?? ""} />
-      </div>
-
-      <section className="sec same-ai" aria-label="MVP 다음이 진짜 개발">
-        <div className="wrap">
-          <p className="mono rv">MVP 다음이 진짜 개발</p>
-          <h2 className="same-h rv">
-            <Phrase text="빨리 만드는 곳은 많습니다.|끝까지 만드는 곳은 드뭅니다." />
-          </h2>
-          <p className="same-lead rv">
-            <Phrase text="MVP는 시작일 뿐입니다.|고객이 확인한 MVP를|결제·보안·운영까지 갖춘 서비스로|같은 팀이 완성합니다." />
-          </p>
-          <div className="gap-table rv" role="table" aria-label="MVP에서 멈출 때와 끝까지 만들 때 비교">
-            <div className="gap-row gap-head" role="row">
-              <span role="columnheader" />
-              <span role="columnheader" className="mono">MVP에서 멈추면</span>
-              <span role="columnheader" className="mono">닷메이트와 끝까지</span>
-            </div>
-            {gap.map((g) => (
-              <div key={g.k} className="gap-row" role="row">
-                <strong role="rowheader">{g.k}</strong>
-                <span role="cell" className="gap-a">{g.a}</span>
-                <span role="cell">{g.b}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="sec faq">
-        <div className="wrap">
-          <div className="sec-top rv">
-            <h2>자주 묻는 질문</h2>
-            <span className="mono">FAQ</span>
-          </div>
-          <div className="faq-list">
-            {faqs.map((f) => (
-              <details key={f.q} className="faq-item">
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <CtaBand
-        title="요구사항을 보내면,|24시간 뒤|직접 눌러 보세요."
-        body="MVP 확인까지 비용은 없습니다.|계약은 보고 나서 정하세요."
-      />
+        <ParallaxHero works={works} />
       </div>
     </>
   );
