@@ -1,0 +1,313 @@
+"use client";
+
+// 메인 첫 부분: 스크롤 패럴랙스 다섯 장면 (구글 nano-banana-parallax 방식).
+// - 장면마다 뒤(scene) · 가운데(mid) · 앞(near) 이미지가 서로 다른 속도로 움직입니다.
+// - 장면 끝에서 카메라가 그 장면의 빨간 불로 다가가고, 다음 장면이 그 자리에서 원으로 열립니다.
+// - 무대는 화면에 고정되고, 다섯 장면이 끝나면 페이지와 함께 위로 밀려 올라가 아래 섹션이 이어집니다.
+// - 스크립트가 돌 때만(.is-live) 고정 무대가 됩니다. 스크립트가 없거나 '동작 줄이기' 설정이면
+//   장면이 한 화면씩 차례로 놓인 보통 페이지로 보입니다. 글은 모두 HTML이라 검색에도 읽힙니다.
+// - 첫 화면(표지)에서는 헤더와 떠 있는 버튼을 숨기고(html.px-cover), 스크롤을 시작하면 보입니다.
+// - 이미지 원본: Gemini로 만든 4K 층 이미지. public/story/sN-{scene,mid,near}-{1920,3840}.webp
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+
+type Scene = {
+  id: string;
+  alt: string;
+  layers: ("scene" | "mid" | "near")[];
+  focusMobile: number;
+  dive?: [number, number];
+  title?: boolean;
+  h: string[];
+  p: string;
+  pos: "tl" | "tc";
+  cta?: boolean;
+};
+
+const SCENES: Scene[] = [
+  {
+    id: "s1",
+    alt: "밤의 평원 끝에 빛나는 도시, 그곳까지 곧게 이어진 불빛 지름길과 옆에서 시작된 넓은 도로 공사",
+    layers: ["scene", "mid", "near"],
+    focusMobile: 0.6,
+    dive: [0.31, 0.77],
+    title: true,
+    h: ["먼저 보고,", "그다음에 정하세요."],
+    p: "요구사항을 주시면 24시간 안에 직접 써 볼 수 있는 MVP로 보여 드립니다.",
+    pos: "tl",
+  },
+  {
+    id: "s2",
+    alt: "불빛 지름길 위, 지도를 펼친 작은 야외 탁자",
+    layers: ["scene", "near"],
+    focusMobile: 0.62,
+    dive: [0.26, 0.71],
+    h: ["만들고 싶은 것을", "말씀해 주세요."],
+    p: "쓰는 사람과 꼭 되어야 하는 기능을 함께 정리하고, 24시간에 담을 핵심 화면과 기능을 정합니다.",
+    pos: "tl",
+  },
+  {
+    id: "s3",
+    alt: "별 궤적이 흐르고 지평선 너머로 새벽이 밝아 오는 평원의 지름길",
+    layers: ["scene", "mid", "near"],
+    focusMobile: 0.6,
+    dive: [0.795, 0.78],
+    h: ["범위를 정한 때부터", "24시간."],
+    p: "24시간 안에 직접 써 볼 수 있는 MVP 링크를 보내 드립니다. 주말·공휴일은 빼고 셉니다.",
+    pos: "tl",
+  },
+  {
+    id: "s4",
+    alt: "새벽, 지름길이 도시 가장자리의 문 앞에 닿은 모습",
+    layers: ["scene", "mid", "near"],
+    focusMobile: 0.65,
+    dive: [0.653, 0.624],
+    h: ["직접 걸어 보고", "판단하세요."],
+    p: "고칠 점과 더할 기능을 정리합니다. 계약하지 않아도 비용은 없습니다.",
+    pos: "tl",
+  },
+  {
+    id: "s5",
+    alt: "완공된 넓은 도로가 옛 지름길 옆으로 도시까지 이어진 모습",
+    layers: ["scene", "near"],
+    focusMobile: 0.55,
+    h: ["빨리 만드는 곳은 많습니다.", "끝까지 만드는 곳은 드뭅니다."],
+    p: "고객이 확인한 MVP를 같은 팀이 결제·보안·운영까지 갖춘 서비스로 완성합니다.",
+    pos: "tc",
+    cta: true,
+  },
+];
+
+const SPEED = { scene: 1, mid: 2.2, near: 3.2 } as const;
+const src = (id: string, l: string, w: number) => `/story/${id}-${l}-${w}.webp`;
+
+function Layer({ id, l, alt }: { id: string; l: string; alt: string }) {
+  return (
+    <img
+      className="px-layer"
+      data-l={l}
+      alt={alt}
+      src={src(id, l, 1920)}
+      srcSet={`${src(id, l, 1920)} 1920w, ${src(id, l, 3840)} 3840w`}
+      sizes="115vw"
+      loading={id === "s1" ? "eager" : "lazy"}
+      fetchPriority={id === "s1" && l === "scene" ? "high" : undefined}
+    />
+  );
+}
+
+export default function ParallaxHero() {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const html = document.documentElement;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !html.classList.contains("js-motion")) return;
+
+    const stage = root.querySelector<HTMLElement>(".px-stage")!;
+    const N = SCENES.length;
+    const els = SCENES.map((s) => {
+      const el = root.querySelector<HTMLElement>(`#px-${s.id}`)!;
+      return {
+        s,
+        root: el,
+        frames: Array.from(el.querySelectorAll<HTMLElement>(".px-frame")),
+        layers: Array.from(el.querySelectorAll<HTMLImageElement>(".px-layer")),
+        copy: el.querySelector<HTMLElement>(".px-copy")!,
+        title: el.querySelector<HTMLElement>(".px-title"),
+      };
+    });
+    const fine = window.matchMedia("(pointer: fine)").matches;
+    root.classList.add("is-live");
+    // 늦게 보일 장면의 이미지도 미리 받아 둡니다.
+    els.forEach((e) => e.layers.forEach((im) => (im.loading = "eager")));
+
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    let W = 0, H = 0, FW = 0, FH = 0, portrait = false;
+    let px = 0, py = 0, tx = 0, ty = 0;
+    const geo: { FX: number; FY: number }[] = [];
+
+    const layout = () => {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      portrait = W / H < 1;
+      FW = Math.max(W, (H * 16) / 9) * 1.12;
+      FH = (FW * 9) / 16;
+      els.forEach((e, i) => {
+        const fx = portrait ? e.s.focusMobile : 0.5;
+        const FX = clamp(W / 2 - FW * fx, W - FW, 0);
+        const FY = (H - FH) / 2;
+        geo[i] = { FX, FY };
+        e.frames.forEach((f) => Object.assign(f.style, { width: `${FW}px`, height: `${FH}px`, left: `${FX}px`, top: `${FY}px` }));
+        if (e.title) {
+          const tw = portrait ? W * 0.62 : FW * 0.34;
+          const th = (tw * 226) / 838;
+          const cx = portrait ? W * 0.5 : FX + FW * 0.7;
+          const bottom = FY + FH * (portrait ? 0.44 : 0.47);
+          Object.assign(e.title.style, { width: `${tw}px`, left: `${clamp(cx - tw / 2, 16, W - tw - 16)}px`, top: `${bottom - th}px` });
+        }
+      });
+    };
+
+    const SEG = 1 / N;
+    const WIPE = 0.3;
+    let raf = 0;
+    let running = false;
+    let cover = true;
+
+    const render = () => {
+      raf = 0;
+      const r = root.getBoundingClientRect();
+      const max = r.height - H;
+      const p = max > 0 ? clamp(-r.top / max, 0, 1) : 0;
+      // 다섯 장면이 끝나면 무대를 페이지와 함께 위로 밀어 올립니다.
+      stage.style.transform = r.bottom < H ? `translate3d(0, ${(r.bottom - H).toFixed(1)}px, 0)` : "";
+      tx += (px - tx) * 0.08;
+      ty += (py - ty) * 0.08;
+      const cur = Math.min(N - 1, Math.floor(p / SEG));
+      const curWipe = clamp(((p - cur * SEG) / SEG - (1 - WIPE)) / WIPE, 0, 1);
+
+      els.forEach((e, i) => {
+        const t = clamp((p - i * SEG) / SEG, 0, 1);
+        const active = i === cur || (i === cur + 1 && curWipe > 0);
+        e.root.style.visibility = active ? "visible" : "hidden";
+        e.root.setAttribute("aria-hidden", i === cur ? "false" : "true");
+        if (!active) return;
+        if (i > 0 && i === cur + 1) {
+          const [dx, dy] = SCENES[i - 1].dive ?? [0.5, 0.5];
+          const g = geo[i - 1];
+          const cx = g.FX + FW * dx;
+          const cy = g.FY + FH * dy;
+          const rad = ease(curWipe) * Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 1.05;
+          e.root.style.clipPath = `circle(${rad.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+        } else e.root.style.clipPath = "none";
+
+        const wipeT = i < N - 1 ? clamp((t - (1 - WIPE)) / WIPE, 0, 1) : 0;
+        const local = ease(clamp(t / (1 - WIPE), 0, 1));
+        const dive = ease(wipeT);
+        const [dx, dy] = e.s.dive ?? [0.5, 0.5];
+        e.frames.forEach((f) => {
+          f.style.transformOrigin = `${FW * dx}px ${FH * dy}px`;
+          f.style.transform = dive > 0 ? `scale(${(1 + 0.9 * dive).toFixed(4)})` : "";
+        });
+        e.layers.forEach((im) => {
+          const sp = SPEED[im.dataset.l as keyof typeof SPEED];
+          const drift = (local - 0.5) * 0.035 * FH * sp;
+          const out = im.dataset.l === "near" ? tx * 26 : im.dataset.l === "mid" ? tx * 14 : -tx * 6;
+          im.style.transform = `translate3d(${out.toFixed(1)}px, ${(-drift - ty * 4 * sp).toFixed(1)}px, 0) scale(${(1 + 0.04 * local * sp).toFixed(4)})`;
+        });
+        if (e.title) {
+          e.title.style.transform = `translate3d(${(tx * 9).toFixed(1)}px, ${(-local * 0.1 * FH).toFixed(1)}px, 0)`;
+          e.title.style.opacity = String(1 - clamp((t - 0.25) / 0.3, 0, 1));
+        }
+        const inT = i === 0 ? 1 : clamp((t - 0.06) / 0.16, 0, 1);
+        const outT = i === N - 1 ? 0 : clamp((t - 0.52) / 0.14, 0, 1);
+        const o = Math.min(inT, 1 - outT);
+        e.copy.style.opacity = o.toFixed(3);
+        e.copy.style.transform = `translate3d(0, ${((1 - inT) * 24 - outT * 24).toFixed(1)}px, 0)`;
+        e.copy.style.pointerEvents = o > 0.5 ? "auto" : "none";
+      });
+
+      const nowCover = p < 0.01;
+      if (nowCover !== cover) {
+        cover = nowCover;
+        html.classList.toggle("px-cover", cover);
+      }
+      if (running) raf = requestAnimationFrame(render);
+    };
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      raf = requestAnimationFrame(render);
+    };
+    const stop = () => {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const io = new IntersectionObserver((en) => en.forEach((x) => (x.isIntersecting ? start() : stop())));
+    io.observe(root);
+    const onMove = (ev: PointerEvent) => {
+      px = ev.clientX / W - 0.5;
+      py = ev.clientY / H - 0.5;
+    };
+    if (fine) window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("resize", layout);
+    html.classList.add("px-cover");
+    layout();
+    render();
+
+    return () => {
+      stop();
+      io.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("resize", layout);
+      html.classList.remove("px-cover");
+      root.classList.remove("is-live");
+      stage.removeAttribute("style");
+      els.forEach((e) => {
+        e.root.removeAttribute("style");
+        e.root.removeAttribute("aria-hidden");
+        e.frames.forEach((f) => f.removeAttribute("style"));
+        e.layers.forEach((im) => im.removeAttribute("style"));
+        e.copy.removeAttribute("style");
+        e.title?.removeAttribute("style");
+      });
+    };
+  }, []);
+
+  return (
+    <section ref={ref} className="px" aria-label="24시간 MVP 진행 방식">
+      <div className="px-stage">
+        {SCENES.map((s, i) => {
+          const H = i === 0 ? "h1" : "h2";
+          const front = s.layers.filter((l) => l !== "scene");
+          return (
+            <div key={s.id} id={`px-${s.id}`} className={`px-scene px-${s.pos}`} style={{ zIndex: i }}>
+              <div className="px-frame">
+                <Layer id={s.id} l="scene" alt={s.alt} />
+                {!s.title && front.map((l) => <Layer key={l} id={s.id} l={l} alt="" />)}
+              </div>
+              {s.title && (
+                <>
+                  <div className="px-title" aria-hidden="true">
+                    <img src="/logo-white.png" alt="" />
+                  </div>
+                  <div className="px-frame">
+                    {front.map((l) => (
+                      <Layer key={l} id={s.id} l={l} alt="" />
+                    ))}
+                  </div>
+                </>
+              )}
+              <div className="px-copy">
+                <H>
+                  {s.h.map((line) => (
+                    <span key={line} className="px-line">
+                      {line}
+                    </span>
+                  ))}
+                </H>
+                <p>{s.p}</p>
+                {s.cta && (
+                  <div className="px-cta">
+                    <Link href="/start/request/" className="btn">
+                      요구사항 보내기 <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link href="/start/" className="btn-ghost">
+                      상담하기
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

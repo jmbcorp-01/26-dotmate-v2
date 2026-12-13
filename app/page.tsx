@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { services } from "@/lib/services";
-import KeyVisual from "@/components/KeyVisual";
+import ParallaxHero from "@/components/ParallaxHero";
 import { sortedProjects, getProject } from "@/lib/portfolio";
 import CtaBand from "@/components/CtaBand";
 import Phrase from "@/components/Phrase";
 import JsonLd from "@/components/JsonLd";
 import ReelVideo from "@/components/ReelVideo";
 import { faqs } from "@/lib/faq";
-import { mvpSteps } from "@/lib/mvp";
 import { site, pageMeta, orgId } from "@/lib/site";
 
 export const metadata = pageMeta({
@@ -70,49 +69,7 @@ export default function Home() {
     <>
       <JsonLd data={homeLd} />
       <div className="home">
-      <section className="hero" aria-label="소개">
-        <KeyVisual />
-        <div className="wrap">
-          <p className="mono hero-kicker">dotmate · see it first, since 2017</p>
-          <h1>
-            <span className="line">먼저 보고,</span>
-            <span className="line">그다음에 정하세요.</span>
-          </h1>
-          <div className="hero-row">
-            <p>
-              <Phrase text="요구사항을 주시면|24시간 안에 직접 써 볼 수 있는|MVP로 보여 드립니다." />
-            </p>
-            <a href="#flow" className="scroll-cue mono">
-              <i aria-hidden="true" />
-              스크롤
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section id="flow" className="sec proc flow" aria-label="24시간 MVP 진행 방식">
-        <div className="wrap">
-          <div className="sec-top rv">
-            <h2>
-              문의부터 계약 결정까지,
-              <br />
-              보고 나서 정합니다.
-            </h2>
-            <Link href="/start/request/" className="mono">
-              요구사항 보내기 →
-            </Link>
-          </div>
-          <ol>
-            {mvpSteps.map((st, i) => (
-              <li key={st.title} className={st.hot ? "rv hot" : "rv"}>
-                <span className="mono">Step {String(i + 1).padStart(2, "0")}</span>
-                <h3>{st.title}</h3>
-                <p>{st.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <ParallaxHero />
 
       {speedReel && (() => {
         const speedReelMetric = speedReel.metrics?.[0];
