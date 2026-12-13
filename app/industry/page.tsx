@@ -7,7 +7,7 @@ import KeyVisual from "@/components/KeyVisual";
 import { site, pageMeta } from "@/lib/site";
 
 const description =
-  "병원 예약, 성형외과 상담 관리, 약국 재고, 유튜버 굿즈몰, 소상공인 홈페이지, 학원 관리, 제조 ERP, B2B 주문, 화장품 자사몰, 농산물 직거래까지 업종별로 필요한 시스템을 AI 중심으로 만듭니다.";
+  "병원 예약, 성형외과 상담 관리, 약국 재고, 유튜버 굿즈몰, 소상공인 홈페이지, 학원 관리, 제조 ERP, B2B 주문, 화장품 자사몰, 농산물 직거래까지 업종별로 필요한 시스템을 24시간 MVP로 먼저 보여 드리고 끝까지 만듭니다.";
 
 export const metadata: Metadata = pageMeta({
   title: "업종별 시스템 · 병원, 약국, 학원, 제조, 쇼핑몰 시스템 개발",

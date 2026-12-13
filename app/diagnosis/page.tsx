@@ -4,15 +4,15 @@ import Phrase from "@/components/Phrase";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
-  title: "무료 시스템 진단 · AI 전환 무료 상담",
+  title: "무료 시스템 진단 · 개선 우선순위와 예상 비용",
   description:
-    "지금 쓰는 쇼핑몰, ERP, 앱, 홈페이지를 알려주시면 AI로 바뀌는 업무 목록, 우선순위와 예상 비용, 정부 지원사업 연계 가능 여부를 무료로 정리해 드립니다.",
+    "지금 쓰는 쇼핑몰, ERP, 앱, 홈페이지를 알려주시면 고칠 곳과 우선순위, 예상 비용, 정부 지원사업 연계 가능 여부를 무료로 정리해 드립니다. 바로 보고 싶다면 24시간 MVP를 요청하세요.",
   path: "/diagnosis/",
   image: "diagnosis",
 });
 
 const gets = [
-  "AI로 바뀌는 업무 목록",
+  "먼저 고칠 곳과 MVP로 볼 범위",
   "우선순위와 예상 비용",
   "정부 지원사업 연계 가능 여부",
 ];
