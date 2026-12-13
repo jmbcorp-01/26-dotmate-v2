@@ -103,10 +103,10 @@ export default async function ServicePage({ params }: Props) {
           </h1>
           <div className="hero-row">
             <p>
-              {s.summary}. 쓰던 데이터는 그대로 옮기고, AI가 일하는 구조로 다시 만듭니다.
+              {s.summary}. 요구사항을 주시면 24시간 안에 MVP로 먼저 보여 드리고, 쓰던 데이터는 그대로 옮깁니다.
             </p>
-            <Link href="/diagnosis/" className="btn-ghost">
-              {s.system} 무료 진단 받기 <span aria-hidden="true">→</span>
+            <Link href="/start/request/" className="btn-ghost">
+              {s.system} MVP 요청하기 <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>

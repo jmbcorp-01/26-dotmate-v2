@@ -19,13 +19,13 @@ const logo = readFileSync("public/logo-white.png").toString("base64");
 // kicker: 위 작은 글씨, title: "|"에서 줄바꿈, sub: 아래 설명
 const cards = [
   { file: "home", kicker: "dotmate", title: "먼저 보고,|그다음에 정하세요.", sub: "요구사항을 주시면 24시간 안에 MVP로 보여 드립니다." },
-  { file: "commerce", kicker: "쇼핑몰 개발", title: "상품 하나 올리는 데|반나절, 아직도요?", sub: "상품 등록부터 상담, 추천까지 AI가 맡는 쇼핑몰" },
-  { file: "erp", kicker: "ERP 개발", title: "월말마다 엑셀과|씨름하고 있다면.", sub: "문서를 읽고 입력하고, 물으면 답하는 ERP" },
-  { file: "app", kicker: "앱 개발", title: "고객은 바뀌었는데|앱은 그대로입니다.", sub: "고객을 기억하고 먼저 말을 거는 앱" },
-  { file: "web", kicker: "홈페이지 개발", title: "ChatGPT에 우리 회사를 물으면|뭐라고 답할까요?", sub: "AI 검색에 나오고, 24시간 문의를 받는 홈페이지" },
-  { file: "diagnosis", kicker: "무료 시스템 진단", title: "지금 시스템을|알려주세요.", sub: "AI로 바뀌는 업무, 예상 비용, 정부 지원사업 연계 여부를 정리해 드립니다." },
+  { file: "commerce", kicker: "쇼핑몰 개발", title: "상품 하나 올리는 데|반나절, 아직도요?", sub: "24시간 안에 쇼핑몰 MVP로 먼저 보여 드립니다." },
+  { file: "erp", kicker: "ERP 개발", title: "월말마다 엑셀과|씨름하고 있다면.", sub: "24시간 안에 ERP MVP로 먼저 보여 드립니다." },
+  { file: "app", kicker: "앱 개발", title: "고객은 바뀌었는데|앱은 그대로입니다.", sub: "24시간 안에 앱 MVP로 먼저 보여 드립니다." },
+  { file: "web", kicker: "홈페이지 개발", title: "ChatGPT에 우리 회사를 물으면|뭐라고 답할까요?", sub: "24시간 안에 홈페이지 MVP로 먼저 보여 드립니다." },
+  { file: "diagnosis", kicker: "무료 시스템 진단", title: "지금 시스템을|알려주세요.", sub: "고칠 곳, 예상 비용, 정부 지원사업 연계 여부를 정리해 드립니다." },
   { file: "portfolio", kicker: "포트폴리오", title: "먼저 보여 드리고,|끝까지 만듭니다.", sub: "쇼핑몰, ERP, 앱, 홈페이지 구축과 MVP 개발 사례" },
-  { file: "industries", kicker: "업종별 시스템", title: "업종마다|막히는 곳이 다릅니다.", sub: "병원, 약국, 학원, 제조, 도매, 쇼핑몰 시스템을 AI 중심으로" },
+  { file: "industries", kicker: "업종별 시스템", title: "업종마다|막히는 곳이 다릅니다.", sub: "병원, 약국, 학원, 제조, 도매, 쇼핑몰 시스템을 MVP로 먼저" },
   ...industryCards,
 ];
 
