@@ -4,6 +4,8 @@ import Phrase from "@/components/Phrase";
 import { pageMeta } from "@/lib/site";
 import { startOptions } from "@/lib/start";
 import { mvpRuleList, mvpSteps } from "@/lib/mvp";
+import JsonLd from "@/components/JsonLd";
+import { faqs } from "@/lib/faq";
 
 export const metadata: Metadata = pageMeta({
   title: "상담하기",
@@ -12,12 +14,23 @@ export const metadata: Metadata = pageMeta({
   path: "/start/",
 });
 
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
+
 // 24시간 MVP(request)를 맨 위에 크게, 나머지는 "다른 방법"으로 보여 줍니다.
 export default function StartPage() {
   const main = startOptions.find((o) => o.kind === "request")!;
   const others = startOptions.filter((o) => o.kind !== "request");
   return (
     <div className="paper">
+      <JsonLd data={faqLd} />
       <section className="diag start">
         <div className="wrap">
           <p className="hero-kicker">상담하기</p>
@@ -74,6 +87,18 @@ export default function StartPage() {
           <p className="start-foot">
             지금 쓰는 시스템부터 봐 달라면 <Link href="/diagnosis/" className="text-link">무료 시스템 진단 <span aria-hidden="true">→</span></Link>
           </p>
+
+          <div className="start-faq">
+            <h2 className="start-others-h">자주 묻는 질문</h2>
+            <div className="faq-list">
+              {faqs.map((f) => (
+                <details key={f.q} className="faq-item">
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
     </div>

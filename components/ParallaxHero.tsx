@@ -1,9 +1,9 @@
 "use client";
 
-// 메인 첫 부분: 스크롤 패럴랙스 다섯 장면 (구글 nano-banana-parallax 방식).
+// 메인: 스크롤 패럴랙스 여섯 장면 (구글 nano-banana-parallax 방식).
 // - 장면마다 뒤(scene) · 가운데(mid) · 앞(near) 이미지가 서로 다른 속도로 움직입니다.
 // - 장면 끝에서 카메라가 그 장면의 빨간 불로 다가가고, 다음 장면이 그 자리에서 원으로 열립니다.
-// - 무대는 화면에 고정되고, 다섯 장면이 끝나면 페이지와 함께 위로 밀려 올라가 아래 섹션이 이어집니다.
+// - 무대는 화면에 고정되고, 장면이 끝나면 페이지와 함께 위로 밀려 올라가 아래 섹션이 이어집니다.
 // - 스크립트가 돌 때만(.is-live) 고정 무대가 됩니다. 스크립트가 없거나 '동작 줄이기' 설정이면
 //   장면이 한 화면씩 차례로 놓인 보통 페이지로 보입니다. 글은 모두 HTML이라 검색에도 읽힙니다.
 // - 첫 화면(표지)에서는 헤더와 떠 있는 버튼을 숨기고(html.px-cover), 스크롤을 시작하면 보입니다.
@@ -22,7 +22,10 @@ type Scene = {
   p: string;
   pos: "tl" | "tc";
   cta?: boolean;
+  works?: boolean;
 };
+
+export type Work = { slug: string; client: string; title: string; img: string };
 
 const SCENES: Scene[] = [
   {
@@ -67,6 +70,17 @@ const SCENES: Scene[] = [
     pos: "tl",
   },
   {
+    id: "sp",
+    alt: "새벽, 문을 지나 도시 안쪽 작은 광장에서 여러 갈래의 완성된 길이 저마다 불 켜진 가게와 건물로 이어진 모습",
+    layers: ["scene", "near"],
+    focusMobile: 0.59,
+    dive: [0.589, 0.561],
+    h: ["이 길을 먼저 걸어 본", "서비스들입니다."],
+    p: "소셜 앱 ‘생각’은 기획부터 스토어 출시까지 7일이 걸렸습니다.",
+    pos: "tl",
+    works: true,
+  },
+  {
     id: "s5",
     alt: "완공된 넓은 도로가 옛 지름길 옆으로 도시까지 이어진 모습",
     layers: ["scene", "near"],
@@ -96,7 +110,7 @@ function Layer({ id, l, alt }: { id: string; l: string; alt: string }) {
   );
 }
 
-export default function ParallaxHero() {
+export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -204,7 +218,7 @@ export default function ParallaxHero() {
           e.title.style.opacity = String(1 - clamp((t - 0.25) / 0.3, 0, 1));
         }
         const inT = i === 0 ? 1 : clamp((t - 0.06) / 0.16, 0, 1);
-        const outT = i === N - 1 ? 0 : clamp((t - 0.52) / 0.14, 0, 1);
+        const outT = i === N - 1 ? 0 : clamp((t - (e.s.works ? 0.6 : 0.52)) / 0.1, 0, 1);
         const o = Math.min(inT, 1 - outT);
         e.copy.style.opacity = o.toFixed(3);
         e.copy.style.transform = `translate3d(0, ${((1 - inT) * 24 - outT * 24).toFixed(1)}px, 0)`;
@@ -261,13 +275,13 @@ export default function ParallaxHero() {
   }, []);
 
   return (
-    <section ref={ref} className="px" aria-label="24시간 MVP 진행 방식">
+    <section ref={ref} className="px" aria-label="24시간 MVP 진행 방식" style={{ ["--px-n" as string]: SCENES.length }}>
       <div className="px-stage">
         {SCENES.map((s, i) => {
           const H = i === 0 ? "h1" : "h2";
           const front = s.layers.filter((l) => l !== "scene");
           return (
-            <div key={s.id} id={`px-${s.id}`} className={`px-scene px-${s.pos}`} style={{ zIndex: i }}>
+            <div key={s.id} id={`px-${s.id}`} className={`px-scene px-${s.pos}${s.works ? " px-pf" : ""}`} style={{ zIndex: i }}>
               <div className="px-frame">
                 <Layer id={s.id} l="scene" alt={s.alt} />
                 {!s.title && front.map((l) => <Layer key={l} id={s.id} l={l} alt="" />)}
@@ -293,6 +307,24 @@ export default function ParallaxHero() {
                   ))}
                 </H>
                 <p>{s.p}</p>
+                {s.works && works.length > 0 && (
+                  <>
+                    <ul className="px-works">
+                      {works.map((w) => (
+                        <li key={w.slug}>
+                          <Link href={`/portfolio/${w.slug}/`}>
+                            <img src={w.img} alt="" loading="lazy" />
+                            <span className="px-work-cl">{w.client}</span>
+                            <span className="px-work-t">{w.title}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    <Link href="/portfolio/" className="px-more">
+                      포트폴리오 전체 보기 <span aria-hidden="true">→</span>
+                    </Link>
+                  </>
+                )}
                 {s.cta && (
                   <div className="px-cta">
                     <Link href="/start/request/" className="btn">

@@ -1068,7 +1068,7 @@ html[data-menu-open] .fab-stack { display: none; }
 .px-tc .px-copy p { margin-inline: auto; }
 .px-tc .px-cta { justify-content: center; }
 
-.px.is-live { height: 620vh; }
+.px.is-live { height: calc(var(--px-n, 5) * 124vh); }
 .px.is-live .px-stage { position: fixed; inset: 0; overflow: hidden; z-index: 0; will-change: transform; }
 .px.is-live .px-scene { position: absolute; inset: 0; min-height: 0; display: block; visibility: hidden; }
 .px.is-live .px-frame { inset: auto; aspect-ratio: 16 / 9; }
@@ -1079,8 +1079,26 @@ html[data-menu-open] .fab-stack { display: none; }
 .px.is-live .px-tl .px-copy { left: var(--gx); top: clamp(120px, 22vh, 240px); max-width: min(560px, calc(100vw - 2 * var(--gx))); }
 .px.is-live .px-tc .px-copy { left: var(--gx); right: var(--gx); top: clamp(110px, 16vh, 170px); }
 .px.is-live #px-s1 .px-copy { opacity: 1; }
+/* 사례 장면: 실제 포트폴리오 썸네일 4건과 전체 보기 */
+.px-works { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
+.px-works a { display: block; color: var(--fg); }
+.px-works img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); transition: transform .3s; }
+.px-works a:hover img { transform: translateY(-4px); }
+.px-work-cl { display: block; margin-top: 12px; font-size: 15px; font-weight: 600; }
+.px-work-t { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; color: #c7c7cc; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.px-more { display: inline-flex; gap: 8px; margin-top: 24px; font-size: 15px; font-weight: 600; color: var(--fg); }
+.px-more:hover { text-decoration: underline; text-underline-offset: 4px; }
+.px-pf .px-copy { max-width: none; }
+.px.is-live .px-pf .px-copy { right: var(--gx); max-width: 1180px; }
+@media (max-width: 734px) {
+  .px-works { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+  .px-work-t { display: none; }
+  .px-work-cl { margin-top: 8px; font-size: 14px; }
+  .px-more { margin-top: 18px; }
+}
 /* 장면이 끝나면 아래 섹션이 무대 위로 올라옵니다. */
 .home .px + .sec { position: relative; z-index: 1; background: var(--bg); }
+.start-faq { margin-top: clamp(80px, 9vw, 128px); }
 @media (orientation: portrait) {
   .px.is-live .px-tl .px-copy { top: clamp(96px, 13vh, 140px); right: var(--gx); }
   .px.is-live #px-s1 .px-copy { top: auto; bottom: clamp(120px, 20vh, 220px); }
