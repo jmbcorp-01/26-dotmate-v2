@@ -102,8 +102,9 @@ function Layer({ id, l, alt }: { id: string; l: string; alt: string }) {
       data-l={l}
       alt={alt}
       src={src(id, l, 1920)}
-      srcSet={`${src(id, l, 1920)} 1920w, ${src(id, l, 3840)} 3840w`}
-      sizes="115vw"
+      srcSet={`${src(id, l, 1920)} 1920w, ${src(id, l, 2560)} 2560w, ${src(id, l, 3840)} 3840w`}
+      // 레티나 화면에서는 2560까지만 받아, 스크롤 중 큰 이미지를 다시 그리는 부담을 줄입니다.
+      sizes="(min-resolution: 1.5dppx) min(115vw, 1280px), 115vw"
       loading={id === "s1" ? "eager" : "lazy"}
       fetchPriority={id === "s1" && l === "scene" ? "high" : undefined}
     />
