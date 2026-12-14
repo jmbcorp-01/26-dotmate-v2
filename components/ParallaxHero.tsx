@@ -102,8 +102,9 @@ function Layer({ id, l, alt }: { id: string; l: string; alt: string }) {
       data-l={l}
       alt={alt}
       src={src(id, l, 1920)}
-      srcSet={`${src(id, l, 1920)} 1920w, ${src(id, l, 3840)} 3840w`}
-      sizes="115vw"
+      srcSet={`${src(id, l, 1920)} 1920w, ${src(id, l, 2560)} 2560w, ${src(id, l, 3840)} 3840w`}
+      // 레티나 화면에서는 2560까지만 받아, 스크롤 중 큰 이미지를 다시 그리는 부담을 줄입니다.
+      sizes="(min-resolution: 1.5dppx) min(115vw, 1280px), 115vw"
       loading={id === "s1" ? "eager" : "lazy"}
       fetchPriority={id === "s1" && l === "scene" ? "high" : undefined}
     />
@@ -143,6 +144,8 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
     let W = 0, H = 0, FW = 0, FH = 0, portrait = false;
     let px = 0, py = 0, tx = 0, ty = 0;
     const geo: { FX: number; FY: number }[] = [];
+    // 스크롤을 멈추면 가까운 장면에 살짝 맞춰 서도록, 장면마다 쉬는 자리(글이 다 보이는 때)를 표시합니다.
+    const REST = SCENES.map((_, i) => (i === 0 ? 0 : i === SCENES.length - 1 ? 1 : (i + 0.38) / SCENES.length));
 
     const layout = () => {
       W = window.innerWidth;
@@ -171,12 +174,23 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
     let raf = 0;
     let running = false;
     let cover = true;
+    // 휠 한 칸에 화면이 툭 건너뛰지 않도록, 그려지는 진행값(q)이 실제 스크롤(p)을 부드럽게 따라갑니다.
+    let q = -1;
+    let last = 0;
+    const FOLLOW = fine ? 0.1 : 0.2;
 
     const render = () => {
       raf = 0;
       const r = root.getBoundingClientRect();
       const max = r.height - H;
-      const p = max > 0 ? clamp(-r.top / max, 0, 1) : 0;
+      const target = max > 0 ? clamp(-r.top / max, 0, 1) : 0;
+      const now = performance.now();
+      const dt = last ? Math.min(64, now - last) : 16.7;
+      last = now;
+      if (q < 0) q = target;
+      q += (target - q) * (1 - Math.pow(1 - FOLLOW, dt / 16.7));
+      if (Math.abs(target - q) < 0.00005) q = target;
+      const p = q;
       // 다섯 장면이 끝나면 무대를 페이지와 함께 위로 밀어 올립니다.
       stage.style.transform = r.bottom < H ? `translate3d(0, ${(r.bottom - H).toFixed(1)}px, 0)` : "";
       tx += (px - tx) * 0.08;
@@ -225,7 +239,7 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
         e.copy.style.pointerEvents = o > 0.5 ? "auto" : "none";
       });
 
-      const nowCover = p < 0.01;
+      const nowCover = target < 0.01;
       if (nowCover !== cover) {
         cover = nowCover;
         html.classList.toggle("px-cover", cover);
@@ -243,6 +257,36 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
     };
+    // 스크롤이 멈추고 가까운 쉬는 자리에서 조금 벗어나 있으면, 그 자리로 부드럽게 맞춰 섭니다.
+    // 손가락이 화면에 닿아 있는 동안이나 장면 사이 한가운데에서는 움직이지 않습니다.
+    let idle = 0;
+    let touching = false;
+    const settle = () => {
+      if (touching) return;
+      const r = root.getBoundingClientRect();
+      const span = r.height - H;
+      if (span <= 0 || r.top > 0 || r.bottom < H) return;
+      const y = -r.top;
+      let best = -1;
+      let dist = Infinity;
+      REST.forEach((rp, i) => {
+        const d = Math.abs(rp * span - y);
+        if (d < dist) { dist = d; best = i; }
+      });
+      if (best < 0 || dist < 4 || dist > H * 0.45) return;
+      window.scrollTo({ top: window.scrollY + (REST[best] * span - y), behavior: "smooth" });
+    };
+    const onScroll = () => {
+      clearTimeout(idle);
+      idle = window.setTimeout(settle, 220);
+    };
+    const onTouch = (ev: TouchEvent) => {
+      touching = ev.type === "touchstart";
+      if (!touching) onScroll();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchend", onTouch, { passive: true });
     const io = new IntersectionObserver((en) => en.forEach((x) => (x.isIntersecting ? start() : stop())));
     io.observe(root);
     const onMove = (ev: PointerEvent) => {
@@ -260,6 +304,10 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", layout);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchend", onTouch);
+      clearTimeout(idle);
       html.classList.remove("px-cover");
       root.classList.remove("is-live");
       stage.removeAttribute("style");

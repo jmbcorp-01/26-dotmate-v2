@@ -1072,13 +1072,15 @@ html[data-menu-open] .fab-stack { display: none; }
 .px.is-live .px-stage { position: fixed; inset: 0; overflow: hidden; z-index: 0; will-change: transform; }
 .px.is-live .px-scene { position: absolute; inset: 0; min-height: 0; display: block; visibility: hidden; }
 .px.is-live .px-frame { inset: auto; aspect-ratio: 16 / 9; }
-.px.is-live .px-layer { will-change: transform; }
+/* 장면 끝의 확대(dive)는 장면 틀 하나만 따로 그려 GPU로 키웁니다. 층마다 따로 두면 오히려 무거워집니다. */
+.px.is-live .px-frame { will-change: transform; }
 .px.is-live .px-title { display: block; position: absolute; pointer-events: none; }
 .px.is-live .px-title img { display: block; width: 100%; height: auto; }
 .px.is-live .px-copy { position: absolute; padding: 0; opacity: 0; will-change: transform, opacity; }
 .px.is-live .px-tl .px-copy { left: var(--gx); top: clamp(120px, 22vh, 240px); max-width: min(560px, calc(100vw - 2 * var(--gx))); }
 .px.is-live .px-tc .px-copy { left: var(--gx); right: var(--gx); top: clamp(110px, 16vh, 170px); }
 .px.is-live #px-s1 .px-copy { opacity: 1; }
+
 /* 사례 장면: 실제 포트폴리오 썸네일 4건과 전체 보기 */
 .px-works { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
 .px-works a { display: block; color: var(--fg); }
