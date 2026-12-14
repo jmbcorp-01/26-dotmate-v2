@@ -1079,6 +1079,7 @@ html[data-menu-open] .fab-stack { display: none; }
 .px.is-live .px-tl .px-copy { left: var(--gx); top: clamp(120px, 22vh, 240px); max-width: min(560px, calc(100vw - 2 * var(--gx))); }
 .px.is-live .px-tc .px-copy { left: var(--gx); right: var(--gx); top: clamp(110px, 16vh, 170px); }
 .px.is-live #px-s1 .px-copy { opacity: 1; }
+
 /* 사례 장면: 실제 포트폴리오 썸네일 4건과 전체 보기 */
 .px-works { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
 .px-works a { display: block; color: var(--fg); }
