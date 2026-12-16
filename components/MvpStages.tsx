@@ -1,5 +1,5 @@
 import type { Project, MvpCase } from "@/lib/portfolio";
-import { MVP_STAGES } from "@/lib/portfolio";
+import { MVP_STAGES, mvpStagesOf } from "@/lib/portfolio";
 import MvpRail from "@/components/MvpRail";
 import ReelVideo from "@/components/ReelVideo";
 
@@ -44,7 +44,7 @@ export default function MvpStages({ p, m }: { p: Project; m: MvpCase }) {
   const contracted = m.next.outcome === "contracted";
   return (
     <>
-      <MvpRail stages={[...MVP_STAGES]} />
+      <MvpRail stages={mvpStagesOf(m)} />
 
       <Stage id="requirement" label={label("requirement")} title="고객이 보내 주신 것">
         <p className="mvp-quote rv">“{m.requirement.summary}”</p>
@@ -134,6 +134,7 @@ export default function MvpStages({ p, m }: { p: Project; m: MvpCase }) {
         )}
       </Stage>
 
+      {m.next.outcome !== "declined" && (
       <Stage id="next" label={label("next")} title={contracted ? "지름길로 확인했고, 이제 큰길을 냅니다" : "지름길로 먼저 확인했습니다"}>
         <div className={has(m.next.roadmap) ? "mvp-road rv" : "mvp-road one rv"}>
           <div className="sc">
@@ -156,6 +157,7 @@ export default function MvpStages({ p, m }: { p: Project; m: MvpCase }) {
           )}
         </div>
       </Stage>
+      )}
     </>
   );
 }

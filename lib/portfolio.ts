@@ -60,6 +60,8 @@ export const MVP_STAGES = [
   { id: "review", label: "고객 확인" },
   { id: "next", label: "그다음" },
 ] as const;
+// 홈페이지에 보이는 단계: 계약 안 한 MVP는 "그다음"(큰길)을 빼고 고객 확인에서 끝냅니다.
+export const mvpStagesOf = (m: MvpCase) => MVP_STAGES.filter((s) => s.id !== "next" || m.next.outcome !== "declined");
 
 // 목록 카드·사실 칸에 쓰는 MVP 범위: 화면 흐름 수와 핵심 기능 수
 export const mvpScope = (m: MvpCase) => `핵심 화면 ${m.design.flow.length} · 핵심 기능 ${m.build.features.length}`;

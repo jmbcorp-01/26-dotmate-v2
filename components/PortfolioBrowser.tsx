@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MVP_OUTCOME, MVP_STAGES, mvpScope, type Project } from "@/lib/portfolio";
+import { MVP_OUTCOME, mvpStagesOf, mvpScope, type Project } from "@/lib/portfolio";
 import { services } from "@/lib/services";
 import AxName from "@/components/AxName";
 
@@ -53,14 +53,14 @@ function Card({ p }: { p: Project }) {
       <h3>{p.title}</h3>
       <p>{p.summary}</p>
       {m && (
-        <div className="pf-steps" aria-label={`${MVP_STAGES.map((s) => s.label).join(" → ")} · ${mvpScope(m)}`}>
+        <div className="pf-steps" aria-label={`${mvpStagesOf(m).map((s) => s.label).join(" → ")} · ${mvpScope(m)}`}>
           <span className="bar" aria-hidden="true">
-            {MVP_STAGES.map((s) => (
+            {mvpStagesOf(m).map((s) => (
               <i key={s.id} />
             ))}
           </span>
           <span className="lb" aria-hidden="true">
-            {MVP_STAGES.map((s) => (
+            {mvpStagesOf(m).map((s) => (
               <span key={s.id}>{s.label}</span>
             ))}
           </span>
