@@ -20,10 +20,10 @@ import { normOrg } from "./bids.mjs";
 
 export const DEMAND_KINDS = ["투자 유치", "지원사업 선정", "개발자 채용", "외주 의뢰", "지원사업 공고", "기타"];
 // 지원사업 공고: 기업 신호는 아니지만, 선정 기업이 곧 개발을 맡기거나(창업패키지·팁스) 닷메이트가 공급기업으로 들어갈 수 있는(바우처) 공고입니다. AI를 쓰지 않습니다.
-const PROGRAM_RE = /창업\s*패키지|창업도약|팁스|TIPS|바우처|사업화|디지털|플랫폼|소프트웨어|SW|앱|애플리케이션|개발|비대면|스마트|AI|인공지능|데이터|시제품|MVP|고도화/i;
+const PROGRAM_RE = /창업\s*패키지|창업도약|팁스|TIPS|바우처|사업화|시제품|MVP|고도화|소프트웨어|SW|앱|애플리케이션|개발\s*지원|개발비|디지털\s*전환|비대면|플랫폼\s*구축/i;
 // K-Startup 지원분야(supt_biz_clsfc) 중 개발 외주와 먼 것
 const PROGRAM_CLASS_NOISE_RE = /행사ㆍ네트워크|시설ㆍ공간ㆍ보육|멘토링ㆍ컨설팅ㆍ교육|인력|융자/;
-const PROGRAM_NOISE_RE = /주관기관|운영기관|수행기관|운영사|위탁기관|부트캠프|교육생|아카데미|입주|공간|멘토링|네트워킹|행사|박람회|설명회|경진대회|공모전|해외|글로벌|채용박람회|융자|보증|대출/;
+const PROGRAM_NOISE_RE = /인턴|일자리|귀화|홍보|기사 배포|기술이전|진단|수요조사|통합공고|지원계획|수정 공고|밋업|안내|주관기관|운영기관|수행기관|운영사|위탁기관|부트캠프|교육생|아카데미|입주|공간|멘토링|네트워킹|행사|박람회|설명회|경진대회|공모전|해외|글로벌|채용박람회|융자|보증|대출/;
 export const DEMAND_STATUS = { new: "새 신호", star: "관심", contacted: "연락함", skip: "제외" };
 
 export const DEFAULT_FEEDS = ["https://platum.kr/feed", "https://www.venturesquare.net/feed"];
@@ -234,6 +234,8 @@ async function fromBizinfo(key) {
 // 지원사업 공고 중 닷메이트와 이어질 만한 것만 (마감 지난 것·교육·행사·융자 등은 뺌)
 export function programFits(x, today = kstDate()) {
   if (x.deadline && x.deadline < today) return false;
+  // 상시 모집처럼 오래 열려 있는 공고는 빼고, 접수를 시작한 지 30일 안의 공고만
+  if (x.date && x.date.slice(0, 10) < new Date(Date.parse(today) - 30 * 86400_000).toISOString().slice(0, 10)) return false;
   const t = `${x.title} ${x.text || ""}`;
   return PROGRAM_RE.test(t) && !PROGRAM_NOISE_RE.test(x.title) && !PROGRAM_CLASS_NOISE_RE.test(x.text || "");
 }
@@ -563,7 +565,12 @@ export function makeDemandRoutes(ctx) {
     // 5) 정리
     const cut = daysAgo(KEEP_DAYS).toISOString();
     const dropCut = daysAgo(DROP_KEEP_DAYS).toISOString();
-    const old = existing.filter((x) => (x.status === "drop" ? String(x.foundAt) < dropCut : ["new", "skip"].includes(x.status) && !x.companyId && String(x.foundAt) < cut));
+    const old = existing.filter(
+      (x) =>
+        (x.status === "drop" ? String(x.foundAt) < dropCut : ["new", "skip"].includes(x.status) && !x.companyId && String(x.foundAt) < cut) ||
+        // 손대지 않은 지원사업 공고는 마감이 지나거나 거르기 기준에 맞지 않게 되면 지웁니다
+        (x.kind === "지원사업 공고" && x.status === "new" && !programFits({ title: x.title, text: x.summary, deadline: x.deadline, date: x.date })),
+    );
     await deleteAll(old.map((x) => ({ pk: x.pk, sk: x.sk })));
 
     const run = { at, by, web, ms: Date.now() - started, fetched: raw.length, candidates: fresh.length, added, counts, removed: old.length, aiCost: Math.round(aiCost * 10000) / 10000, errors };
