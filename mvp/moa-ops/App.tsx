@@ -127,13 +127,33 @@ function Today({ orders, stock, payouts, go }: { orders: Order[]; stock: Product
 
   return (
     <div className="today">
-      <section className="figures">
-        <Figure label="오늘 들어온 주문" value={`${num(todays.length)}건`} sub={won(todays.reduce((s, o) => s + o.amount, 0))} />
-        <Figure label="출고해야 할 주문" value={`${num(waiting.length)}건`} sub="오후 3시 택배 마감" onClick={() => go("orders")} />
-        <Figure label="안전재고 아래 품목" value={`${low.length}개`} sub={low.map((p) => p.name).slice(0, 2).join(", ") || "없음"} warn={low.length > 0} onClick={() => go("stock")} />
-        <Figure label="정산 금액이 다른 곳" value={`${gaps.length}건`} sub={gaps.map((g) => g.channel).join(", ") || "모두 맞음"} warn={gaps.length > 0} onClick={() => go("settle")} />
+      <section className="finding">
+        <h2>
+          오늘 {num(todays.length)}건이 들어왔고, 출고할 주문은 {num(waiting.length)}건입니다.
+        </h2>
+        <ul className="verdicts">
+          <li>
+            <button onClick={() => go("orders")}>
+              <b>{num(waiting.length)}건</b> 오후 3시 택배 마감 전 출고
+            </button>
+          </li>
+          <li className={low.length ? "hot" : ""}>
+            <button onClick={() => go("stock")}>
+              <b>{low.length}개 품목</b> 안전재고 아래 ({low.map((p) => p.name).slice(0, 2).join(", ") || "없음"})
+            </button>
+          </li>
+          <li className={gaps.length ? "hot" : ""}>
+            <button onClick={() => go("settle")}>
+              <b>{gaps.length}건</b> 입금액이 예상 정산액과 다름 ({gaps.map((g) => g.channel).join(", ") || "모두 일치"})
+            </button>
+          </li>
+          <li>
+            <span>
+              <b>{won(todays.reduce((s, o) => s + o.amount, 0))}</b> 오늘 매출, 4개 채널 합계
+            </span>
+          </li>
+        </ul>
       </section>
-
       <section className="panel">
         <div className="panel-head">
           <h2>최근 14일 채널별 매출</h2>
@@ -218,17 +238,6 @@ function Today({ orders, stock, payouts, go }: { orders: Order[]; stock: Product
         </div>
       </section>
     </div>
-  );
-}
-
-function Figure({ label, value, sub, warn, onClick }: { label: string; value: string; sub: string; warn?: boolean; onClick?: () => void }) {
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag className={`figure ${warn ? "warn" : ""}`} onClick={onClick}>
-      <span>{label}</span>
-      <b>{value}</b>
-      <small>{sub}</small>
-    </Tag>
   );
 }
 

@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
 import { dayOffset, md, num, useHashRoute, useStored, wd, won, ymd } from "../shared/store";
+import hero from "./img/hero.webp";
+import berry from "./img/berry.webp";
+import tofu from "./img/tofu.webp";
+import straw from "./img/straw.webp";
+import meju from "./img/meju.webp";
+import room from "./img/room.webp";
 import { PROGRAMS, ROOMS, roomPrice, roomTaken, seedBookings, usedSeats, type Booking, type Program } from "./data";
 
 export default function App() {
@@ -14,96 +20,38 @@ export default function App() {
 
   if (seg === "admin") return <Admin list={list} setList={setList} reset={reset} />;
   return (
-    <div className="phone-stage">
-      <div className="app">
+    <div className="site">
+      <header className="top">
+        <a href="#/home" className="name">
+          솔바람마을
+        </a>
+        <nav>
+          <a href="#/home" className={seg === "home" || seg === "p" ? "on" : ""}>체험</a>
+          <a href="#/stay" className={seg === "stay" ? "on" : ""}>숙박</a>
+          <a href="#/check" className={seg === "check" || seg === "done" ? "on" : ""}>예약 확인</a>
+        </nav>
+      </header>
+      <main className="app">
         {seg === "home" && <Home go={go} list={list} />}
         {seg === "p" && <ProgramPage p={PROGRAMS.find((x) => x.id === arg) ?? PROGRAMS[0]} list={list} add={add} go={go} />}
         {seg === "stay" && <Stay list={list} add={add} go={go} />}
         {seg === "check" && <Check list={list} setList={setList} go={go} />}
         {seg === "done" && <Done b={list.find((x) => x.id === arg)} go={go} />}
-        <nav className="tabbar">
-          <a href="#/home" className={seg === "home" || seg === "p" ? "on" : ""}>체험</a>
-          <a href="#/stay" className={seg === "stay" ? "on" : ""}>숙박</a>
-          <a href="#/check" className={seg === "check" || seg === "done" ? "on" : ""}>예약 확인</a>
-        </nav>
-      </div>
-      <aside className="stage-note">
-        <p>
-          <b>솔바람마을</b>
-          <br />
-          체험·숙박 예약
-        </p>
-        <p>손님은 휴대폰으로 예약하고, 사무장님은 관리 화면에서 확정합니다.</p>
-        <a className="ghost" href="#/admin">
-          사무장 관리 화면 열기
-        </a>
-      </aside>
+      </main>
+      <footer className="foot">
+        <p>솔바람마을 농촌체험휴양마을 · 예약 문의는 사무장이 오전 9시부터 오후 6시까지 받습니다.</p>
+        <a href="#/admin">사무장 관리</a>
+      </footer>
+      <nav className="tabbar">
+        <a href="#/home" className={seg === "home" || seg === "p" ? "on" : ""}>체험</a>
+        <a href="#/stay" className={seg === "stay" ? "on" : ""}>숙박</a>
+        <a href="#/check" className={seg === "check" || seg === "done" ? "on" : ""}>예약 확인</a>
+      </nav>
     </div>
   );
 }
 
-/* ---------- 그림 ---------- */
-function Hills() {
-  return (
-    <svg className="hills" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" aria-hidden>
-      <circle cx="318" cy="62" r="22" fill="#F3D27A" />
-      <path d="M0 120 C60 80 120 92 170 110 S280 70 400 96 V210 H0Z" fill="#9DB8A2" />
-      <g fill="#3D6B47">
-        {[30, 52, 74, 300, 322, 352, 376].map((x, i) => (
-          <path key={x} d={`M${x} ${112 - (i % 3) * 6} l10 26 h-20z M${x} ${100 - (i % 3) * 6} l8 20 h-16z`} />
-        ))}
-      </g>
-      <path d="M0 150 C80 118 150 132 210 146 S330 122 400 138 V210 H0Z" fill="#5E8A5F" />
-      <g>
-        <path d="M150 140 h44 v22 h-44z" fill="#F7F4EC" />
-        <path d="M144 142 l28 -18 l28 18z" fill="#6B4F3A" />
-        <path d="M166 150 h10 v12 h-10z" fill="#6B4F3A" />
-        <path d="M214 146 h30 v16 h-30z" fill="#F7F4EC" />
-        <path d="M209 148 l20 -13 l20 13z" fill="#8A6A4E" />
-      </g>
-      <path d="M0 176 C90 160 170 170 240 178 S350 166 400 172 V210 H0Z" fill="#2F5D3A" />
-      <g stroke="#C9A646" strokeWidth="2" opacity=".75">
-        {Array.from({ length: 16 }, (_, i) => (
-          <path key={i} d={`M${12 + i * 25} 200 l4 -12 M${18 + i * 25} 202 l2 -10`} />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
-function Icon({ k }: { k: Program["icon"] }) {
-  if (k === "berry")
-    return (
-      <svg viewBox="0 0 48 48" aria-hidden>
-        <path d="M24 14c8 0 14 5 14 12 0 9-8 16-14 16S10 35 10 26c0-7 6-12 14-12z" fill="#D2473A" />
-        <path d="M17 10l7 6 7-6-3 7h-8z" fill="#3D6B47" />
-        {[[18, 24], [26, 22], [30, 30], [21, 32], [25, 37], [16, 30]].map(([x, y]) => (
-          <circle key={`${x}${y}`} cx={x} cy={y} r="1.2" fill="#F3D27A" />
-        ))}
-      </svg>
-    );
-  if (k === "tofu")
-    return (
-      <svg viewBox="0 0 48 48" aria-hidden>
-        <path d="M10 20l14-7 14 7v14l-14 7-14-7z" fill="#F7F4EC" stroke="#6B4F3A" strokeWidth="1.5" />
-        <path d="M10 20l14 7 14-7M24 27v14" stroke="#6B4F3A" strokeWidth="1.5" fill="none" />
-      </svg>
-    );
-  if (k === "straw")
-    return (
-      <svg viewBox="0 0 48 48" aria-hidden>
-        <path d="M14 8c6 8 14 8 20 0M14 18c6 8 14 8 20 0M14 28c6 8 14 8 20 0" stroke="#C9A646" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <path d="M24 34v8" stroke="#8A6A4E" strokeWidth="3" strokeLinecap="round" />
-      </svg>
-    );
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden>
-      <rect x="12" y="16" width="24" height="20" rx="4" fill="#B98A54" />
-      <path d="M24 6v10M18 16l6-6 6 6" stroke="#C9A646" strokeWidth="2.5" fill="none" />
-      <path d="M16 24h4M26 28h5M18 31h3" stroke="#8A6A4E" strokeWidth="1.5" />
-    </svg>
-  );
-}
+const PHOTO: Record<Program["icon"], string> = { berry, tofu, straw, meju };
 
 /* ---------- 홈 ---------- */
 function Home({ go, list }: { go: (r: string) => void; list: Booking[] }) {
@@ -111,14 +59,12 @@ function Home({ go, list }: { go: (r: string) => void; list: Booking[] }) {
   const week = Array.from({ length: 7 }, (_, i) => dayOffset(i));
   return (
     <>
-      <header className="hero">
-        <Hills />
+      <header className="hero" style={{ backgroundImage: `url(${hero})` }}>
         <div className="hero-text">
-          <p>농촌체험휴양마을 · 체험과 민박</p>
           <h1>솔바람마을</h1>
-          <span>
-            {today.getMonth() + 1}월에는 딸기가 익고, 메주를 빚습니다.
-          </span>
+          <p>
+            {today.getMonth() + 1}월에는 하우스 딸기가 익고, 처마 밑에 메주를 겁니다. 체험과 민박을 여기서 바로 예약하세요.
+          </p>
         </div>
       </header>
       <section className="pad">
@@ -144,24 +90,25 @@ function Home({ go, list }: { go: (r: string) => void; list: Booking[] }) {
           {PROGRAMS.map((p) => (
             <li key={p.id}>
               <button onClick={() => go(`p/${p.id}`)}>
-                <span className="ic">
-                  <Icon k={p.icon} />
-                </span>
-                <span className="txt">
-                  <b>{p.name}</b>
-                  <small>
-                    {p.minutes}분 · 어른 {won(p.price)} · {p.season}
-                  </small>
-                </span>
+                <img src={PHOTO[p.icon]} alt="" />
+                <b>{p.name}</b>
+                <small>
+                  {p.minutes}분 · 어른 {won(p.price)} · {p.season}
+                </small>
               </button>
             </li>
           ))}
         </ul>
       </section>
       <section className="pad info">
-        <h2>오시는 길</h2>
-        <p>가까운 IC에서 15분. 마을회관 앞 주차장에 차를 두고 오시면 사무장이 안내해 드립니다.</p>
-        <p className="tel">예약 문의는 사무장이 오전 9시부터 오후 6시까지 받습니다.</p>
+        <img src={room} alt="황토방 내부" />
+        <div>
+          <h2>하룻밤 묵어 가세요</h2>
+          <p>황토방, 별채, 단체용 사랑채가 있습니다. 체험 전날 들어오시면 아침 일찍 딸기 하우스에 갈 수 있어요.</p>
+          <button className="cta" onClick={() => go("stay")}>
+            숙박 예약
+          </button>
+        </div>
       </section>
     </>
   );
@@ -201,15 +148,13 @@ function ProgramPage({ p, list, add, go }: { p: Program; list: Booking[]; add: (
 
   return (
     <>
-      <header className="sub-head">
-        <button className="back" onClick={() => go("home")} aria-label="뒤로">
-          ‹
+      <header className="p-head" style={{ backgroundImage: `url(${PHOTO[p.icon]})` }}>
+        <button className="back" onClick={() => go("home")} aria-label="체험 목록으로">
+          ‹ 체험 목록
         </button>
-        <span className="ic small">
-          <Icon k={p.icon} />
-        </span>
         <h1>{p.name}</h1>
       </header>
+      <div className="p-body">
       <section className="pad">
         <p className="desc">{p.desc}</p>
         <dl className="facts">
@@ -291,6 +236,7 @@ function ProgramPage({ p, list, add, go }: { p: Program; list: Booking[]; add: (
           <button className="cta">예약 신청</button>
         </div>
       </form>
+      </div>
     </>
   );
 }

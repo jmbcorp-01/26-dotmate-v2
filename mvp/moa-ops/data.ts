@@ -2,10 +2,10 @@ import { dayOffset, rng, ymd } from "../shared/store";
 
 export type Channel = "스마트스토어" | "쿠팡" | "자사몰" | "카카오선물하기";
 export const CHANNELS: { id: Channel; fee: number; color: string; short: string }[] = [
-  { id: "스마트스토어", fee: 0.0563, color: "#1E9E5A", short: "스토어" },
-  { id: "쿠팡", fee: 0.108, color: "#D9480F", short: "쿠팡" },
-  { id: "자사몰", fee: 0.033, color: "#2F4BBF", short: "자사몰" },
-  { id: "카카오선물하기", fee: 0.12, color: "#B8860B", short: "선물하기" },
+  { id: "스마트스토어", fee: 0.0563, color: "#5b7a4b", short: "스토어" },
+  { id: "쿠팡", fee: 0.108, color: "#c8371e", short: "쿠팡" },
+  { id: "자사몰", fee: 0.033, color: "#141414", short: "자사몰" },
+  { id: "카카오선물하기", fee: 0.12, color: "#a8a196", short: "선물하기" },
 ];
 export const chan = (c: Channel) => CHANNELS.find((x) => x.id === c)!;
 

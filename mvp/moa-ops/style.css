@@ -9,7 +9,7 @@
   --ok: #1e7a4c;
   --bad: #c2381c;
   --wait: #8a6d1a;
-  --focus: #2f4bbf;
+  --focus: #141414;
   font-family: "IBM Plex Sans KR", system-ui, sans-serif;
   font-size: 14px;
   color: var(--ink);
@@ -28,10 +28,10 @@ button, input, select { font: inherit; color: inherit; }
 .brand small { color: var(--mute); }
 .mark { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 26px; height: 26px; }
 .mark i { display: block; border-radius: 2px; }
-.mark i:nth-child(1) { background: #1e9e5a; }
-.mark i:nth-child(2) { background: #d9480f; }
-.mark i:nth-child(3) { background: #2f4bbf; }
-.mark i:nth-child(4) { background: #b8860b; }
+.mark i:nth-child(1) { background: #5b7a4b; }
+.mark i:nth-child(2) { background: #c8371e; }
+.mark i:nth-child(3) { background: #141414; }
+.mark i:nth-child(4) { background: #a8a196; }
 .side nav { display: flex; flex-direction: column; gap: 2px; }
 .side nav a { color: var(--ink2); text-decoration: none; padding: 9px 10px; border-radius: 6px; display: flex; justify-content: space-between; font-weight: 500; }
 .side nav a:hover { background: var(--soft); }
@@ -185,3 +185,62 @@ input, select { border: 1px solid var(--line); border-radius: 6px; padding: 7px 
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 1000px) { .panel { overflow-x: auto; } }
+
+/* ---- 2차 디자인: 돌 바탕 · 검정 · 벽돌색 한 곳, 표가 주인공 ---- */
+:root {
+  --ink: #141414;
+  --ink2: #3d3b38;
+  --mute: #77736c;
+  --paper: #e7e4df;
+  --panel: #ffffff;
+  --line: #cfcac2;
+  --soft: #f1efeb;
+  --bad: #c8371e;
+  --ok: #2b2b2b;
+  --focus: #c8371e;
+  font-family: "Schibsted Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
+  font-size: 15px;
+}
+.side { background: var(--ink); color: #e7e4df; border-right: 0; }
+.brand b { color: #fff; }
+.brand small, .side-foot p { color: #9d988f; }
+.side nav a { color: #cfcac2; border-radius: 0; }
+.side nav a:hover { background: #2a2927; }
+.side nav a.on { background: var(--paper); color: var(--ink); }
+.side-foot { color: #cfcac2; }
+.side .link { color: #e7e4df; }
+.mark i { border-radius: 0; }
+.panel, .figure, .cell, button, input, select, .modal, .seg, .file, .drop, .mapping div, .table-wrap.short { border-radius: 0; }
+.panel { border: 0; border-top: 2px solid var(--ink); padding: 18px 22px; }
+.top h1 { font-size: 28px; letter-spacing: -0.03em; }
+button.primary { background: var(--bad); border-color: var(--bad); }
+.seg button.on { background: var(--ink); }
+.grid th { color: var(--ink2); border-bottom: 1.5px solid var(--ink); font-weight: 700; }
+.grid td { border-bottom: 1px solid #e3dfd8; }
+.grid tr.picked td { background: #f6e9e5; }
+.grid tr.low td { background: #f6e9e5; }
+.st-0 { background: #f6e9e5; color: var(--bad); }
+.st-1 { background: #e7e4df; color: var(--ink); }
+.st-2 { background: none; color: var(--ink2); }
+
+.finding { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: end; padding: 8px 0 18px; border-bottom: 2px solid var(--ink); }
+.finding h2 { font-size: clamp(26px, 3vw, 40px); line-height: 1.15; margin: 0; letter-spacing: -0.03em; font-weight: 700; }
+.verdicts { list-style: none; margin: 0; padding: 0; }
+.verdicts li { border-top: 1px solid var(--line); }
+.verdicts li:first-child { border-top: 0; }
+.verdicts button, .verdicts span { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 0; color: var(--ink2); }
+.verdicts button:hover { color: var(--ink); text-decoration: underline; }
+.verdicts b { color: var(--ink); margin-right: 8px; font-size: 17px; }
+.verdicts li.hot b { color: var(--bad); }
+.cell { background: #fff; }
+.cell.bad { background: #f6e9e5; border-color: var(--bad); }
+.cell.ok b { color: var(--ink); }
+.cell.wait { background: repeating-linear-gradient(135deg, #fff, #fff 6px, #efece7 6px, #efece7 12px); }
+.note { background: #f6e9e5; }
+.meter span { background: var(--ink); }
+.toast { border-radius: 0; }
+@media (max-width: 1000px) { .finding { grid-template-columns: 1fr; gap: 12px; } }
+.side .mark i:nth-child(3) { background: #e7e4df; } .side .chip-line i[style*="141414"] { background: #e7e4df !important; }
+:root { font-family: "IBM Plex Sans KR", system-ui, sans-serif; }
+.verdicts b, .grid td.r, .bar-col small, .cell b, .cell span, .ledger dd, .mono, .top .date, .queue .muted { font-family: "Schibsted Grotesk", "IBM Plex Sans KR", sans-serif; }
+.side .chip-line i { box-shadow: 0 0 0 1px #6b675f; }

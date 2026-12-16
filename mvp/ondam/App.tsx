@@ -1,4 +1,10 @@
 import { useState } from "react";
+import heroImg from "./img/hero.webp";
+import garden from "./img/garden.webp";
+import art from "./img/art.webp";
+import music from "./img/music.webp";
+import exercise from "./img/exercise.webp";
+import tea from "./img/tea.webp";
 import { dayOffset, md, useHashRoute, useStored, wd, ymd } from "../shared/store";
 import {
   CONSULT_TIMES,
@@ -75,22 +81,13 @@ function Home({ consults, setConsults, go }: { consults: Consult[]; setConsults:
           </button>
         </div>
       </section>
-      <aside className="lead-card" aria-label="보호자 앱 알림 예시">
-        <div className="note-card">
-          <small>온담 레지던스 · 10:30</small>
-          <b>어머님이 수채화 교실에 참여하셨어요</b>
-          <Photo k="art" />
-          <p>창밖 소나무를 그리셨어요. 색을 고르실 때 오래 고민하셨습니다.</p>
-        </div>
-        <div className="note-card small">
-          <small>12:10</small>
-          <b>점심 식사를 다 드셨어요</b>
-        </div>
-        <div className="note-card small">
-          <small>09:30</small>
-          <b>혈압 126/78 · 체온 36.5°</b>
-        </div>
-      </aside>
+      <figure className="lead-photo">
+        <img src={heroImg} alt="수채화 시간에 그림을 그리는 어르신과 요양보호사" />
+        <figcaption>
+          <small>보호자 앱 알림 · 오전 10:30</small>
+          어머님이 수채화 교실에서 소나무를 그리셨어요.
+        </figcaption>
+      </figure>
       </section>
       <section className="pillars">
         <div>
@@ -193,54 +190,11 @@ function Home({ consults, setConsults, go }: { consults: Consult[]; setConsults:
 }
 
 /* ================= 보호자 앱 ================= */
-const KIND_COLOR: Record<Kind, string> = { 식사: "#B08D57", 투약: "#6F8F8A", 활동: "#1E3B36", 건강: "#8A5A6B", 메모: "#4F6D8F" };
+const KIND_COLOR: Record<Kind, string> = { 식사: "#c2185b", 투약: "#77736d", 활동: "#23262b", 건강: "#8a5a6b", 메모: "#4f6d8f" };
 
+const PHOTOS = { garden, art, music, exercise, tea };
 function Photo({ k }: { k: NonNullable<Entry["photo"]> }) {
-  const art: Record<string, React.ReactNode> = {
-    garden: (
-      <>
-        <rect width="320" height="180" fill="#DCE5DA" />
-        <path d="M120 180 l12 -60 h56 l12 60z" fill="#9C6B4E" />
-        <path d="M160 120 C150 90 120 80 110 60 C140 66 156 86 160 120 C164 86 180 62 214 58 C200 82 170 92 160 120" fill="#4E7A5A" />
-        <circle cx="160" cy="58" r="12" fill="#E9B44C" />
-      </>
-    ),
-    art: (
-      <>
-        <rect width="320" height="180" fill="#EAE6DF" />
-        <rect x="70" y="30" width="180" height="120" fill="#fff" stroke="#C9C2B4" />
-        <path d="M90 130 C120 80 150 120 180 70 C200 100 220 90 230 130z" fill="#7FA08C" opacity=".8" />
-        <circle cx="200" cy="60" r="12" fill="#E2A65B" opacity=".8" />
-      </>
-    ),
-    music: (
-      <>
-        <rect width="320" height="180" fill="#E5E1EA" />
-        <path d="M130 50 v70 a14 14 0 1 1 -8 -12 V60 l70 -14 v62 a14 14 0 1 1 -8 -12 V54z" fill="#5B4A6B" />
-      </>
-    ),
-    exercise: (
-      <>
-        <rect width="320" height="180" fill="#DDE6EA" />
-        <circle cx="160" cy="52" r="14" fill="#2F4F5A" />
-        <path d="M160 68 v44 M130 82 l30 10 l30 -10 M146 150 l14 -38 l14 38" stroke="#2F4F5A" strokeWidth="8" strokeLinecap="round" fill="none" />
-      </>
-    ),
-    tea: (
-      <>
-        <rect width="320" height="180" fill="#EFE7DA" />
-        <path d="M110 80 h90 v30 a45 45 0 0 1 -90 0z" fill="#fff" stroke="#B08D57" strokeWidth="3" />
-        <path d="M200 90 a14 14 0 0 1 0 28" stroke="#B08D57" strokeWidth="3" fill="none" />
-        <ellipse cx="155" cy="80" rx="45" ry="7" fill="#E3B04B" />
-        <path d="M140 60 c-6 -8 6 -12 0 -22 M165 60 c-6 -8 6 -12 0 -22" stroke="#B9AC98" strokeWidth="2" fill="none" />
-      </>
-    ),
-  };
-  return (
-    <svg className="photo" viewBox="0 0 320 180" role="img" aria-label="활동 사진">
-      {art[k]}
-    </svg>
-  );
+  return <img className="photo" src={PHOTOS[k]} alt="활동 사진" loading="lazy" />;
 }
 
 function Family({ tab, entries, visits, setVisits, go }: { tab: string; entries: Entry[]; visits: Visit[]; setVisits: Set<Visit[]>; go: (r: string) => void }) {
