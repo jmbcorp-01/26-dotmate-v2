@@ -425,6 +425,123 @@ export const projects: Project[] = [
     },
     note: "투자 성과는 시장 상황에 따라 달라질 수 있으며, 이 사례는 특정 수익을 보장하지 않습니다.",
   },
+  {
+    "slug": "mvp-batchlab",
+    "client": "초기 스타트업 액셀러레이터 (비공개)",
+    "category": "액셀러레이터",
+    "service": "web",
+    "industry": "액셀러레이터",
+    "year": 2026,
+    "month": 12,
+    "period": "2026년 12월",
+    "title": "모집부터 심사, 보육 지표까지 한 곳에서",
+    "summary": "기수 모집 페이지와 지원서 접수, 심사위원 점수와 순위, 보육 기업 월간 지표를 한 곳에서 관리하는 액셀러레이팅 플랫폼입니다.",
+    "url": "https://dotmate.co.kr/mvp/batchlab/",
+    "mvp": true,
+    "problem": [
+      "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다."
+    ],
+    "solution": [
+      "지원서 접수와 마감 관리",
+      "심사역별 점수 집계와 동점 표시",
+      "보육 기업 지표 추이 그래프"
+    ],
+    "results": [],
+    "tech": [
+      {
+        "title": "웹 앱",
+        "body": "React, TypeScript, 반응형 화면"
+      }
+    ],
+    "mvpCase": {
+      "requirement": {
+        "summary": "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "analysis": {
+        "problem": "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다.",
+        "roles": [
+          {
+            "name": "창업팀",
+            "body": "모집 공고를 보고 지원서를 냅니다"
+          },
+          {
+            "name": "심사역",
+            "body": "항목별 점수를 매기고 순위를 봅니다"
+          },
+          {
+            "name": "운영팀",
+            "body": "보육 기업의 매출·고용 지표를 모읍니다"
+          }
+        ],
+        "scope": [
+          "기수 모집 페이지와 지원서",
+          "심사 항목별 점수와 자동 순위",
+          "보육 기업 월간 지표 입력과 추이"
+        ],
+        "later": [
+          "투자 검토 파이프라인",
+          "멘토링 일정 예약"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "name": "모집 페이지",
+            "body": "일정, 혜택, 선발 기준"
+          },
+          {
+            "name": "지원서",
+            "body": "팀·제품·지표 입력"
+          },
+          {
+            "name": "심사·순위",
+            "body": "심사역 점수 평균으로 정렬"
+          },
+          {
+            "name": "보육 지표",
+            "body": "기업별 월 매출·인원 추이"
+          }
+        ]
+      },
+      "build": {
+        "features": [
+          "지원서 접수와 마감 관리",
+          "심사역별 점수 집계와 동점 표시",
+          "보육 기업 지표 추이 그래프"
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ],
+        "screens": [
+          {
+            "src": "/portfolio/mvp-batchlab.jpg",
+            "alt": "모집 페이지"
+          },
+          {
+            "src": "https://dotmate.co.kr/uploads/portfolio/mvp-batchlab/screen-2.jpg",
+            "alt": "관리자 지원서 목록"
+          }
+        ]
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "투자 검토 파이프라인",
+          "멘토링 일정 예약"
+        ]
+      }
+    },
+    "image": "/portfolio/mvp-batchlab.jpg",
+    "ax": true,
+    "metrics": []
+  },
 ];
 
 /** 최신순 정렬 */
