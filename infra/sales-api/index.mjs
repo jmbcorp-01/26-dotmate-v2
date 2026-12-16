@@ -18,7 +18,7 @@ import { makeQuoteRoutes } from "./quotes.mjs";
 import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
 import { makeOutreachRoutes } from "./outreach.mjs";
 import { makeBidRoutes } from "./bids.mjs";
-import { makeDemandRoutes } from "./demand.mjs";
+import { makeDemandRoutes, probeSources } from "./demand.mjs";
 
 const TABLE = process.env.TABLE_NAME || "dotmate-sales";
 const REGION = process.env.AWS_REGION || "ap-northeast-2";
@@ -633,6 +633,7 @@ const demand = () =>
     AI_MONTHLY_USD,
     putCompany,
     addActivity,
+    DATA_KEY,
   }));
 
 // ---------- 타겟 DB (국민연금 가입 사업장 자료) ----------
@@ -1014,10 +1015,15 @@ export const handler = async (event) => {
     const run = await bids().collect("schedule");
     return { ok: true, run };
   }
-  // 수요 신호 매일 09:00 (같은 규칙의 두 번째 대상): 무료 출처(RSS·네이버 뉴스·사람인)만. 웹 검색은 관리자 버튼으로만.
+  // 수요 신호 매일 09:00 (같은 규칙의 두 번째 대상): 무료 출처(RSS·구글 뉴스·K-Startup·기업마당)만. 웹 검색은 관리자 버튼으로만.
   if (event?.job === "demand" && !event.requestContext) {
     const run = await demand().collect("schedule");
     return { ok: true, run };
+  }
+  // 운영 점검용(IAM으로 직접 호출할 때만): 수요 신호 출처 응답 확인
+  if (event?.job === "demand-probe" && !event.requestContext) {
+    const st = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "demand" } }));
+    return probeSources(DATA_KEY, st.Item?.bizinfoKey || "");
   }
   // 운영 점검용(IAM으로 직접 호출할 때만): 수요 신호 요약
   if (event?.job === "demand-dump" && !event.requestContext) {

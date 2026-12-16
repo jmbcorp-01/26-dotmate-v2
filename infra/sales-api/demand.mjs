@@ -3,7 +3,9 @@
 //  - 지원사업 선정: 예비·초기창업패키지, 팁스(TIPS), 창업도약패키지 선정 소식 (사업비와 개발 기한이 정해져 있습니다)
 //  - 개발자 채용: "첫 개발자", "창업 멤버", "CTO"를 찾는 채용공고 (외주로 먼저 시작할 가능성이 큽니다)
 //
-// 매일 09:00 자동(무료 출처만): 스타트업 매체 RSS(플래텀·벤처스퀘어 등), 네이버 뉴스 검색 API(키를 넣었을 때), 사람인 채용공고 API(키를 넣었을 때).
+// 매일 09:00 자동(무료 출처만): 스타트업 매체 RSS(플래텀·벤처스퀘어 등), 구글 뉴스 RSS 검색(키 없음),
+//   K-Startup 사업공고(공공데이터포털, 서버 DATA_GO_KR_KEY), 기업마당 지원사업 공고(기업마당 키를 넣었을 때).
+//   (2026-12 네이버 검색·사람인 API는 쓸 수 없어 뺐습니다.)
 // 버튼으로만(유료): Claude 웹 검색으로 공개된 선정 명단·외주 개발사 찾는 글 등을 더 찾습니다.
 // 로그인이 필요한 곳은 읽지 않고, 각 서비스가 공개한 API·RSS만 씁니다.
 // 예약 실행: EventBridge 규칙 dotmate-bids-daily의 두 번째 대상이 이 Lambda를 {"job":"demand"}로 호출 (infra/sales-api/deploy.sh)
@@ -16,12 +18,15 @@ import { ask, webSearch, DOTMATE } from "./outreach-ai.mjs";
 import { AiError } from "./ai-score.mjs";
 import { normOrg } from "./bids.mjs";
 
-export const DEMAND_KINDS = ["투자 유치", "지원사업 선정", "개발자 채용", "외주 의뢰", "기타"];
+export const DEMAND_KINDS = ["투자 유치", "지원사업 선정", "개발자 채용", "외주 의뢰", "지원사업 공고", "기타"];
+// 지원사업 공고: 기업 신호는 아니지만, 선정 기업이 곧 개발을 맡기거나(창업패키지·팁스) 닷메이트가 공급기업으로 들어갈 수 있는(바우처) 공고입니다. AI를 쓰지 않습니다.
+const PROGRAM_RE = /창업\s*패키지|창업도약|팁스|TIPS|바우처|사업화|디지털|플랫폼|소프트웨어|SW|앱|애플리케이션|개발|비대면|스마트|AI|인공지능|데이터|시제품|MVP|고도화/i;
+const PROGRAM_NOISE_RE = /교육생|아카데미|입주|공간|멘토링|네트워킹|행사|박람회|설명회|경진대회|공모전|해외|글로벌|채용박람회|융자|보증|대출/;
 export const DEMAND_STATUS = { new: "새 신호", star: "관심", contacted: "연락함", skip: "제외" };
 
 export const DEFAULT_FEEDS = ["https://platum.kr/feed", "https://www.venturesquare.net/feed"];
 export const DEFAULT_NEWS = ["시드 투자 유치", "프리A 투자 유치", "시리즈A 투자 유치", "팁스 선정", "예비창업패키지 선정", "초기창업패키지 선정", "창업도약패키지 선정"];
-export const DEFAULT_JOBS = ["창업멤버 개발자", "초기멤버 개발자", "첫 개발자", "CTO 채용", "개발팀 셋업"];
+export const DEFAULT_JOBS = ["첫 개발자 채용", "CTO 채용", "창업멤버 개발자 채용"];
 
 const KEEP_DAYS = 60; // 손대지 않은 신호는 찾은 뒤 60일이 지나면 지웁니다 (관심·연락함·타겟 기업 연결은 남김)
 const DROP_KEEP_DAYS = 14; // AI가 뺀 기사는 다시 판단하지 않도록 14일 동안 기억합니다
@@ -103,61 +108,154 @@ async function fromFeed(url) {
   return parseFeed(r.text).map((x) => ({ ...x, source: "rss", sourceName: name }));
 }
 
-// 네이버 검색 API(뉴스): 하루 25,000회 무료. developers.naver.com에서 애플리케이션 등록 → 검색 API 선택 → Client ID/Secret.
-async function fromNaver(id, secret, query) {
-  const qs = new URLSearchParams({ query, display: "50", sort: "date" });
-  const r = await getText(`https://openapi.naver.com/v1/search/news.json?${qs}`, { headers: { "X-Naver-Client-Id": id, "X-Naver-Client-Secret": secret } });
-  if (r.status === 401 || r.status === 403) throw new DemandSourceError("naver_key_invalid");
-  if (r.status === 429) throw new DemandSourceError("naver_limit");
-  if (r.status >= 400) throw new DemandSourceError("naver_error");
-  let data;
-  try {
-    data = JSON.parse(r.text);
-  } catch {
-    throw new DemandSourceError("naver_error");
-  }
-  return (data.items || []).map((x) => {
-    const d = new Date(x.pubDate);
-    return {
-      source: "naver",
-      sourceName: "네이버 뉴스",
-      title: plain(x.title),
-      url: x.originallink || x.link,
-      text: plain(x.description).slice(0, 400),
-      date: Number.isNaN(d.getTime()) ? undefined : d.toISOString(),
-    };
+// 구글 뉴스 RSS 검색: 키 없이 씁니다. "when:Nd"로 최근 기사만, 제목 끝의 " - 매체"는 떼어 냅니다.
+export function gnewsUrl(query, days = NEWS_DAYS) {
+  return `https://news.google.com/rss/search?${new URLSearchParams({ q: `${query} when:${days}d`, hl: "ko", gl: "KR", ceid: "KR:ko" })}`;
+}
+export function parseGnews(xml) {
+  const blocks = String(xml).match(/<item\b[\s\S]*?<\/item>/g) || [];
+  const src = blocks.map((b) => plain(/<source\b[^>]*>([\s\S]*?)<\/source>/.exec(b)?.[1] || ""));
+  return parseFeed(xml).map((x, i) => {
+    const pub = src[i] || "";
+    const title = pub && x.title.endsWith(` - ${pub}`) ? x.title.slice(0, -(pub.length + 3)) : x.title.replace(/\s+-\s+[^-]{1,30}$/, "");
+    // description은 제목 링크를 반복할 뿐이라 쓰지 않습니다
+    return { ...x, title, text: "", source: "gnews", sourceName: pub || "구글 뉴스" };
   });
 }
+async function fromGnews(query, { jobs = false } = {}) {
+  const r = await getText(gnewsUrl(query), { headers: { Accept: "application/rss+xml, application/xml, text/xml" } });
+  if (r.status === 429 || r.status === 503) throw new DemandSourceError("gnews_limit");
+  if (r.status >= 400) throw new DemandSourceError(`http_${r.status}`);
+  return parseGnews(r.text).map((x) => (jobs ? { ...x, jobs: true } : x));
+}
 
-// 사람인 채용공고 API: oapi.saramin.co.kr 이용 신청 후 받은 access-key. 하루 500회.
-async function fromSaramin(key, keywords) {
-  const qs = new URLSearchParams({ "access-key": key, keywords, count: "50", sort: "pd", fields: "posting-date,expiration-date,count" });
-  const r = await getText(`https://oapi.saramin.co.kr/job-search?${qs}`, { headers: { Accept: "application/json" } });
-  if (r.status === 401 || r.status === 403 || /access-key|accesskey/i.test(r.status >= 400 ? r.text : "")) throw new DemandSourceError("saramin_key_invalid");
-  if (r.status === 429) throw new DemandSourceError("saramin_limit");
-  if (r.status >= 400) throw new DemandSourceError("saramin_error");
-  let data;
-  try {
-    data = JSON.parse(r.text);
-  } catch {
-    throw new DemandSourceError("saramin_error");
+// 날짜 모양(20261216, 2026-12-16, 2026.12.16 등)을 YYYY-MM-DD로
+export function ymd(v) {
+  const m = /(\d{4})[-.\/년\s]*(\d{1,2})[-.\/월\s]*(\d{1,2})/.exec(String(v || ""));
+  return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : undefined;
+}
+const pick = (o, ...names) => {
+  for (const n of names) if (o?.[n] != null && String(o[n]).trim()) return plain(o[n]);
+  return "";
+};
+
+// K-Startup 사업공고 (창업진흥원, 공공데이터포털 15125364): 모집 중인 공고. 2.0 주소를 먼저, 안 되면 1.0.
+export const KSTARTUP_URLS = [
+  "https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02",
+  "https://apis.data.go.kr/B552735/kisedKstartupService01/getAnnouncementInformation01",
+];
+const serviceKey = (k) => (/%[0-9A-Fa-f]{2}/.test(k) ? k : encodeURIComponent(k));
+export function kstartupItem(o) {
+  const id = pick(o, "pbanc_sn", "id");
+  const url = pick(o, "detl_pg_url", "biz_gdnc_url") || (id ? `https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=${id}` : "");
+  const start = ymd(pick(o, "pbanc_rcpt_bgng_dt", "rcpt_bgng_dt"));
+  const end = ymd(pick(o, "pbanc_rcpt_end_dt", "rcpt_end_dt"));
+  const org = pick(o, "pbanc_ntrp_nm", "sprv_inst", "biz_prch_dprt_nm");
+  return {
+    source: "kstartup",
+    sourceName: "K-Startup",
+    kindHint: "지원사업 공고",
+    title: pick(o, "biz_pbanc_nm", "intg_pbanc_biz_nm", "pbanc_nm"),
+    org,
+    url,
+    text: [org, pick(o, "supt_biz_clsfc"), pick(o, "aply_trgt"), pick(o, "supt_regin")].filter(Boolean).join(" · ").slice(0, 300),
+    date: start ? `${start}T00:00:00+09:00` : undefined,
+    deadline: end,
+  };
+}
+async function fromKstartup(key) {
+  const out = [];
+  let lastErr = "kstartup_error";
+  for (const base of KSTARTUP_URLS) {
+    const qs = new URLSearchParams({ page: "1", perPage: "200", returnType: "json", "cond[rcrt_prgs_yn::EQ]": "Y" });
+    const r = await getText(`${base}?serviceKey=${serviceKey(key)}&${qs}`, { headers: { Accept: "application/json" } });
+    let data;
+    try {
+      data = JSON.parse(r.text);
+    } catch {
+      lastErr = /SERVICE_KEY_IS_NOT_REGISTERED|등록되지 않은/i.test(r.text) ? "kstartup_not_registered" : /SERVICE ERROR|LIMITED_NUMBER/i.test(r.text) ? "kstartup_limit" : r.status === 401 || r.status === 403 ? "kstartup_not_registered" : "kstartup_error";
+      console.log("demand kstartup", base.split("/").slice(-2).join("/"), r.status, r.text.slice(0, 200));
+      continue;
+    }
+    const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data?.response?.body?.items?.item) ? data.response.body.items.item : [];
+    for (const o of rows) out.push(kstartupItem(o));
+    return out;
   }
-  const jobs = data?.jobs?.job || [];
-  return (Array.isArray(jobs) ? jobs : [jobs]).map((j) => {
-    const p = j.position || {};
-    const ts = Number(j["posting-timestamp"]);
-    return {
-      source: "saramin",
-      sourceName: "사람인",
-      kindHint: "개발자 채용",
-      title: plain(p.title),
-      company: plain(j.company?.detail?.name),
-      url: j.url,
-      text: [p["job-code"]?.name, p["experience-level"]?.name, p.location?.name && plain(p.location.name), p.industry?.name, j.keyword].filter(Boolean).join(" · ").slice(0, 300),
-      date: ts ? new Date(ts * 1000).toISOString() : undefined,
-      deadline: j["expiration-timestamp"] ? new Date(Number(j["expiration-timestamp"]) * 1000 + 9 * 3600_000).toISOString().slice(0, 10) : undefined,
-    };
-  });
+  throw new DemandSourceError(lastErr);
+}
+
+// 기업마당 지원사업 공고: bizinfo.go.kr "API 사용 신청"에서 받은 crtfcKey (공공데이터포털 키와 다릅니다).
+export function bizinfoItem(o) {
+  const [start, end] = String(o.reqstBeginEndDe || "").split("~").map((v) => ymd(v));
+  const created = ymd(o.creatPnttm);
+  const org = pick(o, "excInsttNm", "jrsdInsttNm", "author");
+  return {
+    source: "bizinfo",
+    sourceName: "기업마당",
+    kindHint: "지원사업 공고",
+    title: pick(o, "pblancNm", "title"),
+    org,
+    url: pick(o, "pblancUrl", "link") || (o.pblancId ? `https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/view.do?pblancId=${o.pblancId}` : ""),
+    text: [org, pick(o, "pldirSportRealmLclasCodeNm"), pick(o, "trgetNm"), pick(o, "bsnsSumryCn").slice(0, 160)].filter(Boolean).join(" · ").slice(0, 300),
+    date: (created || start) ? `${created || start}T00:00:00+09:00` : undefined,
+    deadline: end,
+  };
+}
+async function fromBizinfo(key) {
+  // 06 창업, 02 기술 분야만
+  const out = [];
+  for (const lclas of ["06", "02"]) {
+    const qs = new URLSearchParams({ crtfcKey: key, dataType: "json", searchCnt: "100", searchLclasId: lclas });
+    const r = await getText(`https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do?${qs}`, { headers: { Accept: "application/json" } });
+    if (r.status >= 400) throw new DemandSourceError(r.status === 401 || r.status === 403 ? "bizinfo_key_invalid" : "bizinfo_error");
+    let data;
+    try {
+      data = JSON.parse(r.text);
+    } catch {
+      console.log("demand bizinfo", r.status, r.text.slice(0, 200));
+      throw new DemandSourceError(/인증|crtfc|key/i.test(r.text) ? "bizinfo_key_invalid" : "bizinfo_error");
+    }
+    const arr = data?.jsonArray;
+    const rows = Array.isArray(arr) ? arr : Array.isArray(arr?.item) ? arr.item : arr?.item ? [arr.item] : [];
+    if (!rows.length && /인증|crtfc|key/i.test(JSON.stringify(data).slice(0, 300))) throw new DemandSourceError("bizinfo_key_invalid");
+    for (const o of rows) out.push(bizinfoItem(o));
+  }
+  return out;
+}
+
+// 지원사업 공고 중 닷메이트와 이어질 만한 것만 (마감 지난 것·교육·행사·융자 등은 뺌)
+export function programFits(x, today = kstDate()) {
+  if (x.deadline && x.deadline < today) return false;
+  const t = `${x.title} ${x.text || ""}`;
+  return PROGRAM_RE.test(t) && !PROGRAM_NOISE_RE.test(x.title);
+}
+
+// 운영 점검용: 출처마다 몇 건이 오고 첫 원본이 어떻게 생겼는지 (Lambda를 {"job":"demand-probe"}로 직접 호출할 때만)
+export async function probeSources(dataKey, bizinfoKey) {
+  const out = {};
+  const run = async (name, f) => {
+    try {
+      const items = await f();
+      out[name] = { n: items.length, fits: items.filter((x) => (x.kindHint ? programFits(x) : true)).length, sample: items.slice(0, 3) };
+    } catch (e) {
+      out[name] = { error: e.code || String(e?.message || e) };
+    }
+  };
+  await run("gnews", () => fromGnews(DEFAULT_NEWS[0]));
+  if (dataKey) {
+    for (const base of KSTARTUP_URLS) {
+      const qs = new URLSearchParams({ page: "1", perPage: "2", returnType: "json", "cond[rcrt_prgs_yn::EQ]": "Y" });
+      try {
+        const r = await getText(`${base}?serviceKey=${serviceKey(dataKey)}&${qs}`, { headers: { Accept: "application/json" } });
+        out[base.split("/").slice(-2).join("/")] = { status: r.status, body: r.text.slice(0, 1500) };
+      } catch (e) {
+        out[base] = { error: e.code };
+      }
+    }
+    await run("kstartup", () => fromKstartup(dataKey));
+  }
+  if (bizinfoKey) await run("bizinfo", () => fromBizinfo(bizinfoKey));
+  return out;
 }
 
 // ---------- Claude: 기사에서 기업·신호 뽑기, 웹 검색 ----------
@@ -241,7 +339,7 @@ export function guessKind(x) {
 // ---------- 라우트·예약 실행 ----------
 
 export function makeDemandRoutes(ctx) {
-  const { db, TABLE, HttpError, GetCommand, PutCommand, BatchWriteCommand, queryAll, strip, now, newId, str, aiUsage, addAiUsage, AI_KEY, AI_MONTHLY_USD, putCompany, addActivity } = ctx;
+  const { db, TABLE, HttpError, GetCommand, PutCommand, BatchWriteCommand, queryAll, strip, now, newId, str, aiUsage, addAiUsage, AI_KEY, AI_MONTHLY_USD, putCompany, addActivity, DATA_KEY = "" } = ctx;
   const get = async (pk, sk) => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk, sk } }))).Item;
   const put = (Item) => db.send(new PutCommand({ TableName: TABLE, Item }));
   const lines = (v, max = 30) =>
@@ -271,14 +369,14 @@ export function makeDemandRoutes(ctx) {
       jobs: r.jobs ?? DEFAULT_JOBS.join(", "),
       exclude: r.exclude || "",
       minFit: r.minFit || 1,
-      naverId: r.naverId || "",
-      naverSecret: r.naverSecret || "",
-      saraminKey: r.saraminKey || "",
+      gnews: r.gnews !== false,
+      kstartup: r.kstartup !== false,
+      bizinfoKey: r.bizinfoKey || "",
       raw: r,
     };
   }
   const mask = (k) => (k ? `${k.slice(0, 3)}…${k.slice(-3)}` : "");
-  const publicSettings = (st) => ({ feeds: st.feeds, news: st.news, jobs: st.jobs, exclude: st.exclude, minFit: st.minFit, naverId: mask(st.naverId), naverSecret: mask(st.naverSecret), saraminKey: mask(st.saraminKey) });
+  const publicSettings = (st) => ({ feeds: st.feeds, news: st.news, jobs: st.jobs, exclude: st.exclude, minFit: st.minFit, gnews: st.gnews, kstartup: st.kstartup, bizinfoKey: mask(st.bizinfoKey), dataKey: !!DATA_KEY });
 
   // 타겟 기업 이름표 (이미 등록한 회사면 배지와 링크)
   async function companyIndex() {
@@ -307,6 +405,7 @@ export function makeDemandRoutes(ctx) {
       fit: [1, 2, 3].includes(e?.fit) ? e.fit : undefined,
       title: str(raw.title, 200),
       summary: str(e?.summary, 160) || str(raw.text, 160) || undefined,
+      org: str(raw.org, 100) || undefined,
       pitch: str(e?.pitch, 80) || undefined,
       url,
       date: raw.date ? new Date(Date.parse(raw.date) + 9 * 3600_000).toISOString().slice(0, 10) : undefined,
@@ -327,35 +426,40 @@ export function makeDemandRoutes(ctx) {
     const errors = [];
     const extraEx = lines(st.exclude);
     const since = daysAgo(NEWS_DAYS).toISOString();
-    const counts = { rss: 0, naver: 0, saramin: 0, web: 0 };
+    const counts = { rss: 0, gnews: 0, kstartup: 0, bizinfo: 0, web: 0 };
 
     // 1) 무료 출처를 함께
     const jobs = [];
     for (const f of lines(st.feeds, 10).filter((u) => /^https?:\/\//.test(u))) {
       jobs.push(fromFeed(f).catch((e) => (errors.push({ source: "rss", code: e.code || "error", detail: new URL(f).hostname }), [])));
     }
-    if (st.naverId && st.naverSecret) {
-      for (const q of lines(st.news, 15)) {
-        jobs.push(fromNaver(st.naverId, st.naverSecret, q).catch((e) => (errors.push({ source: "naver", code: e.code || "naver_error" }), [])));
-      }
+    if (st.gnews) {
+      const gErr = new Set();
+      const g = (q, o) => fromGnews(q, o).catch((e) => (gErr.has(e.code) || (gErr.add(e.code), errors.push({ source: "gnews", code: e.code || "error" })), []));
+      for (const q of lines(st.news, 15)) jobs.push(g(q));
+      for (const q of lines(st.jobs, 10)) jobs.push(g(q, { jobs: true }));
     }
-    if (st.saraminKey) {
-      for (const k of lines(st.jobs, 10)) {
-        jobs.push(fromSaramin(st.saraminKey, k).catch((e) => (errors.push({ source: "saramin", code: e.code || "saramin_error" }), [])));
-      }
-    }
+    if (st.kstartup && DATA_KEY) jobs.push(fromKstartup(DATA_KEY).catch((e) => (errors.push({ source: "kstartup", code: e.code || "kstartup_error" }), [])));
+    if (st.bizinfoKey) jobs.push(fromBizinfo(st.bizinfoKey).catch((e) => (errors.push({ source: "bizinfo", code: e.code || "bizinfo_error" }), [])));
     const raw = (await Promise.all(jobs)).flat();
     const fresh = [];
+    const programs = []; // 지원사업 공고: AI 없이 그대로 저장
     const batchSeen = new Set();
     for (const x of raw) {
       if (!x.url || !/^https?:\/\//.test(x.url) || !x.title) continue;
-      if (x.date && x.date < since) continue;
+      if (x.date && x.date < since && x.kindHint !== "지원사업 공고") continue;
       const h = hash(x.url);
       if (urlSeen.has(h) || batchSeen.has(h)) continue;
       batchSeen.add(h);
       const t = `${x.title} ${x.text || ""}`;
       if (extraEx.some((w) => t.includes(w))) continue;
-      if (x.source !== "saramin" && (!SIGNAL_RE.test(t) || NOISE_RE.test(x.title))) continue;
+      if (x.kindHint === "지원사업 공고") {
+        if (!programFits(x)) continue;
+        counts[x.source]++;
+        programs.push(x);
+        continue;
+      }
+      if (!x.jobs && (!SIGNAL_RE.test(t) || NOISE_RE.test(x.title))) continue;
       counts[x.source]++;
       fresh.push(x);
     }
@@ -395,6 +499,8 @@ export function makeDemandRoutes(ctx) {
       if (list.length) errors.push({ source: "ai", code: AI_KEY ? "ai_budget" : "ai_key_missing" });
       for (const x of list) writes.push(toItem(x, null, at));
     }
+
+    for (const x of programs.slice(0, 60)) writes.push({ ...toItem(x, null, at), company: "", companyKey: "", checked: "program" });
 
     // 3) 버튼: Claude 웹 검색
     if (web) {
@@ -522,9 +628,9 @@ export function makeDemandRoutes(ctx) {
         jobs: str(body.jobs, 1000) ?? prev.jobs,
         exclude: str(body.exclude, 1000) ?? prev.exclude,
         minFit: [1, 2, 3].includes(body.minFit) ? body.minFit : prev.minFit,
-        naverId: keyOf("naverId", /^[A-Za-z0-9_-]{8,40}$/) || undefined,
-        naverSecret: keyOf("naverSecret", /^[A-Za-z0-9_-]{6,40}$/) || undefined,
-        saraminKey: keyOf("saraminKey", /^[A-Za-z0-9_-]{16,120}$/) || undefined,
+        gnews: typeof body.gnews === "boolean" ? body.gnews : prev.gnews,
+        kstartup: typeof body.kstartup === "boolean" ? body.kstartup : prev.kstartup,
+        bizinfoKey: keyOf("bizinfoKey", /^[A-Za-z0-9_+\/=-]{8,120}$/) || undefined,
         updatedAt: now(),
         by: user.email,
       };
