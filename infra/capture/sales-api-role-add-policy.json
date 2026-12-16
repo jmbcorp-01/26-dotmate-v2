@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PortfolioImages",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::dotmate-co-kr-web/uploads/portfolio/*"
+    },
+    {
+      "Sid": "InvokeCapture",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:ap-northeast-2:242126391246:function:dotmate-capture"
+    },
+    {
+      "Sid": "CaptureLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:ap-northeast-2:242126391246:log-group:/aws/lambda/dotmate-capture*"
+    }
+  ]
+}

@@ -95,7 +95,7 @@ export function cleanCase(b, prev = {}) {
   return { ...prev, ...item };
 }
 
-export function makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, ai }) {
+export function makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, ai, media }) {
   const get = async (slug) => {
     const r = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "PORT", sk: slug } }));
     return r.Item;
@@ -125,9 +125,23 @@ export function makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutComma
       const examples = Array.isArray(body.examples) ? body.examples.slice(0, 2).map((x) => cleanCase(x)) : [];
       return ai({ basics, examples });
     }
+    // MVP 화면 이미지: 올리기(관리자 화면에서 줄인 이미지) · MVP 주소에서 캡처. 홈페이지 버킷에 저장하고 주소를 돌려줌
+    if (seg.length === 2 && (seg[1] === "image" || seg[1] === "capture") && method === "POST") {
+      const slug = text(body.slug, 41).toLowerCase();
+      if (!SLUG.test(slug)) throw new HttpError(400, "bad_slug");
+      if (seg[1] === "image") return media.upload(slug, body.data, text(body.type, 20));
+      const url = httpsUrl(body.url);
+      let host = "";
+      try {
+        host = new URL(url).hostname;
+      } catch {}
+      // 공개 https 주소만 (내부 주소·IP 직접 입력은 받지 않음)
+      if (!host || host === "localhost" || /^[\d.]+$/.test(host) || host.includes(":") || !host.includes(".")) throw new HttpError(400, "bad_url");
+      return media.capture(slug, url);
+    }
     if (seg.length === 1 && method === "POST") {
       const slug = text(body.slug, 41).toLowerCase();
-      if (!SLUG.test(slug) || slug === "ai") throw new HttpError(400, "bad_slug");
+      if (!SLUG.test(slug) || ["ai", "image", "capture"].includes(slug)) throw new HttpError(400, "bad_slug");
       if (await get(slug)) throw new HttpError(409, "slug_taken");
       const item = { pk: "PORT", sk: slug, slug, ...cleanCase(body), source: "admin", createdAt: now(), createdBy: user.email, updatedAt: now() };
       if (!item.client || !item.title) throw new HttpError(400, "bad_request");

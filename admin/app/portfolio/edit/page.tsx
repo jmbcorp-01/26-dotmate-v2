@@ -251,6 +251,22 @@ const toBody = (f: Form) => ({
   basics: { oneLine: f.oneLine, notes: f.notes, requirement: f.requirement, mvpUrl: f.mvpUrl },
 });
 
+// 올리기 전에 브라우저에서 긴 변 1600px 이하 JPEG로 줄입니다 (서버에는 4MB까지)
+async function shrink(file: File): Promise<{ data: string; type: string }> {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  const blob: Blob = await new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error("encode"))), "image/jpeg", 0.85));
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return { data: btoa(bin), type: "image/jpeg" };
+}
+const addLines = (prev: string, lines: string[]) => [prev.trim(), ...lines].filter(Boolean).join("\n");
+
 // 영문 소문자·숫자·하이픈 주소 (예: noddot.app → noddot)
 const slugFrom = (url: string, client: string) => {
   const host =
@@ -404,6 +420,45 @@ export default function PortfolioEdit() {
           .filter(Boolean)
           .join(" · "),
       );
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  // MVP 화면 이미지 올리기: 줄여서 홈페이지 버킷에 저장하고 "주소 | 화면 이름" 줄로 붙입니다
+  async function uploadImages(files: FileList | null, asMain = false) {
+    if (!files?.length) return;
+    if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(f.slug)) return setErr("이미지를 올리기 전에 주소(slug)를 먼저 넣어 주세요.");
+    setBusy("img");
+    setErr("");
+    try {
+      const lines: string[] = [];
+      let first = "";
+      for (const file of Array.from(files).slice(0, 10)) {
+        const r = await api<{ url: string }>("/portfolio/image", { method: "POST", body: { slug: f.slug, ...(await shrink(file)) } });
+        first ||= r.url;
+        lines.push(`${r.url} | ${file.name.replace(/\.[^.]+$/, "")}`);
+      }
+      if (asMain) set({ image: first });
+      else set({ bdScreens: addLines(f.bdScreens, lines), image: f.image || first });
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  // MVP 주소에서 데스크톱·모바일 화면 캡처 (링크는 14일 뒤 닫히므로 받은 날 해 두기)
+  async function captureMvp() {
+    if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(f.slug)) return setErr("캡처하기 전에 주소(slug)를 먼저 넣어 주세요.");
+    if (!/^https:\/\//.test(f.mvpUrl)) return setErr("1번 기본 정보에 MVP 주소(https)를 먼저 넣어 주세요.");
+    setBusy("cap");
+    setErr("");
+    try {
+      const r = await api<{ images: { src: string; alt: string }[] }>("/portfolio/capture", { method: "POST", body: { slug: f.slug, url: f.mvpUrl } });
+      set({ bdScreens: addLines(f.bdScreens, r.images.map((x) => `${x.src} | ${x.alt}`)), image: f.image || r.images[0]?.src || "" });
     } catch (e) {
       setErr(errorText(e));
     } finally {
@@ -687,6 +742,21 @@ export default function PortfolioEdit() {
         >
           <input {...txt("image")} placeholder="https://" />
         </Field>
+        {f.mvp && (
+          <label className="small muted" style={{ cursor: "pointer", width: "fit-content" }}>
+            <u>{busy === "img" ? "올리는 중..." : "대표 이미지 파일 올리기"}</u>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              hidden
+              disabled={!!busy}
+              onChange={(e) => {
+                uploadImages(e.target.files, true);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        )}
         {preview && (
           <img
             className="pf-preview"
@@ -784,7 +854,39 @@ export default function PortfolioEdit() {
               )}
               {stage === 3 && (
                 <>
-                  <Field label="MVP 화면 이미지" hint="(한 줄에 'https 주소 | 화면 이름'. 첫 줄은 가로로 크게 나옵니다)">
+                  <div className="row" style={{ flexWrap: "wrap" }}>
+                    <button className="btn" type="button" disabled={!!busy} onClick={captureMvp}>
+                      {busy === "cap" ? "MVP 화면 찍는 중... (20~40초)" : "MVP 주소에서 캡처"}
+                    </button>
+                    <label className={busy ? "btn ghost disabled" : "btn ghost"} style={{ cursor: busy ? "default" : "pointer" }}>
+                      {busy === "img" ? "올리는 중..." : "이미지 올리기"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        hidden
+                        disabled={!!busy}
+                        onChange={(e) => {
+                          uploadImages(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <span className="small muted">캡처는 데스크톱·모바일 두 장을 찍습니다. MVP 링크는 14일 뒤 닫히니 미리 찍어 두세요.</span>
+                  </div>
+                  {linesToPairs(f.bdScreens, "src", "alt").some((x) => /^https:\/\//.test(x.src)) && (
+                    <div className="mvp-thumbs">
+                      {linesToPairs(f.bdScreens, "src", "alt")
+                        .filter((x) => /^https:\/\//.test(x.src))
+                        .map((x) => (
+                          <figure key={x.src}>
+                            <img src={x.src} alt="" />
+                            <figcaption className="small muted">{x.alt}</figcaption>
+                          </figure>
+                        ))}
+                    </div>
+                  )}
+                  <Field label="MVP 화면 이미지" hint="(한 줄에 'https 주소 | 화면 이름'. 첫 줄은 가로로 크게 나옵니다. 줄 순서를 바꾸거나 지워서 고르세요)">
                     <textarea rows={4} {...txt("bdScreens")} placeholder="https://.../dashboard.png | 관리자 현황판" />
                   </Field>
                   <div className="form-2">

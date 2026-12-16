@@ -2139,3 +2139,23 @@ textarea:focus {
   text-decoration: underline;
   cursor: pointer;
 }
+.mvp-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.mvp-thumbs figure {
+  margin: 0;
+  flex: none;
+  width: 140px;
+}
+.mvp-thumbs img {
+  width: 140px;
+  height: 88px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--mist);
+  display: block;
+}

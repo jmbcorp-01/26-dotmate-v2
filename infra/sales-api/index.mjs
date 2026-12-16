@@ -14,6 +14,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { makeProposalRoutes } from "./proposals.mjs";
 import { makePortfolioRoutes } from "./portfolio.mjs";
+import { makeMedia } from "./media.mjs";
 import { makeQuoteRoutes } from "./quotes.mjs";
 import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
 import { makeOutreachRoutes } from "./outreach.mjs";
@@ -554,7 +555,7 @@ async function aiPortfolio({ basics, examples }) {
 
 let portfolioRoutes;
 const portfolio = () =>
-  (portfolioRoutes ??= makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, ai: aiPortfolio }));
+  (portfolioRoutes ??= makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, ai: aiPortfolio, media: makeMedia({ HttpError }) }));
 
 let quoteRoutes;
 const quotes = () =>
