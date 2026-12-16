@@ -442,8 +442,18 @@ export function makeDemandRoutes(ctx) {
     if (st.gnews) {
       const gErr = new Set();
       const g = (q, o) => fromGnews(q, o).catch((e) => (gErr.has(e.code) || (gErr.add(e.code), errors.push({ source: "gnews", code: e.code || "error" })), []));
-      for (const q of lines(st.news, 15)) jobs.push(g(q));
-      for (const q of lines(st.jobs, 10)) jobs.push(g(q, { jobs: true }));
+      // 한꺼번에 부르면 구글이 일부를 막으니(429·503) 차례로, 사이를 조금 띄워 부릅니다
+      const qs = [...lines(st.news, 15).map((q) => [q, {}]), ...lines(st.jobs, 10).map((q) => [q, { jobs: true }])];
+      jobs.push(
+        (async () => {
+          const all = [];
+          for (const [q, o] of qs) {
+            all.push(...(await g(q, o)));
+            await new Promise((r) => setTimeout(r, 700));
+          }
+          return all;
+        })(),
+      );
     }
     if (st.kstartup && DATA_KEY) jobs.push(fromKstartup(DATA_KEY).catch((e) => (errors.push({ source: "kstartup", code: e.code || "kstartup_error" }), [])));
     if (st.bizinfoKey) jobs.push(fromBizinfo(st.bizinfoKey).catch((e) => (errors.push({ source: "bizinfo", code: e.code || "bizinfo_error" }), [])));
