@@ -1155,9 +1155,11 @@ html.js-motion.px-cover .fab-stack { opacity: 0; visibility: hidden; pointer-eve
 .mvp-plan dt { font-weight: 600; }
 .mvp-plan dd { color: var(--mute); line-height: 1.75; }
 .mvp-video { aspect-ratio: 16 / 10; }
-.mvp-screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; }
+.mvp-screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; align-items: start; }
 .mvp-screens li:first-child { grid-column: 1 / -1; }
 .mvp-screens img { display: block; width: 100%; height: auto; border-radius: 14px; background: #111; border: 1px solid var(--rule); }
+.mvp-screens a { display: block; cursor: zoom-in; }
+.mvp-screens a:hover img { border-color: var(--mute); }
 .mvp-screens span { display: block; font-size: 13px; color: var(--mute); margin-top: 8px; }
 .mvp-voice p { font-size: var(--t-tm); font-weight: 500; line-height: 1.6; letter-spacing: -0.02em; max-width: 880px; }
 .mvp-voice figcaption { margin-top: 14px; font-size: 14px; }

@@ -107,7 +107,9 @@ export default function MvpStages({ p, m }: { p: Project; m: MvpCase }) {
           <ul className="mvp-screens">
             {m.build.screens!.map((s) => (
               <li key={s.src} className="rv">
-                <img src={s.src} alt={s.alt} loading="lazy" />
+                <a href={s.src} target="_blank" rel="noopener" aria-label={`${s.alt} 크게 보기`}>
+                  <img src={s.src} alt={s.alt} loading="lazy" />
+                </a>
                 <span>{s.alt}</span>
               </li>
             ))}
