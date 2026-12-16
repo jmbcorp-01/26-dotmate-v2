@@ -436,7 +436,7 @@ export const projects: Project[] = [
       "심사역별 점수 집계와 동점 표시",
       "보육 기업 지표 추이 그래프"
     ],
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "url": "https://dotmate.co.kr/mvp/batchlab/",
     "tech": [
       {
@@ -537,7 +537,7 @@ export const projects: Project[] = [
     "summary": "기수 모집 페이지와 지원서 접수, 심사위원 점수와 순위, 보육 기업 월간 지표를 한 곳에서 관리하는 액셀러레이팅 플랫폼입니다.",
     "slug": "mvp-batchlab",
     "service": "web",
-    "client": "초기 스타트업 액셀러레이터 (비공개)",
+    "client": "스타트업 액셀러레이터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "액셀러레이터",
@@ -651,7 +651,7 @@ export const projects: Project[] = [
     "summary": "입주사가 회의실·스튜디오를 30분 단위로 예약하고, 센터는 승인과 입주 계약, 프로그램을 관리하는 입주사 포털입니다.",
     "slug": "mvp-doyak",
     "service": "web",
-    "client": "청년창업센터 (비공개)",
+    "client": "청년창업센터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "category": "청년창업센터",
     "year": 2026,
@@ -667,7 +667,7 @@ export const projects: Project[] = [
       "취소 즉시 대기 1번 자동 승급과 문자",
       "출석률로 수료 자동 판정"
     ],
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "url": "https://dotmate.co.kr/mvp/garam/",
     "problem": [
       "인기 강좌는 선착순 접속 경쟁이 심하고, 어르신 수강생은 신청 화면이 어려워 전화 문의가 몰렸습니다."
@@ -766,7 +766,7 @@ export const projects: Project[] = [
     "summary": "큰 글씨로 강좌를 찾고 신청하며, 관내 우선 추첨과 대기 순번, 출석과 수료까지 처리하는 평생학습관 수강 신청 시스템입니다.",
     "slug": "mvp-garam",
     "service": "web",
-    "client": "지자체 평생학습관 (비공개)",
+    "client": "지자체 평생학습관 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "평생학습관",
@@ -777,7 +777,7 @@ export const projects: Project[] = [
   {
     "mvp": true,
     "industry": "선교단체·NGO",
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "solution": [
       "출금 실패 건만 모아 재시도",
       "기부금 영수증 미리보기",
@@ -877,7 +877,7 @@ export const projects: Project[] = [
     "summary": "캠페인 페이지에서 정기·일시 후원을 받고, 후원자는 금액 변경과 기부금 영수증을, 단체는 출금 실패 재시도와 소식 발송을 관리합니다.",
     "slug": "mvp-hamkke",
     "service": "web",
-    "client": "해외 구호 NGO (비공개)",
+    "client": "해외 구호 NGO (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "선교단체·NGO",
@@ -996,7 +996,7 @@ export const projects: Project[] = [
     "summary": "교적과 가족 정보, 새가족 정착 단계, 목장 출석과 보고, 심방 기록, 성도 앱 행사 신청을 하나로 묶은 교회 행정 플랫폼입니다.",
     "slug": "mvp-hanbit",
     "service": "app",
-    "client": "대형 교회 (비공개)",
+    "client": "대형 교회 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "대형교회",
@@ -1007,7 +1007,7 @@ export const projects: Project[] = [
   {
     "mvp": true,
     "industry": "불교용품 셀러",
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "solution": [
       "사찰 계정만 보이는 가격과 단가표",
       "외상 한도 넘으면 주문 막기",
@@ -1111,7 +1111,7 @@ export const projects: Project[] = [
     "summary": "일반 고객 판매와 함께, 사찰은 로그인하면 사찰 가격과 최소 수량, 월 외상 한도, 재주문과 견적 요청을 쓰는 B2B 스토어입니다.",
     "slug": "mvp-hyangdan",
     "service": "commerce",
-    "client": "불교용품 도소매 (비공개)",
+    "client": "불교용품 도소매 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "불교용품 셀러",
@@ -1226,7 +1226,7 @@ export const projects: Project[] = [
     "summary": "불교대학 입학 신청과 온라인 강의실, 시청률 기반 출석, 반별 출석부와 공지를 관리하는 학사 플랫폼입니다.",
     "slug": "mvp-malgeun",
     "service": "web",
-    "client": "사찰 불교대학 (비공개)",
+    "client": "사찰 불교대학 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "불교대학",
@@ -1237,7 +1237,7 @@ export const projects: Project[] = [
   {
     "mvp": true,
     "industry": "커머스 운영",
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "solution": [
       "주문 파일 업로드 후 채널 구분 없이 한 목록",
       "안전재고 아래 상품 자동 표시",
@@ -1336,7 +1336,7 @@ export const projects: Project[] = [
     "summary": "스마트스토어·쿠팡·자사몰·카카오 주문을 한 목록으로 모으고, 안전재고 알림과 채널별 정산 차이를 매일 아침 확인하는 운영센터입니다.",
     "slug": "mvp-moa-ops",
     "service": "commerce",
-    "client": "생활용품 커머스 (비공개)",
+    "client": "생활용품 커머스 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "category": "커머스 운영",
     "year": 2026,
@@ -1347,7 +1347,7 @@ export const projects: Project[] = [
   {
     "mvp": true,
     "industry": "방문요양",
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "solution": [
       "기록을 남겨야 방문 종료",
       "앞뒤 일정과 이동 시간이 겹치지 않는 대체 인력만 표시",
@@ -1451,7 +1451,7 @@ export const projects: Project[] = [
     "summary": "요양보호사는 태그로 방문을 시작하고 돌봄 기록을 남겨 종료하며, 보호자는 매일 기록과 한도 사용을 보고, 센터장은 지각 알림과 주간 배치, 청구를 관리합니다.",
     "slug": "mvp-neulgyeot",
     "service": "app",
-    "client": "방문요양센터 (비공개)",
+    "client": "방문요양센터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "방문요양",
@@ -1565,7 +1565,7 @@ export const projects: Project[] = [
     "summary": "입소 상담 홈페이지와 보호자 앱(오늘 기록, 면회 예약), 직원용 기록 화면으로 요양원 하루를 보호자와 나누는 플랫폼입니다.",
     "slug": "mvp-ondam",
     "service": "web",
-    "client": "프리미엄 요양원 (비공개)",
+    "client": "프리미엄 요양원 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "category": "프리미엄 요양원",
     "year": 2026,
@@ -1576,7 +1576,7 @@ export const projects: Project[] = [
   {
     "mvp": true,
     "industry": "와디즈 메이커",
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "solution": [
       "서포터 인증 후 전용 가격 적용",
       "배치별 예약 주문과 출고 순서",
@@ -1679,7 +1679,7 @@ export const projects: Project[] = [
     "summary": "펀딩이 끝난 뒤에도 서포터가 자사몰에서 다시 사도록, 서포터 인증 혜택과 예약 주문, 재입고 알림을 갖춘 브랜드 스토어입니다.",
     "slug": "mvp-orot",
     "service": "commerce",
-    "client": "펀딩 출신 소형가전 브랜드 (비공개)",
+    "client": "펀딩 출신 소형가전 브랜드 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "와디즈 메이커",
@@ -1695,7 +1695,7 @@ export const projects: Project[] = [
       "검수 결과가 정산에 자동 반영",
       "학교별 배분표 자동 계산"
     ],
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "url": "https://dotmate.co.kr/mvp/purundeul/",
     "tech": [
       {
@@ -1798,7 +1798,7 @@ export const projects: Project[] = [
     "summary": "농가는 휴대폰으로 출하를 등록하고, 센터는 학교 발주 대비 수급과 입고 검수, 배분·배송, 농가 정산을 관리합니다.",
     "slug": "mvp-purundeul",
     "service": "app",
-    "client": "공공급식지원센터 (비공개)",
+    "client": "공공급식지원센터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "category": "로컬푸드·공공급식",
     "year": 2026,
@@ -1913,7 +1913,7 @@ export const projects: Project[] = [
     "summary": "LP·굿즈 한정판을 회원 먼저 판매하고, 공연 일정과 회원제를 함께 운영하는 레이블 공식 스토어입니다.",
     "slug": "mvp-saebyeok",
     "service": "commerce",
-    "client": "인디 음반 레이블 (비공개)",
+    "client": "인디 음반 레이블 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "year": 2026,
     "category": "인디 레이블",
@@ -1929,7 +1929,7 @@ export const projects: Project[] = [
       "단체·기관 예약 표시",
       "확정 시 예약자에게 안내 문자"
     ],
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "url": "https://dotmate.co.kr/mvp/solbaram/",
     "tech": [
       {
@@ -2023,7 +2023,7 @@ export const projects: Project[] = [
     "summary": "딸기 따기 같은 체험과 마을 숙박을 날짜별 남은 자리로 바로 예약하고, 사무장은 새 예약 확정과 날짜별 명단을 보는 예약 시스템입니다.",
     "slug": "mvp-solbaram",
     "service": "web",
-    "client": "농촌체험휴양마을 (비공개)",
+    "client": "농촌체험휴양마을 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "category": "농촌체험마을",
     "year": 2026,
@@ -2039,7 +2039,7 @@ export const projects: Project[] = [
       "빈 침대에 1지망 대기자 먼저 추천",
       "모자란 근무조에 여유 지점 인력 보내기"
     ],
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "url": "https://dotmate.co.kr/mvp/solbit/",
     "tech": [
       {
@@ -2142,7 +2142,7 @@ export const projects: Project[] = [
     "summary": "보호자는 지점별 빈자리를 보고 두 지점에 함께 대기 신청하며, 본부는 지점 입소율과 방 배치, 통합 대기 배정, 근무조 인력 기준을 관리합니다.",
     "slug": "mvp-solbit",
     "service": "web",
-    "client": "요양원 운영 법인 (비공개)",
+    "client": "요양원 운영 법인 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "category": "요양 법인 체인",
     "year": 2026,
@@ -2158,7 +2158,7 @@ export const projects: Project[] = [
       "성별과 정원을 지키는 자동 방 배정",
       "참가자 언어에 맞춘 입재 안내 문자"
     ],
-    "period": "2026년 12월",
+    "period": "2026년 11월",
     "url": "https://dotmate.co.kr/mvp/solhyang/",
     "problem": [
       "외국인 문의는 이메일로 오가고, 방 배정은 입재 전날 종이로 맞추느라 손이 많이 갔습니다."
@@ -2252,7 +2252,7 @@ export const projects: Project[] = [
     "summary": "한국어·영어로 프로그램과 날짜별 남은 자리를 보고 예약하며, 사찰은 성별·정원 규칙에 맞춰 방을 배정하고 참가자 명단을 관리합니다.",
     "slug": "mvp-solhyang",
     "service": "web",
-    "client": "사찰 템플스테이 (비공개)",
+    "client": "사찰 템플스테이 (고객사 업체명 비공개- 임시 브랜드명 사용)",
     "month": 12,
     "category": "템플스테이",
     "year": 2026,
