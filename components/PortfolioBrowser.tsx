@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { Project } from "@/lib/portfolio";
+import { MVP_OUTCOME, MVP_STAGES, mvpScope, type Project } from "@/lib/portfolio";
 import { services } from "@/lib/services";
 import AxName from "@/components/AxName";
 
@@ -14,7 +14,7 @@ const TYPES: { key: Type; label: string; note: string }[] = [
   {
     key: "mvp",
     label: "MVP 개발",
-    note: "요구사항을 받고 24시간 안에 만든 MVP",
+    note: "계약 전에, 정식 개발과 같은 절차로 만든 MVP",
   },
   { key: "build", label: "구축 사례", note: "본 개발과 운영까지 맡은 서비스" },
 ];
@@ -29,6 +29,8 @@ const ofType = (p: Project, t: Type) =>
 
 function Card({ p }: { p: Project }) {
   const img = p.thumb ?? p.image;
+  const m = p.mvp ? p.mvpCase : undefined;
+  const outcome = m && MVP_OUTCOME[m.next.outcome].shown ? MVP_OUTCOME[m.next.outcome].label : "";
   return (
     <Link href={`/portfolio/${p.slug}/`} className="pf-card">
       <div className="ph">
@@ -46,9 +48,25 @@ function Card({ p }: { p: Project }) {
         {p.mvp && <span className="badge">MVP 개발</span>}
         {p.ax && <span className="badge">AI 적용</span>}
         {p.status && <span className="badge">{p.status}</span>}
+        {outcome && !p.status && <span className="badge">{outcome}</span>}
       </div>
       <h3>{p.title}</h3>
       <p>{p.summary}</p>
+      {m && (
+        <div className="pf-steps" aria-label={`${MVP_STAGES.map((s) => s.label).join(" → ")} · ${mvpScope(m)}`}>
+          <span className="bar" aria-hidden="true">
+            {MVP_STAGES.map((s) => (
+              <i key={s.id} />
+            ))}
+          </span>
+          <span className="lb" aria-hidden="true">
+            {MVP_STAGES.map((s) => (
+              <span key={s.id}>{s.label}</span>
+            ))}
+          </span>
+          <span className="sc muted">{mvpScope(m)}</span>
+        </div>
+      )}
     </Link>
   );
 }

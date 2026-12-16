@@ -21,7 +21,8 @@ export type Project = {
   imageNote?: string; // 대표 이미지 설명 (예: 비공개 사례의 대체 이미지)
   url?: string; // 공개 사이트 주소
   ax?: boolean; // AI 적용 사례 여부 (기존 구축 사례는 false)
-  mvp?: boolean; // 24시간 MVP 개발 사례 (포트폴리오 'MVP 개발' 카테고리). 계약하지 않은 MVP도 이력으로 올립니다.
+  mvp?: boolean; // MVP 개발 사례 (포트폴리오 'MVP 개발' 카테고리). 계약하지 않은 MVP도 이력으로 올립니다.
+  mvpCase?: MvpCase; // MVP 사례의 단계별 기록. 있으면 상세 페이지를 개발 절차 순서로 보여 줍니다.
   status?: string; // 진행 상태 배지 (예: "개발 중"). 완료된 사례는 비워 둠
   problem: string[]; // 고객이 겪던 문제
   solution: string[]; // 닷메이트가 바꾼 점
@@ -31,6 +32,37 @@ export type Project = {
   testimonial?: { quote: string; author: string };
   note?: string; // 페이지 하단 안내 문구
 };
+
+// MVP 사례 결과: 본 계약 · 검토 중 · 계약 안 함. 홈페이지에는 본 계약과 검토 중만 배지로 보이고, 계약 안 함은 과정만 보입니다.
+export type MvpOutcome = "contracted" | "reviewing" | "declined";
+export const MVP_OUTCOME: Record<MvpOutcome, { label: string; shown: boolean }> = {
+  contracted: { label: "본 계약", shown: true },
+  reviewing: { label: "검토 중", shown: true },
+  declined: { label: "계약 안 함", shown: false },
+};
+
+// MVP 사례는 홍보영상과 같은 개발 절차 순서로 기록합니다: 요구사항 → 분석 → 설계·계획 → 제작 → 고객 확인 → 그다음.
+// 속도("24시간" 등)는 쓰지 않고, 단계마다 무엇을 했는지만 씁니다. 고객 의견은 공개 동의를 받은 실제 말만 넣습니다.
+export type MvpCase = {
+  requirement: { summary: string; materials?: string[] }; // 고객이 보낸 요구사항 요약 (원문 아님), 함께 받은 자료
+  analysis: { problem: string; roles?: { name: string; body: string }[]; scope: string[]; later?: string[] }; // 핵심 문제, 쓰는 사람, 이번 MVP에 넣은 것, 본 개발로 미룬 것
+  design: { flow: { name: string; body: string }[]; plan?: { title: string; body: string }[] }; // 화면 흐름(순서대로), 개발 계획
+  build: { features: string[]; tech?: string[]; screens?: { src: string; alt: string }[]; video?: { src: string; poster: string } }; // 핵심 기능, 사용 기술, MVP 화면, 화면 녹화(선택)
+  review: { checked: string[]; revision?: string[]; quote?: string }; // 고객이 확인한 것, 무료 수정 1회 내용, 고객 의견(공개 동의 받은 것만)
+  next: { outcome: MvpOutcome; roadmap?: string[] }; // 결과, 본 개발에서 이어 만들 것
+};
+
+export const MVP_STAGES = [
+  { id: "requirement", label: "요구사항" },
+  { id: "analysis", label: "분석" },
+  { id: "design", label: "설계·계획" },
+  { id: "build", label: "제작" },
+  { id: "review", label: "고객 확인" },
+  { id: "next", label: "그다음" },
+] as const;
+
+// 목록 카드·사실 칸에 쓰는 MVP 범위: 화면 흐름 수와 핵심 기능 수
+export const mvpScope = (m: MvpCase) => `핵심 화면 ${m.design.flow.length} · 핵심 기능 ${m.build.features.length}`;
 
 export const projects: Project[] = [
   {

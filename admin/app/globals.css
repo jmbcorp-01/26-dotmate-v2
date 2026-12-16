@@ -2026,3 +2026,136 @@ textarea:focus {
   border: 1px solid var(--line);
   background: #f5f5f7;
 }
+
+/* 포트폴리오 MVP 과정 기록: 단계 탭 + 올리기 전 점검 */
+.mvp-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 20px;
+  align-items: start;
+}
+.mvp-cols > div {
+  display: grid;
+  gap: 12px;
+}
+@media (max-width: 1000px) {
+  .mvp-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.mvp-steps {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.mvp-steps button {
+  flex: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  padding: 9px 10px;
+  color: var(--gray);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mvp-steps button i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #c9c9ce;
+  display: inline-grid;
+  place-items: center;
+  font-size: 10px;
+  font-style: normal;
+}
+.mvp-steps button.done i {
+  background: var(--good);
+  border-color: var(--good);
+  color: #fff;
+}
+.mvp-steps button[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--dot);
+}
+.mvp-check {
+  background: var(--mist);
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  position: sticky;
+  top: 16px;
+}
+.mvp-check h3 {
+  font-size: 14px;
+  margin: 0;
+}
+.mvp-check .meter {
+  height: 6px;
+  background: var(--white);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.mvp-check .meter i {
+  display: block;
+  height: 100%;
+  background: var(--good);
+}
+.mvp-check ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.mvp-check li {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 8px;
+}
+.mvp-check li::before {
+  content: "✓";
+  color: var(--good);
+  font-weight: 700;
+}
+.mvp-check li.no {
+  color: var(--warn);
+}
+.mvp-check li.no::before {
+  content: "!";
+  color: var(--warn);
+}
+.mvp-check li button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mvp-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.mvp-thumbs figure {
+  margin: 0;
+  flex: none;
+  width: 140px;
+}
+.mvp-thumbs img {
+  width: 140px;
+  height: 88px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--mist);
+  display: block;
+}

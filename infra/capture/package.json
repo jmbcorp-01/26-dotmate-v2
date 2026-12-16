@@ -1,0 +1,13 @@
+{
+  "name": "dotmate-capture",
+  "private": true,
+  "type": "module",
+  "description": "MVP 화면 캡처 Lambda. Node.js 22, x86_64, 메모리 2048MB, 제한 시간 60초. AWS SDK는 런타임에 들어 있습니다.",
+  "dependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "puppeteer-core": "26.2.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1191.0"
+  }
+}
