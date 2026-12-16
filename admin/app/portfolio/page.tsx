@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { sortedProjects } from "@/lib/site/portfolio";
+import { sortedProjects, MVP_OUTCOME, MVP_STAGES, type MvpCase } from "@/lib/site/portfolio";
 import { imageUrl } from "@/lib/proposal";
 import { useAdminCases, SERVICE_LABEL } from "@/lib/portfolioApi";
 
@@ -11,7 +12,9 @@ export default function PortfolioList() {
   const { items, loaded, error } = useAdminCases();
   const site = sortedProjects();
   const siteSlugs = new Set(site.map((p) => p.slug));
-  const mine = items.filter((x) => !siteSlugs.has(x.slug));
+  const [kind, setKind] = useState<"all" | "mvp" | "build">("all");
+  const all = items.filter((x) => !siteSlugs.has(x.slug));
+  const mine = all.filter((x) => kind === "all" || (kind === "mvp" ? !!x.mvp : !x.mvp));
 
   return (
     <>
@@ -27,8 +30,23 @@ export default function PortfolioList() {
 
       {error && <p className="notice">{error}</p>}
 
-      <h2 style={{ fontSize: 16 }}>관리자에서 만든 사례 {loaded ? `${mine.length}건` : ""}</h2>
-      {loaded && mine.length === 0 && <p className="empty">아직 없습니다. &quot;새 포트폴리오&quot;로 만들어 보세요.</p>}
+      <h2 style={{ fontSize: 16 }}>관리자에서 만든 사례 {loaded ? `${all.length}건` : ""}</h2>
+      {all.some((x) => x.mvp) && (
+        <div className="tabs" role="tablist" aria-label="분류" style={{ width: "fit-content" }}>
+          {(
+            [
+              ["all", "전체"],
+              ["mvp", "MVP 개발"],
+              ["build", "구축 사례"],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {loaded && all.length === 0 && <p className="empty">아직 없습니다. &quot;새 포트폴리오&quot;로 만들어 보세요.</p>}
       {mine.length > 0 && (
         <div className="card table-wrap" style={{ marginBottom: 24 }}>
           <table>
@@ -50,7 +68,17 @@ export default function PortfolioList() {
                     <Link href={`/portfolio/edit/?slug=${x.slug}`}>{x.client}</Link>
                   </td>
                   <td className="wrap">{x.title}</td>
-                  <td>{x.mvp ? <span className="badge">MVP 개발</span> : "구축 사례"}</td>
+                  <td>
+                    {x.mvp ? <span className="badge">MVP 개발</span> : "구축 사례"}
+                    {x.mvp && x.mvpCase && (
+                      <>
+                        {" "}
+                        <span className={x.mvpCase.next.outcome === "contracted" ? "badge good" : "badge warn"}>{MVP_OUTCOME[x.mvpCase.next.outcome].label}</span>
+                        <br />
+                        <span className="small muted">기록 {stagesDone(x.mvpCase)} / {MVP_STAGES.length}단계</span>
+                      </>
+                    )}
+                  </td>
                   <td>{x.category}</td>
                   <td>{x.period}</td>
                   <td>{x.publish ? <span className="badge good">올리기 요청</span> : <span className="muted small">안 올림</span>}</td>
@@ -85,4 +113,16 @@ export default function PortfolioList() {
       </div>
     </>
   );
+}
+
+// 단계별 기록이 채워진 단계 수 (요구사항·분석·설계·제작·고객 확인·그다음)
+function stagesDone(m: MvpCase) {
+  return [
+    !!m.requirement?.summary,
+    !!m.analysis?.problem || !!m.analysis?.scope?.length,
+    !!m.design?.flow?.length,
+    !!m.build?.features?.length,
+    !!m.review?.checked?.length,
+    !!m.next?.roadmap?.length,
+  ].filter(Boolean).length;
 }

@@ -51,7 +51,7 @@ export default function PortfolioPage() {
         </div>
       </section>
 
-      <CtaBand title="우리 회사도|이렇게 바뀔 수|있을까요?" body="요구사항을 보내 주시면|24시간 안에 직접 써 볼 수 있는|MVP로 먼저 보여 드립니다." />
+      <CtaBand title="우리 회사도|이렇게 바뀔 수|있을까요?" body="요구사항을 보내 주시면|정식 개발과 같은 절차로 만든|MVP를 먼저 보여 드립니다." />
     </>
   );
 }
