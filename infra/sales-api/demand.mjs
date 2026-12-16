@@ -272,10 +272,14 @@ export async function probeSources(dataKey, bizinfoKey) {
 
 const s = { type: "string" };
 const obj = (props) => ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
+const AI_KINDS = DEMAND_KINDS.filter((k) => k !== "지원사업 공고");
+const KOREA = { type: "boolean" };
+const KOREA_RULE = `- korea: 한국에 본사를 두고 한국에서 사업하는 한국 기업이면 true. 해외 기업, 외국 스타트업, 한국 법인이 없는 곳, 미국·일본·중국·유럽 등 외국 회사 소식(외국 회사의 한국 진출 포함)이면 false. 외국 회사라는 단서가 없는 국내 스타트업 소식이면 true.`;
 const ENTRY = {
   i: { type: "integer" },
   company: s,
-  kind: { type: "string", enum: DEMAND_KINDS },
+  korea: KOREA,
+  kind: { type: "string", enum: AI_KINDS },
   stage: s,
   fit: { type: "integer", enum: [1, 2, 3] },
   summary: s,
@@ -287,6 +291,7 @@ const EXTRACT_SYSTEM = `${DOTMATE}
 당신은 닷메이트의 영업 리서처입니다. 기사·채용공고 목록에서 "곧 웹·앱·시스템 개발을 맡길 가능성이 큰 한국 중소기업·스타트업"을 골라내세요.
 각 줄(i)마다, 신호의 주인공 기업 하나당 한 항목을 만드세요. 기사 하나에 여러 기업이 나오면(선정 기업 명단 등) 기업마다 항목을 만드세요(한 기사에서 최대 10곳).
 - company: 투자를 받은·선정된·채용하는 기업 이름. 투자사·운용사·기관·대기업 이름은 쓰지 마세요. 기사에 이름이 없으면 그 줄은 빼세요.
+${KOREA_RULE}
 - kind: 투자 유치(시드·프리A·시리즈A·엔젤·브릿지), 지원사업 선정(예비·초기창업패키지, 팁스, 창업도약, 바우처, 지자체·기관 육성 프로그램), 개발자 채용, 외주 의뢰(개발사를 찾는다는 글), 기타.
 - stage: 투자 단계·금액이나 사업 이름을 짧게 (예: "시드 5억", "팁스", "예비창업패키지"). 모르면 빈 문자열.
 - fit: 3 = 창업 초기·소규모라 외주 개발 수요가 뚜렷함(앱·플랫폼·서비스를 만들어야 함), 2 = 가능성 있음, 1 = 약함(이미 개발 조직이 큰 회사, 제조·바이오처럼 소프트웨어 수요가 적은 곳).
@@ -302,7 +307,7 @@ async function extract(apiKey, list) {
     .join("\n");
   const r = await ask({ apiKey, system: EXTRACT_SYSTEM, input, schema, maxTokens: 8000, timeout: 90_000 });
   const out = [];
-  for (const x of r.out.items || []) if (Number.isInteger(x.i) && list[x.i] && String(x.company || "").trim()) out.push(x);
+  for (const x of r.out.items || []) if (Number.isInteger(x.i) && list[x.i] && String(x.company || "").trim() && x.korea === true) out.push(x);
   return { items: out, cost: r.cost };
 }
 
@@ -315,13 +320,14 @@ const WEB_SYSTEM = `${DOTMATE}
 - 외주 의뢰: 공개 커뮤니티(디스콰이엇 등)·공개 게시판에 올라온 "개발사·외주 개발 찾습니다" 글
 규칙:
 - 로그인해야 보이는 내용은 쓰지 마세요. 검색 결과에서 실제로 확인한 것만, 지어내지 마세요.
+- 한국 기업만 찾으세요. ${KOREA_RULE.slice(2)}
 - company는 신호의 주인공 기업(투자사·기관 이름 말고), url은 원문 주소, date는 YYYY-MM-DD(모르면 빈 문자열).
 - fit·summary·pitch 기준: fit 3 = 초기·소규모라 외주 개발 수요가 뚜렷함, 2 = 가능성, 1 = 약함. summary 60자 이내, pitch 40자 이내.
 - 이미 알고 있는 기업은 빼세요. 최대 15건, 검색은 8회 이내. 못 찾았으면 items를 비우고 notes에 찾아본 곳을 한 문장.`;
 
 async function findWeb(apiKey, { extra, known }) {
   const schema = obj({
-    items: { type: "array", items: obj({ company: s, kind: { type: "string", enum: DEMAND_KINDS }, stage: s, fit: { type: "integer", enum: [1, 2, 3] }, title: s, summary: s, pitch: s, url: s, date: s }) },
+    items: { type: "array", items: obj({ company: s, korea: KOREA, kind: { type: "string", enum: AI_KINDS }, stage: s, fit: { type: "integer", enum: [1, 2, 3] }, title: s, summary: s, pitch: s, url: s, date: s }) },
     notes: s,
   });
   const input = [
@@ -531,7 +537,7 @@ export function makeDemandRoutes(ctx) {
           const r = await findWeb(AI_KEY, { extra: lines(st.news, 10), known });
           aiCost += r.cost;
           for (const x of r.items) {
-            if (!/^https?:\/\//.test(x.url || "") || !x.company || urlSeen.has(hash(x.url))) continue;
+            if (!/^https?:\/\//.test(x.url || "") || !x.company || x.korea !== true || urlSeen.has(hash(x.url))) continue;
             counts.web++;
             writes.push(toItem({ source: "web", sourceName: "웹 검색", title: x.title || x.summary, url: x.url, date: x.date ? `${x.date.slice(0, 10)}T00:00:00Z` : undefined }, x, at));
           }
@@ -678,5 +684,26 @@ export function makeDemandRoutes(ctx) {
     throw new HttpError(404, "not_found");
   }
 
-  return { authed, collect };
+  // 이미 모은 신호 중 해외 기업을 한 번 걸러 냅니다 (운영 점검용 {"job":"demand-korea-check"}). 손대지 않은 신호만 지웁니다.
+  async function koreaCheck() {
+    const all = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "DEMAND" } })).filter(
+      (x) => x.status === "new" && !x.companyId && x.company && x.kind !== "지원사업 공고",
+    );
+    if (!all.length || !(await aiLeft())) return { checked: 0, removed: [] };
+    const schema = obj({ items: { type: "array", items: obj({ i: { type: "integer" }, korea: KOREA }) } });
+    const system = `목록의 각 줄(i)에 나온 기업이 한국 기업인지 판단하세요.\n${KOREA_RULE}\n모든 줄에 대해 한 항목씩 답하세요.`;
+    const removed = [];
+    let cost = 0;
+    for (let k = 0; k < all.length; k += 60) {
+      const part = all.slice(k, k + 60);
+      const r = await ask({ apiKey: AI_KEY, system, input: part.map((x, i) => `${i}. ${x.company} | ${x.title}${x.summary ? ` | ${x.summary}` : ""}`).join("\n"), schema, maxTokens: 4000, timeout: 60_000 });
+      cost += r.cost;
+      for (const e of r.out.items || []) if (e.korea === false && part[e.i]) removed.push(part[e.i]);
+    }
+    if (cost) await addAiUsage(cost);
+    await deleteAll(removed.map((x) => ({ pk: x.pk, sk: x.sk })));
+    return { checked: all.length, removed: removed.map((x) => `${x.company} | ${x.title}`), cost };
+  }
+
+  return { authed, collect, koreaCheck };
 }

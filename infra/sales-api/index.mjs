@@ -1020,6 +1020,7 @@ export const handler = async (event) => {
     const run = await demand().collect("schedule");
     return { ok: true, run };
   }
+  if (event?.job === "demand-korea-check" && !event.requestContext) return demand().koreaCheck();
   // 운영 점검용(IAM으로 직접 호출할 때만): 수요 신호 출처 응답 확인
   if (event?.job === "demand-probe" && !event.requestContext) {
     const st = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "demand" } }));
