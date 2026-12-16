@@ -60,6 +60,8 @@ export const MVP_STAGES = [
   { id: "review", label: "고객 확인" },
   { id: "next", label: "그다음" },
 ] as const;
+// 홈페이지에 보이는 단계: 계약 안 한 MVP는 "그다음"(큰길)을 빼고 고객 확인에서 끝냅니다.
+export const mvpStagesOf = (m: MvpCase) => MVP_STAGES.filter((s) => s.id !== "next" || m.next.outcome !== "declined");
 
 // 목록 카드·사실 칸에 쓰는 MVP 범위: 화면 흐름 수와 핵심 기능 수
 export const mvpScope = (m: MvpCase) => `핵심 화면 ${m.design.flow.length} · 핵심 기능 ${m.build.features.length}`;
@@ -425,6 +427,1840 @@ export const projects: Project[] = [
     },
     note: "투자 성과는 시장 상황에 따라 달라질 수 있으며, 이 사례는 특정 수익을 보장하지 않습니다.",
   },
+  // <관리자에서 올린 사례: scripts/sync-admin-portfolio.mjs가 씁니다>
+  {
+    "mvp": true,
+    "industry": "액셀러레이터",
+    "solution": [
+      "지원서 접수와 마감 관리",
+      "심사역별 점수 집계와 동점 표시",
+      "보육 기업 지표 추이 그래프"
+    ],
+    "period": "2026년 11월",
+    "url": "https://dotmate.co.kr/mvp/batchlab/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다."
+    ],
+    "image": "/portfolio/admin/mvp-batchlab.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "투자 검토 파이프라인",
+          "멘토링 일정 예약"
+        ],
+        "problem": "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다.",
+        "roles": [
+          {
+            "body": "모집 공고를 보고 지원서를 냅니다",
+            "name": "창업팀"
+          },
+          {
+            "body": "항목별 점수를 매기고 순위를 봅니다",
+            "name": "심사역"
+          },
+          {
+            "body": "보육 기업의 매출·고용 지표를 모읍니다",
+            "name": "운영팀"
+          }
+        ],
+        "scope": [
+          "기수 모집 페이지와 지원서",
+          "심사 항목별 점수와 자동 순위",
+          "보육 기업 월간 지표 입력과 추이"
+        ]
+      },
+      "build": {
+        "features": [
+          "지원서 접수와 마감 관리",
+          "심사역별 점수 집계와 동점 표시",
+          "보육 기업 지표 추이 그래프"
+        ],
+        "screens": [
+          {
+            "alt": "모집 페이지",
+            "src": "/portfolio/admin/mvp-batchlab.jpg"
+          },
+          {
+            "alt": "관리자 지원서 목록",
+            "src": "/portfolio/admin/mvp-batchlab-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "일정, 혜택, 선발 기준",
+            "name": "모집 페이지"
+          },
+          {
+            "body": "팀·제품·지표 입력",
+            "name": "지원서"
+          },
+          {
+            "body": "심사역 점수 평균으로 정렬",
+            "name": "심사·순위"
+          },
+          {
+            "body": "기업별 월 매출·인원 추이",
+            "name": "보육 지표"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "투자 검토 파이프라인",
+          "멘토링 일정 예약"
+        ]
+      },
+      "requirement": {
+        "summary": "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "기수 모집 페이지와 지원서 접수, 심사위원 점수와 순위, 보육 기업 월간 지표를 한 곳에서 관리하는 액셀러레이팅 플랫폼입니다.",
+    "slug": "mvp-batchlab",
+    "service": "web",
+    "client": "스타트업 액셀러레이터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "액셀러레이터",
+    "metrics": [],
+    "title": "모집부터 심사, 보육 지표까지 한 곳에서",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "청년창업센터",
+    "solution": [
+      "예약 겹침과 월 30시간 한도 자동 확인",
+      "대형 공간만 승인제로 운영",
+      "계약 종료 임박 입주사 표시"
+    ],
+    "period": "2026년 12월",
+    "url": "https://dotmate.co.kr/mvp/doyak/",
+    "problem": [
+      "회의실 예약은 단톡방과 엑셀, 입주 계약 만료는 담당자 기억에 의존해 겹침과 누락이 잦았습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-doyak.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "출입 카드 연동",
+          "입주사 성과 보고서"
+        ],
+        "problem": "회의실 예약은 단톡방과 엑셀, 입주 계약 만료는 담당자 기억에 의존해 겹침과 누락이 잦았습니다.",
+        "roles": [
+          {
+            "body": "빈 시간을 보고 회의실을 예약하고 프로그램에 신청합니다",
+            "name": "입주사"
+          },
+          {
+            "body": "세미나실·스튜디오 예약을 승인하고 입주 계약을 관리합니다",
+            "name": "센터 매니저"
+          }
+        ],
+        "scope": [
+          "공간별 30분 단위 예약표",
+          "겹침·월 사용 한도 확인",
+          "프로그램 신청",
+          "관리자 예약 승인, 입주사 계약 D-day"
+        ]
+      },
+      "build": {
+        "features": [
+          "예약 겹침과 월 30시간 한도 자동 확인",
+          "대형 공간만 승인제로 운영",
+          "계약 종료 임박 입주사 표시"
+        ],
+        "screens": [
+          {
+            "alt": "입주사 예약 화면",
+            "src": "/portfolio/admin/mvp-doyak.jpg"
+          },
+          {
+            "alt": "관리자 오늘 현황",
+            "src": "/portfolio/admin/mvp-doyak-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "날짜와 공간을 고르고 빈 칸 선택",
+            "name": "예약"
+          },
+          {
+            "body": "세미나·멘토링 신청",
+            "name": "프로그램"
+          },
+          {
+            "body": "변경·취소",
+            "name": "내 예약"
+          },
+          {
+            "body": "오늘, 예약 승인, 입주사, 프로그램",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "출입 카드 연동",
+          "입주사 성과 보고서"
+        ]
+      },
+      "requirement": {
+        "summary": "회의실 예약은 단톡방과 엑셀, 입주 계약 만료는 담당자 기억에 의존해 겹침과 누락이 잦았습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "입주사가 회의실·스튜디오를 30분 단위로 예약하고, 센터는 승인과 입주 계약, 프로그램을 관리하는 입주사 포털입니다.",
+    "slug": "mvp-doyak",
+    "service": "web",
+    "client": "청년창업센터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "category": "청년창업센터",
+    "year": 2026,
+    "metrics": [],
+    "title": "회의실 예약과 입주사 관리를 한 포털로",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "평생학습관",
+    "solution": [
+      "관내 주민 먼저 뽑는 추첨",
+      "취소 즉시 대기 1번 자동 승급과 문자",
+      "출석률로 수료 자동 판정"
+    ],
+    "period": "2026년 11월",
+    "url": "https://dotmate.co.kr/mvp/garam/",
+    "problem": [
+      "인기 강좌는 선착순 접속 경쟁이 심하고, 어르신 수강생은 신청 화면이 어려워 전화 문의가 몰렸습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-garam.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "수강료 결제",
+          "강사 정산"
+        ],
+        "problem": "인기 강좌는 선착순 접속 경쟁이 심하고, 어르신 수강생은 신청 화면이 어려워 전화 문의가 몰렸습니다.",
+        "roles": [
+          {
+            "body": "강좌를 골라 추첨·선착순·대기로 신청합니다",
+            "name": "수강생"
+          },
+          {
+            "body": "추첨을 돌리고 출석과 수료를 관리합니다",
+            "name": "담당 주무관"
+          }
+        ],
+        "scope": [
+          "강좌 찾기와 글자 크게 보기",
+          "추첨·선착순·대기 신청",
+          "전화번호로 내 신청 조회",
+          "관내 우선 추첨, 취소 시 대기자 자동 승급",
+          "출석부와 수료"
+        ]
+      },
+      "build": {
+        "features": [
+          "관내 주민 먼저 뽑는 추첨",
+          "취소 즉시 대기 1번 자동 승급과 문자",
+          "출석률로 수료 자동 판정"
+        ],
+        "screens": [
+          {
+            "alt": "강좌 신청 화면",
+            "src": "/portfolio/admin/mvp-garam.jpg"
+          },
+          {
+            "alt": "관리자 강좌·신청자",
+            "src": "/portfolio/admin/mvp-garam-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "요일·대상·분야로 찾기",
+            "name": "강좌 목록"
+          },
+          {
+            "body": "신청 방식과 남은 자리",
+            "name": "강좌 상세"
+          },
+          {
+            "body": "추첨 결과와 대기 순번",
+            "name": "내 신청"
+          },
+          {
+            "body": "강좌·신청자, 추첨, 출석·수료",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "수강료 결제",
+          "강사 정산"
+        ]
+      },
+      "requirement": {
+        "summary": "인기 강좌는 선착순 접속 경쟁이 심하고, 어르신 수강생은 신청 화면이 어려워 전화 문의가 몰렸습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "큰 글씨로 강좌를 찾고 신청하며, 관내 우선 추첨과 대기 순번, 출석과 수료까지 처리하는 평생학습관 수강 신청 시스템입니다.",
+    "slug": "mvp-garam",
+    "service": "web",
+    "client": "지자체 평생학습관 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "평생학습관",
+    "metrics": [],
+    "title": "어르신도 쉽게 쓰는 강좌 신청과 추첨",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "선교단체·NGO",
+    "period": "2026년 11월",
+    "solution": [
+      "출금 실패 건만 모아 재시도",
+      "기부금 영수증 미리보기",
+      "후원 기간·금액으로 소식 대상 필터"
+    ],
+    "url": "https://dotmate.co.kr/mvp/hamkke/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "CMS 출금 실패와 영수증 요청을 전화로 처리하고, 후원자 소식 발송 대상을 엑셀로 골랐습니다."
+    ],
+    "image": "/portfolio/admin/mvp-hamkke.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "국세청 연말정산 간소화 자동 제출",
+          "해외 현장 보고 앱"
+        ],
+        "problem": "CMS 출금 실패와 영수증 요청을 전화로 처리하고, 후원자 소식 발송 대상을 엑셀로 골랐습니다.",
+        "roles": [
+          {
+            "body": "캠페인을 보고 후원하고, 마이페이지에서 금액과 영수증을 관리합니다",
+            "name": "후원자"
+          },
+          {
+            "body": "출금 실패를 다시 시도하고 소식을 보냅니다",
+            "name": "후원 담당"
+          }
+        ],
+        "scope": [
+          "캠페인 페이지, 모금액과 쓰임",
+          "정기·일시 후원",
+          "마이페이지 금액 변경·일시 중지·영수증",
+          "출금 실패 재시도",
+          "소식 받을 대상 고르기"
+        ]
+      },
+      "build": {
+        "features": [
+          "출금 실패 건만 모아 재시도",
+          "기부금 영수증 미리보기",
+          "후원 기간·금액으로 소식 대상 필터"
+        ],
+        "screens": [
+          {
+            "alt": "캠페인 후원 페이지",
+            "src": "/portfolio/admin/mvp-hamkke.jpg"
+          },
+          {
+            "alt": "관리자 후원자",
+            "src": "/portfolio/admin/mvp-hamkke-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "모금 현황과 후원하기",
+            "name": "캠페인"
+          },
+          {
+            "body": "금액, 중지, 영수증",
+            "name": "내 후원"
+          },
+          {
+            "body": "후원자, 이번 달 출금, 캠페인, 소식",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "국세청 연말정산 간소화 자동 제출",
+          "해외 현장 보고 앱"
+        ]
+      },
+      "requirement": {
+        "summary": "CMS 출금 실패와 영수증 요청을 전화로 처리하고, 후원자 소식 발송 대상을 엑셀로 골랐습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "캠페인 페이지에서 정기·일시 후원을 받고, 후원자는 금액 변경과 기부금 영수증을, 단체는 출금 실패 재시도와 소식 발송을 관리합니다.",
+    "slug": "mvp-hamkke",
+    "service": "web",
+    "client": "해외 구호 NGO (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "선교단체·NGO",
+    "metrics": [],
+    "title": "정기후원 관리와 기부금 영수증까지",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "대형교회",
+    "period": "2026년 12월",
+    "solution": [
+      "새가족 단계 보드와 목장 배정",
+      "미보고 목장에 한 번에 알림",
+      "1년 넘게 심방 없는 가정 표시"
+    ],
+    "url": "https://dotmate.co.kr/mvp/hanbit/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "새가족이 등록 후 목장에 배정되기까지 담당이 바뀌며 놓치는 경우가 많고, 심방 기록이 교역자 수첩에만 남았습니다."
+    ],
+    "image": "/portfolio/admin/mvp-hanbit.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "헌금 기록과 영수증",
+          "주보·설교 영상"
+        ],
+        "problem": "새가족이 등록 후 목장에 배정되기까지 담당이 바뀌며 놓치는 경우가 많고, 심방 기록이 교역자 수첩에만 남았습니다.",
+        "roles": [
+          {
+            "body": "앱에서 행사에 가족과 함께 신청합니다",
+            "name": "성도"
+          },
+          {
+            "body": "교적과 심방 기록, 새가족 단계를 관리합니다",
+            "name": "교역자"
+          },
+          {
+            "body": "목장 출석을 보고합니다",
+            "name": "목자"
+          }
+        ],
+        "scope": [
+          "교적과 가족 상세",
+          "새가족 등록→환영→새가족반→목장 배정 보드",
+          "목장 출석 추이와 보고 요청",
+          "심방 기록과 후속 조치",
+          "성도 앱 행사 신청"
+        ]
+      },
+      "build": {
+        "features": [
+          "새가족 단계 보드와 목장 배정",
+          "미보고 목장에 한 번에 알림",
+          "1년 넘게 심방 없는 가정 표시"
+        ],
+        "screens": [
+          {
+            "alt": "성도 앱",
+            "src": "/portfolio/admin/mvp-hanbit.jpg"
+          },
+          {
+            "alt": "교역자 교적 화면",
+            "src": "/portfolio/admin/mvp-hanbit-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "가정 검색, 1년 넘게 심방 없는 가정",
+            "name": "교적"
+          },
+          {
+            "body": "단계별 카드 이동",
+            "name": "새가족"
+          },
+          {
+            "body": "4주 출석, 미보고 알림",
+            "name": "목장"
+          },
+          {
+            "body": "행사 가족 신청",
+            "name": "성도 앱"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "헌금 기록과 영수증",
+          "주보·설교 영상"
+        ]
+      },
+      "requirement": {
+        "summary": "새가족이 등록 후 목장에 배정되기까지 담당이 바뀌며 놓치는 경우가 많고, 심방 기록이 교역자 수첩에만 남았습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "교적과 가족 정보, 새가족 정착 단계, 목장 출석과 보고, 심방 기록, 성도 앱 행사 신청을 하나로 묶은 교회 행정 플랫폼입니다.",
+    "slug": "mvp-hanbit",
+    "service": "app",
+    "client": "대형 교회 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "대형교회",
+    "metrics": [],
+    "title": "교적과 새가족, 목장을 한 화면에서",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "불교용품 셀러",
+    "period": "2026년 11월",
+    "solution": [
+      "사찰 계정만 보이는 가격과 단가표",
+      "외상 한도 넘으면 주문 막기",
+      "견적 회신을 주문으로 바로 전환"
+    ],
+    "url": "https://dotmate.co.kr/mvp/hyangdan/",
+    "problem": [
+      "사찰 납품은 전화 주문과 외상 장부로 관리해 가격 적용 실수와 미수금 누락이 있었습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-hyangdan.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "세금계산서 자동 발행",
+          "택배 송장 연동"
+        ],
+        "problem": "사찰 납품은 전화 주문과 외상 장부로 관리해 가격 적용 실수와 미수금 누락이 있었습니다.",
+        "roles": [
+          {
+            "body": "향·염주 등을 바로 삽니다",
+            "name": "일반 고객"
+          },
+          {
+            "body": "사찰 가격으로 주문하고 견적을 요청합니다",
+            "name": "사찰 종무소"
+          },
+          {
+            "body": "견적을 주문으로 바꾸고 미수금을 관리합니다",
+            "name": "판매자"
+          }
+        ],
+        "scope": [
+          "일반·사찰 가격 분리",
+          "사찰 최소 수량과 수량별 단가",
+          "월 외상 한도와 재주문",
+          "견적 요청·회신",
+          "사찰 미수금"
+        ]
+      },
+      "build": {
+        "features": [
+          "사찰 계정만 보이는 가격과 단가표",
+          "외상 한도 넘으면 주문 막기",
+          "견적 회신을 주문으로 바로 전환"
+        ],
+        "screens": [
+          {
+            "alt": "불교용품 스토어",
+            "src": "/portfolio/admin/mvp-hyangdan.jpg"
+          },
+          {
+            "alt": "관리자 주문",
+            "src": "/portfolio/admin/mvp-hyangdan-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "상품과 사찰 로그인",
+            "name": "스토어"
+          },
+          {
+            "body": "재주문, 견적 요청",
+            "name": "사찰 주문"
+          },
+          {
+            "body": "주문, 견적, 재고, 사찰 미수금",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "세금계산서 자동 발행",
+          "택배 송장 연동"
+        ]
+      },
+      "requirement": {
+        "summary": "사찰 납품은 전화 주문과 외상 장부로 관리해 가격 적용 실수와 미수금 누락이 있었습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "일반 고객 판매와 함께, 사찰은 로그인하면 사찰 가격과 최소 수량, 월 외상 한도, 재주문과 견적 요청을 쓰는 B2B 스토어입니다.",
+    "slug": "mvp-hyangdan",
+    "service": "commerce",
+    "client": "불교용품 도소매 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "불교용품 셀러",
+    "metrics": [],
+    "title": "개인 판매와 사찰 납품을 한 스토어로",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "불교대학",
+    "solution": [
+      "영상 80% 이상 보면 출석 자동 처리",
+      "현장·온라인·결석 출석부 한 번에",
+      "반별 공지 문자"
+    ],
+    "period": "2026년 12월",
+    "url": "https://dotmate.co.kr/mvp/malgeun/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "입학 원서는 종이, 출석은 반장 수기 기록이라 결석 확인과 수료 판정에 시간이 걸렸습니다."
+    ],
+    "image": "/portfolio/admin/mvp-malgeun.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "수업료 납부",
+          "법명 수계 기록"
+        ],
+        "problem": "입학 원서는 종이, 출석은 반장 수기 기록이라 결석 확인과 수료 판정에 시간이 걸렸습니다.",
+        "roles": [
+          {
+            "body": "입학을 신청하고 온라인으로 수업을 듣습니다",
+            "name": "학인"
+          },
+          {
+            "body": "입학을 승인하고 출석부와 공지를 관리합니다",
+            "name": "교무"
+          }
+        ],
+        "scope": [
+          "과정 소개와 입학 신청",
+          "온라인 강의실, 80% 시청 시 출석",
+          "반별 출석부",
+          "입학 승인",
+          "공지 보내기"
+        ]
+      },
+      "build": {
+        "features": [
+          "영상 80% 이상 보면 출석 자동 처리",
+          "현장·온라인·결석 출석부 한 번에",
+          "반별 공지 문자"
+        ],
+        "screens": [
+          {
+            "alt": "불교대학 홈",
+            "src": "/portfolio/admin/mvp-malgeun.jpg"
+          },
+          {
+            "alt": "관리자 출석부",
+            "src": "/portfolio/admin/mvp-malgeun-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "과정과 반 소개",
+            "name": "홈"
+          },
+          {
+            "body": "반 선택과 신청서",
+            "name": "입학 신청"
+          },
+          {
+            "body": "영상 시청과 출석",
+            "name": "강의실"
+          },
+          {
+            "body": "출석부, 입학 신청, 공지",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "수업료 납부",
+          "법명 수계 기록"
+        ]
+      },
+      "requirement": {
+        "summary": "입학 원서는 종이, 출석은 반장 수기 기록이라 결석 확인과 수료 판정에 시간이 걸렸습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "불교대학 입학 신청과 온라인 강의실, 시청률 기반 출석, 반별 출석부와 공지를 관리하는 학사 플랫폼입니다.",
+    "slug": "mvp-malgeun",
+    "service": "web",
+    "client": "사찰 불교대학 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "불교대학",
+    "metrics": [],
+    "title": "입학부터 온라인 수업 출석까지",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "커머스 운영",
+    "period": "2026년 11월",
+    "solution": [
+      "주문 파일 업로드 후 채널 구분 없이 한 목록",
+      "안전재고 아래 상품 자동 표시",
+      "정산 예정 금액과 입금액 비교, 차이 건 표시"
+    ],
+    "url": "https://dotmate.co.kr/mvp/moa-ops/",
+    "problem": [
+      "채널마다 관리자 화면을 따로 열고 엑셀로 합치느라 출고와 정산 확인에 매일 2–3시간을 쓰고 있었습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-moa-ops.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "채널 API 자동 연동",
+          "택배사 송장 자동 등록"
+        ],
+        "problem": "채널마다 관리자 화면을 따로 열고 엑셀로 합치느라 출고와 정산 확인에 매일 2–3시간을 쓰고 있었습니다.",
+        "roles": [
+          {
+            "body": "오늘 출고할 주문과 품절 위험 상품을 먼저 봅니다",
+            "name": "운영 담당"
+          },
+          {
+            "body": "채널별 매출과 정산 차이를 확인합니다",
+            "name": "대표"
+          }
+        ],
+        "scope": [
+          "채널별 주문 파일 올리기와 통합 주문 목록",
+          "상품별 재고와 안전재고 알림",
+          "채널 정산 금액과 실제 입금 대사",
+          "최근 14일 채널별 매출"
+        ]
+      },
+      "build": {
+        "features": [
+          "주문 파일 업로드 후 채널 구분 없이 한 목록",
+          "안전재고 아래 상품 자동 표시",
+          "정산 예정 금액과 입금액 비교, 차이 건 표시"
+        ],
+        "screens": [
+          {
+            "alt": "운영센터 홈",
+            "src": "/portfolio/admin/mvp-moa-ops.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "오늘 출고 건수, 품절 위험, 정산 차이",
+            "name": "홈"
+          },
+          {
+            "body": "채널을 섞어 오래 기다린 순으로 출고",
+            "name": "통합 주문"
+          },
+          {
+            "body": "안전재고 아래 상품 발주",
+            "name": "재고"
+          },
+          {
+            "body": "차이 난 건만 골라 확인",
+            "name": "정산 대사"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "채널 API 자동 연동",
+          "택배사 송장 자동 등록"
+        ]
+      },
+      "requirement": {
+        "summary": "채널마다 관리자 화면을 따로 열고 엑셀로 합치느라 출고와 정산 확인에 매일 2–3시간을 쓰고 있었습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "스마트스토어·쿠팡·자사몰·카카오 주문을 한 목록으로 모으고, 안전재고 알림과 채널별 정산 차이를 매일 아침 확인하는 운영센터입니다.",
+    "slug": "mvp-moa-ops",
+    "service": "commerce",
+    "client": "생활용품 커머스 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "category": "커머스 운영",
+    "year": 2026,
+    "metrics": [],
+    "title": "여러 판매 채널 주문·재고·정산을 한 화면에서",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "방문요양",
+    "period": "2026년 11월",
+    "solution": [
+      "기록을 남겨야 방문 종료",
+      "앞뒤 일정과 이동 시간이 겹치지 않는 대체 인력만 표시",
+      "월 한도 넘을 어르신 미리 표시"
+    ],
+    "url": "https://dotmate.co.kr/mvp/neulgyeot/",
+    "problem": [
+      "보호자는 오늘 무엇을 해 드렸는지 알 길이 없어 센터로 전화가 잦고, 요양보호사 결근 시 대체 인력 찾기가 오래 걸렸습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-neulgyeot.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "공단 시스템 자동 전송",
+          "급여 정산"
+        ],
+        "problem": "보호자는 오늘 무엇을 해 드렸는지 알 길이 없어 센터로 전화가 잦고, 요양보호사 결근 시 대체 인력 찾기가 오래 걸렸습니다.",
+        "roles": [
+          {
+            "body": "방문을 시작·종료하고 돌봄 기록을 남깁니다",
+            "name": "요양보호사"
+          },
+          {
+            "body": "매일 기록과 이용 내역을 봅니다",
+            "name": "보호자"
+          },
+          {
+            "body": "오늘 방문 상태와 배치표, 청구를 관리합니다",
+            "name": "센터장"
+          }
+        ],
+        "scope": [
+          "요양보호사 앱 방문 시작·기록·종료",
+          "보호자 앱 돌봄 기록과 월 한도",
+          "시작 안 한 방문 알림",
+          "주간 배치표와 대체 배정",
+          "공단 청구 집계"
+        ]
+      },
+      "build": {
+        "features": [
+          "기록을 남겨야 방문 종료",
+          "앞뒤 일정과 이동 시간이 겹치지 않는 대체 인력만 표시",
+          "월 한도 넘을 어르신 미리 표시"
+        ],
+        "screens": [
+          {
+            "alt": "보호자 앱",
+            "src": "/portfolio/admin/mvp-neulgyeot.jpg"
+          },
+          {
+            "alt": "센터장 오늘 방문",
+            "src": "/portfolio/admin/mvp-neulgyeot-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "오늘 방문, 이번 주, 내 근무",
+            "name": "요양보호사 앱"
+          },
+          {
+            "body": "돌봄 기록, 이용 내역, 센터",
+            "name": "보호자 앱"
+          },
+          {
+            "body": "오늘 방문, 배치표, 어르신, 요양보호사, 청구",
+            "name": "센터장"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "공단 시스템 자동 전송",
+          "급여 정산"
+        ]
+      },
+      "requirement": {
+        "summary": "보호자는 오늘 무엇을 해 드렸는지 알 길이 없어 센터로 전화가 잦고, 요양보호사 결근 시 대체 인력 찾기가 오래 걸렸습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "요양보호사는 태그로 방문을 시작하고 돌봄 기록을 남겨 종료하며, 보호자는 매일 기록과 한도 사용을 보고, 센터장은 지각 알림과 주간 배치, 청구를 관리합니다.",
+    "slug": "mvp-neulgyeot",
+    "service": "app",
+    "client": "방문요양센터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "방문요양",
+    "metrics": [],
+    "title": "방문 기록을 보호자에게 매일 그대로",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "프리미엄 요양원",
+    "solution": [
+      "직원 기록이 보호자 앱에 바로 보임",
+      "면회 시간대별 인원 제한",
+      "상담 신청 단계 관리"
+    ],
+    "period": "2026년 12월",
+    "url": "https://dotmate.co.kr/mvp/ondam/",
+    "problem": [
+      "보호자는 면회 때만 부모님 상태를 알 수 있었고, 면회 예약과 상담 문의를 전화로 받았습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-ondam.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "간호 기록 연동",
+          "비용 청구서"
+        ],
+        "problem": "보호자는 면회 때만 부모님 상태를 알 수 있었고, 면회 예약과 상담 문의를 전화로 받았습니다.",
+        "roles": [
+          {
+            "body": "오늘 기록을 보고 면회를 예약합니다",
+            "name": "보호자"
+          },
+          {
+            "body": "식사·활동·건강 기록을 남깁니다",
+            "name": "직원"
+          },
+          {
+            "body": "입소 상담을 관리합니다",
+            "name": "상담 담당"
+          }
+        ],
+        "scope": [
+          "입소 상담 홈페이지",
+          "보호자 앱 오늘 기록",
+          "면회 예약",
+          "직원 기록 입력과 상담 관리"
+        ]
+      },
+      "build": {
+        "features": [
+          "직원 기록이 보호자 앱에 바로 보임",
+          "면회 시간대별 인원 제한",
+          "상담 신청 단계 관리"
+        ],
+        "screens": [
+          {
+            "alt": "요양원 홈페이지",
+            "src": "/portfolio/admin/mvp-ondam.jpg"
+          },
+          {
+            "alt": "직원용 화면",
+            "src": "/portfolio/admin/mvp-ondam-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "생활 소개와 상담 신청",
+            "name": "홈페이지"
+          },
+          {
+            "body": "오늘, 면회 예약",
+            "name": "보호자 앱"
+          },
+          {
+            "body": "기록, 상담",
+            "name": "직원용"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "간호 기록 연동",
+          "비용 청구서"
+        ]
+      },
+      "requirement": {
+        "summary": "보호자는 면회 때만 부모님 상태를 알 수 있었고, 면회 예약과 상담 문의를 전화로 받았습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "입소 상담 홈페이지와 보호자 앱(오늘 기록, 면회 예약), 직원용 기록 화면으로 요양원 하루를 보호자와 나누는 플랫폼입니다.",
+    "slug": "mvp-ondam",
+    "service": "web",
+    "client": "프리미엄 요양원 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "category": "프리미엄 요양원",
+    "year": 2026,
+    "metrics": [],
+    "title": "부모님의 하루를 매일 보여 드리는 요양원",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "와디즈 메이커",
+    "period": "2026년 11월",
+    "solution": [
+      "서포터 인증 후 전용 가격 적용",
+      "배치별 예약 주문과 출고 순서",
+      "재고가 들어오면 알림 대기자에게 문자"
+    ],
+    "url": "https://dotmate.co.kr/mvp/orot/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "펀딩마다 모인 서포터가 펀딩이 끝나면 흩어지고, 다음 제품 때 처음부터 다시 모아야 했습니다."
+    ],
+    "image": "/portfolio/admin/mvp-orot.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "회원 등급별 쿠폰",
+          "펀딩 플랫폼 데이터 자동 가져오기"
+        ],
+        "problem": "펀딩마다 모인 서포터가 펀딩이 끝나면 흩어지고, 다음 제품 때 처음부터 다시 모아야 했습니다.",
+        "roles": [
+          {
+            "body": "서포터 인증 후 혜택가로 사거나 다음 배치를 예약합니다",
+            "name": "고객"
+          },
+          {
+            "body": "예약 주문과 재입고 알림 대기를 보고 생산량을 정합니다",
+            "name": "메이커"
+          }
+        ],
+        "scope": [
+          "상품 상세와 서포터 인증 혜택",
+          "다음 생산 배치 예약 주문",
+          "재입고 알림 신청",
+          "관리자 주문·재고·입고 알림"
+        ]
+      },
+      "build": {
+        "features": [
+          "서포터 인증 후 전용 가격 적용",
+          "배치별 예약 주문과 출고 순서",
+          "재고가 들어오면 알림 대기자에게 문자"
+        ],
+        "screens": [
+          {
+            "alt": "브랜드 스토어 상품 상세",
+            "src": "/portfolio/admin/mvp-orot.jpg"
+          },
+          {
+            "alt": "관리자 홈",
+            "src": "/portfolio/admin/mvp-orot-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "옵션, 배치별 출고 시기",
+            "name": "상품 상세"
+          },
+          {
+            "body": "펀딩 후원 번호로 확인",
+            "name": "서포터 인증"
+          },
+          {
+            "body": "결제 후 배치 순번 안내",
+            "name": "주문·예약"
+          },
+          {
+            "body": "서포터가 고객이 된 비율, 입고 알림 발송",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "회원 등급별 쿠폰",
+          "펀딩 플랫폼 데이터 자동 가져오기"
+        ]
+      },
+      "requirement": {
+        "summary": "펀딩마다 모인 서포터가 펀딩이 끝나면 흩어지고, 다음 제품 때 처음부터 다시 모아야 했습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "펀딩이 끝난 뒤에도 서포터가 자사몰에서 다시 사도록, 서포터 인증 혜택과 예약 주문, 재입고 알림을 갖춘 브랜드 스토어입니다.",
+    "slug": "mvp-orot",
+    "service": "commerce",
+    "client": "펀딩 출신 소형가전 브랜드 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "와디즈 메이커",
+    "metrics": [],
+    "title": "펀딩 서포터를 자사몰 고객으로",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "로컬푸드·공공급식",
+    "solution": [
+      "부족 품목을 농가 앱에 바로 알림",
+      "검수 결과가 정산에 자동 반영",
+      "학교별 배분표 자동 계산"
+    ],
+    "period": "2026년 11월",
+    "url": "https://dotmate.co.kr/mvp/purundeul/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "학교 발주량과 농가 출하량을 전화로 맞추다 보니 부족분을 납품 전날에야 알게 됐습니다."
+    ],
+    "image": "/portfolio/admin/mvp-purundeul.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "학교 영양사용 발주 화면 고도화",
+          "친환경 인증 서류 관리"
+        ],
+        "problem": "학교 발주량과 농가 출하량을 전화로 맞추다 보니 부족분을 납품 전날에야 알게 됐습니다.",
+        "roles": [
+          {
+            "body": "출하를 등록하고 정산을 확인합니다",
+            "name": "농가"
+          },
+          {
+            "body": "품목별 확보율을 보고 부족분을 농가에 요청합니다",
+            "name": "센터"
+          },
+          {
+            "body": "주간 발주를 넣습니다",
+            "name": "학교"
+          }
+        ],
+        "scope": [
+          "농가 출하 등록 앱",
+          "품목별 발주 대비 확보율",
+          "입고 검수",
+          "학교별 배분·배송",
+          "농가 월 정산"
+        ]
+      },
+      "build": {
+        "features": [
+          "부족 품목을 농가 앱에 바로 알림",
+          "검수 결과가 정산에 자동 반영",
+          "학교별 배분표 자동 계산"
+        ],
+        "screens": [
+          {
+            "alt": "농가 출하 앱",
+            "src": "/portfolio/admin/mvp-purundeul.jpg"
+          },
+          {
+            "alt": "센터 수급 현황",
+            "src": "/portfolio/admin/mvp-purundeul-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "출하 등록, 내 출하, 정산",
+            "name": "농가 앱"
+          },
+          {
+            "body": "품목별 발주와 확보",
+            "name": "수급 현황"
+          },
+          {
+            "body": "등급·수량 확인",
+            "name": "입고 검수"
+          },
+          {
+            "body": "학교별 배송표",
+            "name": "배분·배송"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "학교 영양사용 발주 화면 고도화",
+          "친환경 인증 서류 관리"
+        ]
+      },
+      "requirement": {
+        "summary": "학교 발주량과 농가 출하량을 전화로 맞추다 보니 부족분을 납품 전날에야 알게 됐습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "농가는 휴대폰으로 출하를 등록하고, 센터는 학교 발주 대비 수급과 입고 검수, 배분·배송, 농가 정산을 관리합니다.",
+    "slug": "mvp-purundeul",
+    "service": "app",
+    "client": "공공급식지원센터 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "category": "로컬푸드·공공급식",
+    "year": 2026,
+    "metrics": [],
+    "title": "농가 출하부터 학교 배분, 정산까지",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "인디 레이블",
+    "period": "2026년 12월",
+    "solution": [
+      "회원 선오픈 시간 동안 비회원 구매 잠금",
+      "한정판 시리얼 번호 발급",
+      "주문 여러 건 상태 한 번에 변경"
+    ],
+    "url": "https://dotmate.co.kr/mvp/saebyeok/",
+    "problem": [
+      "한정판이 열리면 일반 쇼핑몰에서 순식간에 품절되고, 정작 오래된 팬은 사지 못한다는 불만이 컸습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-saebyeok.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "음원 다운로드 판매",
+          "공연 티켓 좌석 선택"
+        ],
+        "problem": "한정판이 열리면 일반 쇼핑몰에서 순식간에 품절되고, 정작 오래된 팬은 사지 못한다는 불만이 컸습니다.",
+        "roles": [
+          {
+            "body": "회원 선오픈 시간에 한정판을 삽니다",
+            "name": "팬"
+          },
+          {
+            "body": "주문 상태를 묶어서 바꾸고 재고와 회원을 관리합니다",
+            "name": "레이블"
+          }
+        ],
+        "scope": [
+          "회원 먼저 구매 잠금과 남은 시간",
+          "장바구니·결제",
+          "새벽회원 가입",
+          "공연 일정",
+          "관리자 주문 일괄 처리, 한정판 재고"
+        ]
+      },
+      "build": {
+        "features": [
+          "회원 선오픈 시간 동안 비회원 구매 잠금",
+          "한정판 시리얼 번호 발급",
+          "주문 여러 건 상태 한 번에 변경"
+        ],
+        "screens": [
+          {
+            "alt": "공식 스토어",
+            "src": "/portfolio/admin/mvp-saebyeok.jpg"
+          },
+          {
+            "alt": "관리자 대시보드",
+            "src": "/portfolio/admin/mvp-saebyeok-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "새 한정판과 회원 선오픈",
+            "name": "스토어"
+          },
+          {
+            "body": "남은 시간과 수량",
+            "name": "상품"
+          },
+          {
+            "body": "시리얼 번호가 붙은 완료 화면",
+            "name": "결제"
+          },
+          {
+            "body": "대시보드, 주문, 상품, 회원",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "음원 다운로드 판매",
+          "공연 티켓 좌석 선택"
+        ]
+      },
+      "requirement": {
+        "summary": "한정판이 열리면 일반 쇼핑몰에서 순식간에 품절되고, 정작 오래된 팬은 사지 못한다는 불만이 컸습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "LP·굿즈 한정판을 회원 먼저 판매하고, 공연 일정과 회원제를 함께 운영하는 레이블 공식 스토어입니다.",
+    "slug": "mvp-saebyeok",
+    "service": "commerce",
+    "client": "인디 음반 레이블 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "year": 2026,
+    "category": "인디 레이블",
+    "metrics": [],
+    "title": "한정판 굿즈와 팬 회원을 직접 운영하는 공식 스토어",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "농촌체험마을",
+    "solution": [
+      "날짜별 정원과 남은 자리 자동 계산",
+      "단체·기관 예약 표시",
+      "확정 시 예약자에게 안내 문자"
+    ],
+    "period": "2026년 11월",
+    "url": "https://dotmate.co.kr/mvp/solbaram/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "전화와 문자로 예약을 받아 수첩에 적다 보니 중복 예약과 단체 예약 누락이 생겼습니다."
+    ],
+    "image": "/portfolio/admin/mvp-solbaram.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "단체 견적",
+          "지역화폐 결제"
+        ],
+        "problem": "전화와 문자로 예약을 받아 수첩에 적다 보니 중복 예약과 단체 예약 누락이 생겼습니다.",
+        "roles": [
+          {
+            "body": "날짜를 골라 체험이나 숙박을 예약합니다",
+            "name": "방문객"
+          },
+          {
+            "body": "새 예약을 확정하고 당일 명단을 봅니다",
+            "name": "마을 사무장"
+          }
+        ],
+        "scope": [
+          "체험·숙박 프로그램 소개",
+          "날짜별 남은 자리 예약",
+          "관리자 새 예약 확정·거절",
+          "날짜별 명단"
+        ]
+      },
+      "build": {
+        "features": [
+          "날짜별 정원과 남은 자리 자동 계산",
+          "단체·기관 예약 표시",
+          "확정 시 예약자에게 안내 문자"
+        ],
+        "screens": [
+          {
+            "alt": "마을 예약 홈페이지",
+            "src": "/portfolio/admin/mvp-solbaram.jpg"
+          },
+          {
+            "alt": "관리자 새 예약 확인",
+            "src": "/portfolio/admin/mvp-solbaram-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "계절 체험과 숙소",
+            "name": "마을 홈"
+          },
+          {
+            "body": "날짜, 인원, 연락처",
+            "name": "예약"
+          },
+          {
+            "body": "새 예약 확인, 날짜별 명단",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "단체 견적",
+          "지역화폐 결제"
+        ]
+      },
+      "requirement": {
+        "summary": "전화와 문자로 예약을 받아 수첩에 적다 보니 중복 예약과 단체 예약 누락이 생겼습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "딸기 따기 같은 체험과 마을 숙박을 날짜별 남은 자리로 바로 예약하고, 사무장은 새 예약 확정과 날짜별 명단을 보는 예약 시스템입니다.",
+    "slug": "mvp-solbaram",
+    "service": "web",
+    "client": "농촌체험휴양마을 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "category": "농촌체험마을",
+    "year": 2026,
+    "metrics": [],
+    "title": "체험·숙박 예약을 마을 홈페이지에서 바로",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "요양 법인 체인",
+    "solution": [
+      "두 지점 동시 대기",
+      "빈 침대에 1지망 대기자 먼저 추천",
+      "모자란 근무조에 여유 지점 인력 보내기"
+    ],
+    "period": "2026년 11월",
+    "url": "https://dotmate.co.kr/mvp/solbit/",
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "problem": [
+      "지점마다 대기자 명단을 따로 관리해, 한 지점에 빈 침대가 나도 다른 지점 대기자에게 연결되지 않았습니다."
+    ],
+    "image": "/portfolio/admin/mvp-solbit.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "입소 계약 전자서명",
+          "지점별 손익"
+        ],
+        "problem": "지점마다 대기자 명단을 따로 관리해, 한 지점에 빈 침대가 나도 다른 지점 대기자에게 연결되지 않았습니다.",
+        "roles": [
+          {
+            "body": "빈자리를 보고 상담과 대기를 신청합니다",
+            "name": "보호자"
+          },
+          {
+            "body": "지점 현황과 인력 기준을 봅니다",
+            "name": "본부"
+          },
+          {
+            "body": "빈 침대에 대기자를 배정합니다",
+            "name": "지점 원장"
+          }
+        ],
+        "scope": [
+          "지점별 빈자리·대기 인원 공개",
+          "1·2지망 대기 신청과 순번 조회",
+          "지점 방 배치도",
+          "통합 대기 침대 배정",
+          "근무조별 인력 기준과 지점 간 지원"
+        ]
+      },
+      "build": {
+        "features": [
+          "두 지점 동시 대기",
+          "빈 침대에 1지망 대기자 먼저 추천",
+          "모자란 근무조에 여유 지점 인력 보내기"
+        ],
+        "screens": [
+          {
+            "alt": "보호자 사이트",
+            "src": "/portfolio/admin/mvp-solbit.jpg"
+          },
+          {
+            "alt": "본부 전체 지점",
+            "src": "/portfolio/admin/mvp-solbit-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "지점 찾기, 상담 신청, 순번 조회",
+            "name": "보호자 사이트"
+          },
+          {
+            "body": "입소율, 빈 침대, 인력, 사고",
+            "name": "전체 지점"
+          },
+          {
+            "body": "상담 단계와 침대 배정",
+            "name": "통합 대기"
+          },
+          {
+            "body": "근무조 부족과 지원 보내기",
+            "name": "인력 배치"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "입소 계약 전자서명",
+          "지점별 손익"
+        ]
+      },
+      "requirement": {
+        "summary": "지점마다 대기자 명단을 따로 관리해, 한 지점에 빈 침대가 나도 다른 지점 대기자에게 연결되지 않았습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "보호자는 지점별 빈자리를 보고 두 지점에 함께 대기 신청하며, 본부는 지점 입소율과 방 배치, 통합 대기 배정, 근무조 인력 기준을 관리합니다.",
+    "slug": "mvp-solbit",
+    "service": "web",
+    "client": "요양원 운영 법인 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "category": "요양 법인 체인",
+    "year": 2026,
+    "metrics": [],
+    "title": "여러 지점 빈자리와 대기를 본부에서 한눈에",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "템플스테이",
+    "solution": [
+      "한·영 전환",
+      "성별과 정원을 지키는 자동 방 배정",
+      "참가자 언어에 맞춘 입재 안내 문자"
+    ],
+    "period": "2026년 11월",
+    "url": "https://dotmate.co.kr/mvp/solhyang/",
+    "problem": [
+      "외국인 문의는 이메일로 오가고, 방 배정은 입재 전날 종이로 맞추느라 손이 많이 갔습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-solhyang.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "해외 카드 결제",
+          "후기 모음"
+        ],
+        "problem": "외국인 문의는 이메일로 오가고, 방 배정은 입재 전날 종이로 맞추느라 손이 많이 갔습니다.",
+        "roles": [
+          {
+            "body": "언어를 골라 프로그램과 날짜를 예약합니다",
+            "name": "참가자"
+          },
+          {
+            "body": "방을 배정하고 입재 안내를 보냅니다",
+            "name": "종무소"
+          }
+        ],
+        "scope": [
+          "한국어·영어 예약 사이트",
+          "날짜별 남은 자리",
+          "방 배정판, 성별·정원 규칙과 자동 배정",
+          "참가자 명단, 취소, 안내 문자"
+        ]
+      },
+      "build": {
+        "features": [
+          "한·영 전환",
+          "성별과 정원을 지키는 자동 방 배정",
+          "참가자 언어에 맞춘 입재 안내 문자"
+        ],
+        "screens": [
+          {
+            "alt": "템플스테이 예약 홈",
+            "src": "/portfolio/admin/mvp-solhyang.jpg"
+          },
+          {
+            "alt": "관리자 방 배정",
+            "src": "/portfolio/admin/mvp-solhyang-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "프로그램과 하루 일정",
+            "name": "홈"
+          },
+          {
+            "body": "날짜, 인원, 국적, 음식 제한",
+            "name": "예약"
+          },
+          {
+            "body": "방 배정, 참가자 명단",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "해외 카드 결제",
+          "후기 모음"
+        ]
+      },
+      "requirement": {
+        "summary": "외국인 문의는 이메일로 오가고, 방 배정은 입재 전날 종이로 맞추느라 손이 많이 갔습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "한국어·영어로 프로그램과 날짜별 남은 자리를 보고 예약하며, 사찰은 성별·정원 규칙에 맞춰 방을 배정하고 참가자 명단을 관리합니다.",
+    "slug": "mvp-solhyang",
+    "service": "web",
+    "client": "사찰 템플스테이 (고객사 업체명 비공개- 임시 브랜드명 사용)",
+    "month": 12,
+    "category": "템플스테이",
+    "year": 2026,
+    "metrics": [],
+    "title": "외국인도 예약하는 템플스테이",
+    "ax": true
+  },
+  // </관리자에서 올린 사례>
 ];
 
 /** 최신순 정렬 */

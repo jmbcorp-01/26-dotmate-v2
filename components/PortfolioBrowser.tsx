@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MVP_OUTCOME, MVP_STAGES, mvpScope, type Project } from "@/lib/portfolio";
+import { MVP_OUTCOME, mvpStagesOf, mvpScope, type Project } from "@/lib/portfolio";
 import { services } from "@/lib/services";
 import AxName from "@/components/AxName";
 
@@ -11,12 +11,12 @@ import AxName from "@/components/AxName";
 type Type = "all" | "mvp" | "build";
 const TYPES: { key: Type; label: string; note: string }[] = [
   { key: "all", label: "전체", note: "" },
+  { key: "build", label: "구축 사례", note: "본 개발과 운영까지 맡은 서비스" },
   {
     key: "mvp",
     label: "MVP 개발",
     note: "계약 전에, 정식 개발과 같은 절차로 만든 MVP",
   },
-  { key: "build", label: "구축 사례", note: "본 개발과 운영까지 맡은 서비스" },
 ];
 const nameOf = (slug: string) =>
   services.find((s) => s.slug === slug)?.name ?? "";
@@ -53,14 +53,14 @@ function Card({ p }: { p: Project }) {
       <h3>{p.title}</h3>
       <p>{p.summary}</p>
       {m && (
-        <div className="pf-steps" aria-label={`${MVP_STAGES.map((s) => s.label).join(" → ")} · ${mvpScope(m)}`}>
+        <div className="pf-steps" aria-label={`${mvpStagesOf(m).map((s) => s.label).join(" → ")} · ${mvpScope(m)}`}>
           <span className="bar" aria-hidden="true">
-            {MVP_STAGES.map((s) => (
+            {mvpStagesOf(m).map((s) => (
               <i key={s.id} />
             ))}
           </span>
           <span className="lb" aria-hidden="true">
-            {MVP_STAGES.map((s) => (
+            {mvpStagesOf(m).map((s) => (
               <span key={s.id}>{s.label}</span>
             ))}
           </span>
@@ -103,7 +103,7 @@ export default function PortfolioBrowser({ items }: { items: Project[] }) {
   const inType = items.filter((p) => ofType(p, type));
   const svcs = services.filter((s) => inType.some((p) => p.service === s.slug));
   const shown = inType.filter((p) => !svc || p.service === svc);
-  // 전체를 볼 때는 MVP 개발을 먼저 모아 보여 줍니다
+  // 전체를 볼 때는 구축 사례를 먼저, MVP 개발을 그다음에 모아 보여 줍니다
   const groups =
     type === "all" && types.length > 2
       ? TYPES.slice(1)
