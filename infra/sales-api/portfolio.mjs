@@ -20,6 +20,40 @@ const httpsUrl = (v) => {
   return /^https:\/\/[^\s"'<>]+$/.test(s) ? s : "";
 };
 
+// MVP 사례 단계별 기록 (요구사항 → 분석 → 설계·계획 → 제작 → 고객 확인 → 그다음). 홈페이지 lib/portfolio.ts의 MvpCase와 같은 모양.
+const OUTCOMES = ["contracted", "reviewing", "declined"];
+const opt = (v) => (Array.isArray(v) ? (v.length ? v : undefined) : v || undefined);
+export function cleanMvpCase(m) {
+  if (!m || typeof m !== "object") return undefined;
+  const screens = Array.isArray(m.build?.screens)
+    ? m.build.screens.map((x) => ({ src: httpsUrl(x?.src), alt: text(x?.alt, 80) })).filter((x) => x.src).slice(0, 12)
+    : [];
+  const video = httpsUrl(m.build?.video?.src);
+  return {
+    requirement: { summary: text(m.requirement?.summary, 600), materials: opt(list(m.requirement?.materials, 8, 60)) },
+    analysis: {
+      problem: text(m.analysis?.problem, 200),
+      roles: opt(pairs(m.analysis?.roles, 5, "name", "body", 200)),
+      scope: list(m.analysis?.scope, 8, 120),
+      later: opt(list(m.analysis?.later, 8, 120)),
+    },
+    design: { flow: pairs(m.design?.flow, 10, "name", "body", 120), plan: opt(pairs(m.design?.plan, 6, "title", "body", 240)) },
+    build: {
+      features: list(m.build?.features, 8, 160),
+      tech: opt(list(m.build?.tech, 8, 120)),
+      screens: opt(screens),
+      video: video ? { src: video, poster: httpsUrl(m.build?.video?.poster) } : undefined,
+    },
+    review: {
+      checked: list(m.review?.checked, 6, 200),
+      revision: opt(list(m.review?.revision, 6, 200)),
+      // 고객 의견은 공개 동의를 체크했을 때만 저장합니다.
+      quote: m.review?.quoteConsent === true ? text(m.review?.quote, 400) || undefined : undefined,
+    },
+    next: { outcome: OUTCOMES.includes(m.next?.outcome) ? m.next.outcome : "reviewing", roadmap: opt(list(m.next?.roadmap, 8, 160)) },
+  };
+}
+
 // 화면에서 받은 값을 홈페이지 Project 모양으로 정리합니다.
 export function cleanCase(b, prev = {}) {
   const now = new Date(Date.now() + 9 * 3600_000);
@@ -40,6 +74,7 @@ export function cleanCase(b, prev = {}) {
     status: text(b.status, 20) || undefined,
     ax: b.ax === true || undefined,
     mvp: b.mvp === true || undefined,
+    mvpCase: b.mvp === true ? cleanMvpCase(b.mvpCase) : undefined,
     problem: list(b.problem, 5),
     solution: list(b.solution, 6),
     metrics: pairs(b.metrics, 4, "value", "label", 60),
@@ -48,7 +83,14 @@ export function cleanCase(b, prev = {}) {
     testimonial: b.testimonial?.quote ? { quote: text(b.testimonial.quote, 600), author: text(b.testimonial.author, 60) } : undefined,
     publish: b.publish === true,
     hidden: b.hidden === true || undefined, // 제안서 고르기 목록에서 숨김
-    basics: b.basics ? { oneLine: text(b.basics.oneLine, 300), notes: text(b.basics.notes, 3000) } : prev.basics, // AI 초안에 쓴 기본 정보
+    basics: b.basics
+      ? {
+          oneLine: text(b.basics.oneLine, 300),
+          notes: text(b.basics.notes, 3000),
+          requirement: text(b.basics.requirement, 4000) || undefined, // MVP 요구사항 원문 (관리자만 봄)
+          mvpUrl: httpsUrl(b.basics.mvpUrl) || undefined, // MVP 주소 (관리자만 봄, 링크는 14일 뒤 닫힘)
+        }
+      : prev.basics, // AI 초안에 쓴 기본 정보
   };
   return { ...prev, ...item };
 }
@@ -76,8 +118,10 @@ export function makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutComma
         status: text(body.basics?.status, 20),
         notes: text(body.basics?.notes, 3000),
         mvp: body.basics?.mvp === true,
+        requirement: text(body.basics?.requirement, 4000),
+        mvpUrl: httpsUrl(body.basics?.mvpUrl),
       };
-      if (!basics.client || (!basics.oneLine && !basics.url && !basics.notes)) throw new HttpError(400, "bad_request");
+      if (!basics.client || (!basics.oneLine && !basics.url && !basics.notes && !basics.requirement && !basics.mvpUrl)) throw new HttpError(400, "bad_request");
       const examples = Array.isArray(body.examples) ? body.examples.slice(0, 2).map((x) => cleanCase(x)) : [];
       return ai({ basics, examples });
     }

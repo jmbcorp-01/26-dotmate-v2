@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { projects, getProject, sortedProjects } from "@/lib/portfolio";
+import { projects, getProject, sortedProjects, mvpScope, MVP_OUTCOME } from "@/lib/portfolio";
+import MvpStages from "@/components/MvpStages";
 import { services } from "@/lib/services";
 import AxName from "@/components/AxName";
 import CtaBand from "@/components/CtaBand";
@@ -37,6 +38,8 @@ export default async function CasePage({ params }: Props) {
   if (!p) notFound();
 
   const svc = serviceOf(p.service);
+  const m = p.mvp ? p.mvpCase : undefined; // MVP 사례는 개발 절차 순서로 보여 줍니다
+  const outcome = m && MVP_OUTCOME[m.next.outcome].shown ? MVP_OUTCOME[m.next.outcome].label : "";
   const others = sortedProjects()
     .filter((o) => o.slug !== p.slug)
     .slice(0, 3);
@@ -82,6 +85,7 @@ export default async function CasePage({ params }: Props) {
             {p.mvp && <span className="badge">MVP 개발</span>}
             {p.ax && <span className="badge">AI 적용</span>}
             {p.status && <span className="badge">{p.status}</span>}
+            {outcome && !p.status && <span className="badge">{outcome}</span>}
           </div>
           <h1>{p.title}</h1>
           <p className="lead">{p.summary}</p>
@@ -107,6 +111,12 @@ export default async function CasePage({ params }: Props) {
               <dt>진행 시기</dt>
               <dd>{p.period}</dd>
             </div>
+            {m ? (
+              <div>
+                <dt>MVP 범위</dt>
+                <dd>{mvpScope(m)}</dd>
+              </div>
+            ) : (
             <div>
               <dt>사이트</dt>
               <dd>
@@ -119,6 +129,7 @@ export default async function CasePage({ params }: Props) {
                 )}
               </dd>
             </div>
+            )}
           </dl>
           {(p.video || p.image) && (
             <figure className="case-figure">
@@ -135,6 +146,10 @@ export default async function CasePage({ params }: Props) {
         </div>
       </section>
 
+      {m ? (
+        <MvpStages p={p} m={m} />
+      ) : (
+        <>
       {p.gallery && p.gallery.length > 0 && (
         <section className="sec">
           <div className="wrap">
@@ -229,7 +244,10 @@ export default async function CasePage({ params }: Props) {
         </div>
       </section>
 
-      {p.testimonial && (
+        </>
+      )}
+
+      {!m && p.testimonial && (
         <section className="sec case-quote">
           <div className="wrap">
             <figure className="rv">
@@ -278,8 +296,8 @@ export default async function CasePage({ params }: Props) {
       )}
 
       <CtaBand
-        title={svc ? `우리 ${svc.system}도|이렇게 바뀔 수|있을까요?` : "우리 회사 업무도|이렇게 바뀔 수|있을까요?"}
-        body="요구사항을 보내 주시면|24시간 안에 직접 써 볼 수 있는|MVP로 먼저 보여 드립니다."
+        title={m ? "우리 아이디어도|이 절차로|먼저 보시겠어요?" : svc ? `우리 ${svc.system}도|이렇게 바뀔 수|있을까요?` : "우리 회사 업무도|이렇게 바뀔 수|있을까요?"}
+        body={m ? "요구사항을 보내 주시면|이 사례와 같은 절차로 만든|MVP를 먼저 보여 드립니다." : "요구사항을 보내 주시면|정식 개발과 같은 절차로 만든|MVP를 먼저 보여 드립니다."}
       />
     </>
   );
