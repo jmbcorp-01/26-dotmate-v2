@@ -2,10 +2,10 @@ import { dayOffset, rng, ymd } from "../shared/store";
 
 export type Channel = "스마트스토어" | "쿠팡" | "자사몰" | "카카오선물하기";
 export const CHANNELS: { id: Channel; fee: number; color: string; short: string }[] = [
-  { id: "스마트스토어", fee: 0.0563, color: "#5b7a4b", short: "스토어" },
-  { id: "쿠팡", fee: 0.108, color: "#c8371e", short: "쿠팡" },
-  { id: "자사몰", fee: 0.033, color: "#141414", short: "자사몰" },
-  { id: "카카오선물하기", fee: 0.12, color: "#a8a196", short: "선물하기" },
+  { id: "스마트스토어", fee: 0.0563, color: "#1e3a8a", short: "스토어" },
+  { id: "쿠팡", fee: 0.108, color: "#3b82f6", short: "쿠팡" },
+  { id: "자사몰", fee: 0.033, color: "#93c5fd", short: "자사몰" },
+  { id: "카카오선물하기", fee: 0.12, color: "#cbd5e1", short: "선물하기" },
 ];
 export const chan = (c: Channel) => CHANNELS.find((x) => x.id === c)!;
 
@@ -53,7 +53,7 @@ export function seedOrders(): Order[] {
       const channel: Channel = cr < 0.42 ? "스마트스토어" : cr < 0.74 ? "쿠팡" : cr < 0.93 ? "자사몰" : "카카오선물하기";
       const p = channel === "카카오선물하기" ? PRODUCTS[6 + Math.floor(r() * 2)] : PRODUCTS[Math.floor(r() * 6)];
       const qty = r() < 0.78 ? 1 : r() < 0.7 ? 2 : 3;
-      const h = 7 + Math.floor(r() * 16);
+      const h = 7 + Math.floor(r() * (d === 0 ? Math.max(1, new Date().getHours() - 7) : 16));
       const m = Math.floor(r() * 60);
       let status: OrderStatus = "배송 완료";
       if (d === 0) status = r() < 0.55 ? "신규" : "출고 대기";
