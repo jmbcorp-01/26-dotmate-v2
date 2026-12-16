@@ -109,7 +109,7 @@ export type Booking = {
   amount: number;
 };
 
-const NAMES = ["김하늘", "이준호", "박서윤", "최민재", "정다인", "윤성호", "한지민", "오세훈", "서유나", "임태경", "강민서", "조은우", "홍가람", "신예준", "문소희", "배도현", "유채원", "노승우"];
+const NAMES = ["김하늘", "이준호", "박서윤", "최민재", "정다인", "윤성호", "한지민", "오세훈", "서유나", "임태경", "강민서", "조은우", "홍가람", "신예준", "문소희", "배도현", "유채원", "노승우", "권나연", "황보람", "송지후", "전하은", "고태윤", "장서진", "안지호", "류다은", "남궁현", "차예린", "백승민", "구하람", "엄지원", "양시우", "변수아", "허준서", "탁민아", "길도윤", "마서현", "방은채", "석지안", "편하율"];
 const GROUPS = ["", "", "", "", "○○초 4학년 3반", "지역아동센터", "회사 송년 워크숍", ""];
 
 export function seedBookings(): Booking[] {
@@ -130,7 +130,7 @@ export function seedBookings(): Booking[] {
           const kids = memo === "회사 송년 워크숍" ? 0 : memo ? 6 + Math.floor(r() * 8) : Math.floor(r() * 3);
           if (used + adults + kids > p.seats) break;
           used += adults + kids;
-          const name = NAMES[Math.floor(r() * NAMES.length)];
+          const name = NAMES[(n * 13) % NAMES.length];
           out.push({
             id: `S${n++}`,
             kind: "체험",
@@ -160,7 +160,7 @@ export function seedBookings(): Booking[] {
           nights: 1,
           adults,
           kids: 0,
-          name: NAMES[Math.floor(r() * NAMES.length)],
+          name: NAMES[(n * 17 + 5) % NAMES.length],
           phone: `010-${String(2000 + Math.floor(r() * 7999))}-${String(1000 + Math.floor(r() * 8999))}`,
           status: d < 0 ? "확정" : r() < 0.8 ? "확정" : "대기",
           createdAt: ymd(dayOffset(d - 5)),

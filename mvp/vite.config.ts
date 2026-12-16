@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -11,7 +12,7 @@ const apps = readdirSync(__dirname, { withFileTypes: true })
 
 export default defineConfig({
   base: "/mvp/",
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   build: {
     outDir: resolve(__dirname, "../public/mvp"),
     emptyOutDir: true,
