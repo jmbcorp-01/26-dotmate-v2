@@ -23,7 +23,7 @@ export const DEMAND_KINDS = ["투자 유치", "지원사업 선정", "개발자 
 const PROGRAM_RE = /창업\s*패키지|창업도약|팁스|TIPS|바우처|사업화|시제품|MVP|고도화|소프트웨어|SW|앱|애플리케이션|개발\s*지원|개발비|디지털\s*전환|비대면|플랫폼\s*구축/i;
 // K-Startup 지원분야(supt_biz_clsfc) 중 개발 외주와 먼 것
 const PROGRAM_CLASS_NOISE_RE = /행사ㆍ네트워크|시설ㆍ공간ㆍ보육|멘토링ㆍ컨설팅ㆍ교육|인력|융자/;
-const PROGRAM_NOISE_RE = /인턴|일자리|귀화|홍보|기사 배포|기술이전|진단|수요조사|통합공고|지원계획|수정 공고|밋업|안내|주관기관|운영기관|수행기관|운영사|위탁기관|부트캠프|교육생|아카데미|입주|공간|멘토링|네트워킹|행사|박람회|설명회|경진대회|공모전|해외|글로벌|채용박람회|융자|보증|대출/;
+const PROGRAM_NOISE_RE = /외국인|[Ff]oreign|[Aa]nnouncement|인턴|일자리|귀화|홍보|기사 배포|기술이전|진단|수요조사|통합공고|지원계획|수정 공고|밋업|안내|주관기관|운영기관|수행기관|운영사|위탁기관|부트캠프|교육생|아카데미|입주|공간|멘토링|네트워킹|행사|박람회|설명회|경진대회|공모전|해외|글로벌|채용박람회|융자|보증|대출/;
 export const DEMAND_STATUS = { new: "새 신호", star: "관심", contacted: "연락함", skip: "제외" };
 
 export const DEFAULT_FEEDS = ["https://platum.kr/feed", "https://www.venturesquare.net/feed"];
