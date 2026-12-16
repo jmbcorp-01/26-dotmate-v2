@@ -2,6 +2,7 @@ import type { Project, MvpCase } from "@/lib/portfolio";
 import { MVP_STAGES, mvpStagesOf } from "@/lib/portfolio";
 import MvpRail from "@/components/MvpRail";
 import ReelVideo from "@/components/ReelVideo";
+import ScreenSlider from "@/components/ScreenSlider";
 
 // MVP 사례 상세: 홍보영상과 같은 개발 절차(요구사항 → 분석 → 설계·계획 → 제작 → 고객 확인 → 그다음) 순서로 보여 줍니다.
 // 비어 있는 선택 칸(받은 자료, 미룬 것, 고객 의견 등)은 그 상자만 숨깁니다.
@@ -103,18 +104,7 @@ export default function MvpStages({ p, m }: { p: Project; m: MvpCase }) {
             <ReelVideo src={m.build.video.src} poster={m.build.video.poster} label={`${p.client} MVP 화면 녹화`} />
           </div>
         )}
-        {has(m.build.screens) && (
-          <ul className="mvp-screens">
-            {m.build.screens!.map((s) => (
-              <li key={s.src} className="rv">
-                <a href={s.src} target="_blank" rel="noopener" aria-label={`${s.alt} 크게 보기`}>
-                  <img src={s.src} alt={s.alt} loading="lazy" />
-                </a>
-                <span>{s.alt}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {has(m.build.screens) && <ScreenSlider screens={m.build.screens!} />}
         <div className="mvp-grid">
           <Box title="핵심 기능" items={m.build.features} />
           <Box title="사용 기술" items={m.build.tech} />
