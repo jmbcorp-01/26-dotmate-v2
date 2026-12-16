@@ -425,82 +425,52 @@ export const projects: Project[] = [
     },
     note: "투자 성과는 시장 상황에 따라 달라질 수 있으며, 이 사례는 특정 수익을 보장하지 않습니다.",
   },
+  // <관리자에서 올린 사례: scripts/sync-admin-portfolio.mjs가 씁니다>
   {
-    "slug": "mvp-batchlab",
-    "client": "초기 스타트업 액셀러레이터 (비공개)",
-    "category": "액셀러레이터",
-    "service": "web",
-    "industry": "액셀러레이터",
-    "year": 2026,
-    "month": 12,
-    "period": "2026년 12월",
-    "title": "모집부터 심사, 보육 지표까지 한 곳에서",
-    "summary": "기수 모집 페이지와 지원서 접수, 심사위원 점수와 순위, 보육 기업 월간 지표를 한 곳에서 관리하는 액셀러레이팅 플랫폼입니다.",
-    "url": "https://dotmate.co.kr/mvp/batchlab/",
     "mvp": true,
-    "problem": [
-      "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다."
-    ],
+    "industry": "액셀러레이터",
     "solution": [
       "지원서 접수와 마감 관리",
       "심사역별 점수 집계와 동점 표시",
       "보육 기업 지표 추이 그래프"
     ],
-    "results": [],
+    "period": "2026년 12월",
+    "url": "https://dotmate.co.kr/mvp/batchlab/",
     "tech": [
       {
-        "title": "웹 앱",
-        "body": "React, TypeScript, 반응형 화면"
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
       }
     ],
+    "problem": [
+      "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다."
+    ],
+    "image": "/portfolio/admin/mvp-batchlab.jpg",
     "mvpCase": {
-      "requirement": {
-        "summary": "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
-      },
       "analysis": {
+        "later": [
+          "투자 검토 파이프라인",
+          "멘토링 일정 예약"
+        ],
         "problem": "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다.",
         "roles": [
           {
-            "name": "창업팀",
-            "body": "모집 공고를 보고 지원서를 냅니다"
+            "body": "모집 공고를 보고 지원서를 냅니다",
+            "name": "창업팀"
           },
           {
-            "name": "심사역",
-            "body": "항목별 점수를 매기고 순위를 봅니다"
+            "body": "항목별 점수를 매기고 순위를 봅니다",
+            "name": "심사역"
           },
           {
-            "name": "운영팀",
-            "body": "보육 기업의 매출·고용 지표를 모읍니다"
+            "body": "보육 기업의 매출·고용 지표를 모읍니다",
+            "name": "운영팀"
           }
         ],
         "scope": [
           "기수 모집 페이지와 지원서",
           "심사 항목별 점수와 자동 순위",
           "보육 기업 월간 지표 입력과 추이"
-        ],
-        "later": [
-          "투자 검토 파이프라인",
-          "멘토링 일정 예약"
-        ]
-      },
-      "design": {
-        "flow": [
-          {
-            "name": "모집 페이지",
-            "body": "일정, 혜택, 선발 기준"
-          },
-          {
-            "name": "지원서",
-            "body": "팀·제품·지표 입력"
-          },
-          {
-            "name": "심사·순위",
-            "body": "심사역 점수 평균으로 정렬"
-          },
-          {
-            "name": "보육 지표",
-            "body": "기업별 월 매출·인원 추이"
-          }
         ]
       },
       "build": {
@@ -509,25 +479,40 @@ export const projects: Project[] = [
           "심사역별 점수 집계와 동점 표시",
           "보육 기업 지표 추이 그래프"
         ],
+        "screens": [
+          {
+            "alt": "모집 페이지",
+            "src": "/portfolio/admin/mvp-batchlab.jpg"
+          },
+          {
+            "alt": "관리자 지원서 목록",
+            "src": "/portfolio/admin/mvp-batchlab-2.jpg"
+          }
+        ],
         "tech": [
           "React",
           "TypeScript",
           "Tailwind CSS"
-        ],
-        "screens": [
-          {
-            "src": "/portfolio/mvp-batchlab.jpg",
-            "alt": "모집 페이지"
-          },
-          {
-            "src": "https://dotmate.co.kr/uploads/portfolio/mvp-batchlab/screen-2.jpg",
-            "alt": "관리자 지원서 목록"
-          }
         ]
       },
-      "review": {
-        "checked": [
-          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+      "design": {
+        "flow": [
+          {
+            "body": "일정, 혜택, 선발 기준",
+            "name": "모집 페이지"
+          },
+          {
+            "body": "팀·제품·지표 입력",
+            "name": "지원서"
+          },
+          {
+            "body": "심사역 점수 평균으로 정렬",
+            "name": "심사·순위"
+          },
+          {
+            "body": "기업별 월 매출·인원 추이",
+            "name": "보육 지표"
+          }
         ]
       },
       "next": {
@@ -536,12 +521,258 @@ export const projects: Project[] = [
           "투자 검토 파이프라인",
           "멘토링 일정 예약"
         ]
+      },
+      "requirement": {
+        "summary": "지원서는 구글폼, 심사는 엑셀, 보육 기업 지표는 메일로 받아 기수마다 정리에 시간이 많이 들었습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
       }
     },
-    "image": "/portfolio/mvp-batchlab.jpg",
-    "ax": true,
-    "metrics": []
+    "results": [],
+    "summary": "기수 모집 페이지와 지원서 접수, 심사위원 점수와 순위, 보육 기업 월간 지표를 한 곳에서 관리하는 액셀러레이팅 플랫폼입니다.",
+    "slug": "mvp-batchlab",
+    "service": "web",
+    "client": "초기 스타트업 액셀러레이터 (비공개)",
+    "month": 12,
+    "year": 2026,
+    "category": "액셀러레이터",
+    "metrics": [],
+    "title": "모집부터 심사, 보육 지표까지 한 곳에서",
+    "ax": true
   },
+  {
+    "mvp": true,
+    "industry": "청년창업센터",
+    "solution": [
+      "예약 겹침과 월 30시간 한도 자동 확인",
+      "대형 공간만 승인제로 운영",
+      "계약 종료 임박 입주사 표시"
+    ],
+    "period": "2026년 12월",
+    "url": "https://dotmate.co.kr/mvp/doyak/",
+    "problem": [
+      "회의실 예약은 단톡방과 엑셀, 입주 계약 만료는 담당자 기억에 의존해 겹침과 누락이 잦았습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-doyak.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "출입 카드 연동",
+          "입주사 성과 보고서"
+        ],
+        "problem": "회의실 예약은 단톡방과 엑셀, 입주 계약 만료는 담당자 기억에 의존해 겹침과 누락이 잦았습니다.",
+        "roles": [
+          {
+            "body": "빈 시간을 보고 회의실을 예약하고 프로그램에 신청합니다",
+            "name": "입주사"
+          },
+          {
+            "body": "세미나실·스튜디오 예약을 승인하고 입주 계약을 관리합니다",
+            "name": "센터 매니저"
+          }
+        ],
+        "scope": [
+          "공간별 30분 단위 예약표",
+          "겹침·월 사용 한도 확인",
+          "프로그램 신청",
+          "관리자 예약 승인, 입주사 계약 D-day"
+        ]
+      },
+      "build": {
+        "features": [
+          "예약 겹침과 월 30시간 한도 자동 확인",
+          "대형 공간만 승인제로 운영",
+          "계약 종료 임박 입주사 표시"
+        ],
+        "screens": [
+          {
+            "alt": "입주사 예약 화면",
+            "src": "/portfolio/admin/mvp-doyak.jpg"
+          },
+          {
+            "alt": "관리자 오늘 현황",
+            "src": "/portfolio/admin/mvp-doyak-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "날짜와 공간을 고르고 빈 칸 선택",
+            "name": "예약"
+          },
+          {
+            "body": "세미나·멘토링 신청",
+            "name": "프로그램"
+          },
+          {
+            "body": "변경·취소",
+            "name": "내 예약"
+          },
+          {
+            "body": "오늘, 예약 승인, 입주사, 프로그램",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "출입 카드 연동",
+          "입주사 성과 보고서"
+        ]
+      },
+      "requirement": {
+        "summary": "회의실 예약은 단톡방과 엑셀, 입주 계약 만료는 담당자 기억에 의존해 겹침과 누락이 잦았습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "입주사가 회의실·스튜디오를 30분 단위로 예약하고, 센터는 승인과 입주 계약, 프로그램을 관리하는 입주사 포털입니다.",
+    "slug": "mvp-doyak",
+    "service": "web",
+    "client": "청년창업센터 (비공개)",
+    "month": 12,
+    "category": "청년창업센터",
+    "year": 2026,
+    "metrics": [],
+    "title": "회의실 예약과 입주사 관리를 한 포털로",
+    "ax": true
+  },
+  {
+    "mvp": true,
+    "industry": "평생학습관",
+    "solution": [
+      "관내 주민 먼저 뽑는 추첨",
+      "취소 즉시 대기 1번 자동 승급과 문자",
+      "출석률로 수료 자동 판정"
+    ],
+    "period": "2026년 12월",
+    "url": "https://dotmate.co.kr/mvp/garam/",
+    "problem": [
+      "인기 강좌는 선착순 접속 경쟁이 심하고, 어르신 수강생은 신청 화면이 어려워 전화 문의가 몰렸습니다."
+    ],
+    "tech": [
+      {
+        "body": "React, TypeScript, 반응형 화면",
+        "title": "웹 앱"
+      }
+    ],
+    "image": "/portfolio/admin/mvp-garam.jpg",
+    "mvpCase": {
+      "analysis": {
+        "later": [
+          "수강료 결제",
+          "강사 정산"
+        ],
+        "problem": "인기 강좌는 선착순 접속 경쟁이 심하고, 어르신 수강생은 신청 화면이 어려워 전화 문의가 몰렸습니다.",
+        "roles": [
+          {
+            "body": "강좌를 골라 추첨·선착순·대기로 신청합니다",
+            "name": "수강생"
+          },
+          {
+            "body": "추첨을 돌리고 출석과 수료를 관리합니다",
+            "name": "담당 주무관"
+          }
+        ],
+        "scope": [
+          "강좌 찾기와 글자 크게 보기",
+          "추첨·선착순·대기 신청",
+          "전화번호로 내 신청 조회",
+          "관내 우선 추첨, 취소 시 대기자 자동 승급",
+          "출석부와 수료"
+        ]
+      },
+      "build": {
+        "features": [
+          "관내 주민 먼저 뽑는 추첨",
+          "취소 즉시 대기 1번 자동 승급과 문자",
+          "출석률로 수료 자동 판정"
+        ],
+        "screens": [
+          {
+            "alt": "강좌 신청 화면",
+            "src": "/portfolio/admin/mvp-garam.jpg"
+          },
+          {
+            "alt": "관리자 강좌·신청자",
+            "src": "/portfolio/admin/mvp-garam-2.jpg"
+          }
+        ],
+        "tech": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS"
+        ]
+      },
+      "design": {
+        "flow": [
+          {
+            "body": "요일·대상·분야로 찾기",
+            "name": "강좌 목록"
+          },
+          {
+            "body": "신청 방식과 남은 자리",
+            "name": "강좌 상세"
+          },
+          {
+            "body": "추첨 결과와 대기 순번",
+            "name": "내 신청"
+          },
+          {
+            "body": "강좌·신청자, 추첨, 출석·수료",
+            "name": "관리자"
+          }
+        ]
+      },
+      "next": {
+        "outcome": "declined",
+        "roadmap": [
+          "수강료 결제",
+          "강사 정산"
+        ]
+      },
+      "requirement": {
+        "summary": "인기 강좌는 선착순 접속 경쟁이 심하고, 어르신 수강생은 신청 화면이 어려워 전화 문의가 몰렸습니다. 이 문제를 줄이는 화면을 먼저 MVP로 확인하고 싶다는 요구입니다."
+      },
+      "review": {
+        "checked": [
+          "사용자 화면과 관리자 화면을 실제 데이터 흐름대로 확인"
+        ]
+      }
+    },
+    "results": [],
+    "summary": "큰 글씨로 강좌를 찾고 신청하며, 관내 우선 추첨과 대기 순번, 출석과 수료까지 처리하는 평생학습관 수강 신청 시스템입니다.",
+    "slug": "mvp-garam",
+    "service": "web",
+    "client": "지자체 평생학습관 (비공개)",
+    "month": 12,
+    "year": 2026,
+    "category": "평생학습관",
+    "metrics": [],
+    "title": "어르신도 쉽게 쓰는 강좌 신청과 추첨",
+    "ax": true
+  },
+  // </관리자에서 올린 사례>
 ];
 
 /** 최신순 정렬 */
