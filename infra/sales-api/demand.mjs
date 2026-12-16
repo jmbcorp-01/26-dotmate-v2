@@ -177,6 +177,12 @@ async function fromKstartup(key) {
       console.log("demand kstartup", base.split("/").slice(-2).join("/"), r.status, r.text.slice(0, 200));
       continue;
     }
+    const errMsg = data?.OpenAPI_ServiceResponse?.cmmMsgHeader?.errMsg || (r.status >= 400 ? `http_${r.status}` : "");
+    if (errMsg) {
+      lastErr = /NOT_REGISTERED/.test(errMsg) ? "kstartup_not_registered" : /LIMITED|EXCEEDS/.test(errMsg) ? "kstartup_limit" : "kstartup_error";
+      console.log("demand kstartup", base.split("/").slice(-2).join("/"), r.status, errMsg);
+      continue;
+    }
     const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data?.response?.body?.items?.item) ? data.response.body.items.item : [];
     for (const o of rows) out.push(kstartupItem(o));
     return out;
