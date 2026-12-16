@@ -103,7 +103,7 @@ function FarmerApp({ orders, ships, setShips, paid }: S) {
   const gross = month.reduce((a, s) => a + amount(s), 0);
   return (
     <div className="min-h-dvh bg-[#eef1ec] md:py-8">
-      <div className="mx-auto min-h-dvh max-w-[430px] bg-background pb-28 md:min-h-[calc(100dvh-4rem)] md:rounded-[28px] md:shadow-xl">
+      <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-background pb-28 md:h-[calc(100dvh-4rem)] md:min-h-0 md:overflow-y-auto md:pb-0 md:rounded-[28px] md:shadow-xl">
         <header className="relative h-40 overflow-hidden md:rounded-t-[28px]">
           <img src={farmerImg} alt="" className="absolute inset-0 size-full object-cover object-[50%_30%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/10" />
@@ -219,7 +219,7 @@ function FarmerApp({ orders, ships, setShips, paid }: S) {
           </div>
         )}
 
-        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-w-[430px] grid-cols-3 border-t bg-white pb-[env(safe-area-inset-bottom)] md:bottom-8 md:rounded-b-[28px]">
+        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-w-[430px] grid-cols-3 border-t bg-white pb-[env(safe-area-inset-bottom)] md:sticky md:mt-auto md:w-full">
           {(
             [
               ["ship", "출하 등록", Plus],
