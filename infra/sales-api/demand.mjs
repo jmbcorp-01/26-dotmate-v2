@@ -21,7 +21,9 @@ import { normOrg } from "./bids.mjs";
 export const DEMAND_KINDS = ["투자 유치", "지원사업 선정", "개발자 채용", "외주 의뢰", "지원사업 공고", "기타"];
 // 지원사업 공고: 기업 신호는 아니지만, 선정 기업이 곧 개발을 맡기거나(창업패키지·팁스) 닷메이트가 공급기업으로 들어갈 수 있는(바우처) 공고입니다. AI를 쓰지 않습니다.
 const PROGRAM_RE = /창업\s*패키지|창업도약|팁스|TIPS|바우처|사업화|디지털|플랫폼|소프트웨어|SW|앱|애플리케이션|개발|비대면|스마트|AI|인공지능|데이터|시제품|MVP|고도화/i;
-const PROGRAM_NOISE_RE = /교육생|아카데미|입주|공간|멘토링|네트워킹|행사|박람회|설명회|경진대회|공모전|해외|글로벌|채용박람회|융자|보증|대출/;
+// K-Startup 지원분야(supt_biz_clsfc) 중 개발 외주와 먼 것
+const PROGRAM_CLASS_NOISE_RE = /행사ㆍ네트워크|시설ㆍ공간ㆍ보육|멘토링ㆍ컨설팅ㆍ교육|인력|융자/;
+const PROGRAM_NOISE_RE = /주관기관|운영기관|수행기관|운영사|위탁기관|부트캠프|교육생|아카데미|입주|공간|멘토링|네트워킹|행사|박람회|설명회|경진대회|공모전|해외|글로벌|채용박람회|융자|보증|대출/;
 export const DEMAND_STATUS = { new: "새 신호", star: "관심", contacted: "연락함", skip: "제외" };
 
 export const DEFAULT_FEEDS = ["https://platum.kr/feed", "https://www.venturesquare.net/feed"];
@@ -233,7 +235,7 @@ async function fromBizinfo(key) {
 export function programFits(x, today = kstDate()) {
   if (x.deadline && x.deadline < today) return false;
   const t = `${x.title} ${x.text || ""}`;
-  return PROGRAM_RE.test(t) && !PROGRAM_NOISE_RE.test(x.title);
+  return PROGRAM_RE.test(t) && !PROGRAM_NOISE_RE.test(x.title) && !PROGRAM_CLASS_NOISE_RE.test(x.text || "");
 }
 
 // 운영 점검용: 출처마다 몇 건이 오고 첫 원본이 어떻게 생겼는지 (Lambda를 {"job":"demand-probe"}로 직접 호출할 때만)
