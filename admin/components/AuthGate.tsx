@@ -63,6 +63,7 @@ const NAV: { label: string; items: { href: string; label: string }[] }[] = [
       { href: "/inquiry/", label: "문의 등록" },
       { href: "/import/", label: "일괄 등록" },
       { href: "/settings/", label: "견적 설정" },
+      { href: "/ai-budget/", label: "AI 예산" },
     ],
   },
 ];

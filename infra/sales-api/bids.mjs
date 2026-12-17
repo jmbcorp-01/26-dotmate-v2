@@ -298,7 +298,7 @@ export function makeBidRoutes(ctx) {
   const aiLeft = async () => {
     if (!AI_KEY) return false;
     const u = await aiUsage();
-    return u.usd < AI_MONTHLY_USD;
+    return u.usd < u.cap;
   };
 
   // 타겟 기업(직접 관리) + 타겟 DB(국민연금 사업장, 마지막 불러오기분) 이름표
@@ -382,7 +382,7 @@ export function makeBidRoutes(ctx) {
       if (i && Date.now() - started > 60_000) break;
       await Promise.all(list.slice(i, i + 4).map(one));
     }
-    if (cost) await addAiUsage(cost);
+    if (cost) await addAiUsage(cost, "signals");
     // 90일 지난 신호 정리 (관심 표시한 것은 남김)
     const cut = new Date(Date.now() - 90 * 86400_000).toISOString();
     const stale = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "SIGNAL" } })).filter((x) => x.status !== "star" && String(x.foundAt) < cut);
@@ -505,7 +505,7 @@ export function makeBidRoutes(ctx) {
     } else if (useWeb && !AI_KEY) errors.push({ source: "web", code: "ai_key_missing" });
     else if (useWeb) errors.push({ source: "web", code: "ai_budget" });
     await Promise.all(tasks);
-    if (aiCost) await addAiUsage(aiCost);
+    if (aiCost) await addAiUsage(aiCost, "bids");
 
     // 3) 저장
     const at = now();
