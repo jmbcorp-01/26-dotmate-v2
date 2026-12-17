@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/api";
 
 type Usage = { month: string; usd: number; calls: number; cap: number; by: Record<string, number> };
-type Budget = { usage: Usage; defaultCap: number; setBy?: string; setAt?: string; months: { month: string; usd: number; calls: number }[] };
+type Budget = { usage: Usage; defaultCap: number; models: Record<string, string>; modelOptions: Record<string, { label: string; price: [number, number] }>; setBy?: string; setAt?: string; months: { month: string; usd: number; calls: number }[] };
 
 // 화면에 원화로 대략 보여 줄 때 쓰는 환율 (정확한 청구액은 Anthropic 콘솔 기준)
 const KRW_PER_USD = 1450;
@@ -19,7 +19,7 @@ const KIND: Record<string, string> = {
   bids: "입찰 수집",
   signals: "타겟 기업 개발 신호",
   demand: "수요 신호",
-  etc: "기능 구분 전 사용분",
+  etc: "기타 (점검 호출 등)",
 };
 
 export default function AiBudgetPage() {
@@ -27,12 +27,14 @@ export default function AiBudgetPage() {
   const [cap, setCap] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [models, setModels] = useState<Record<string, string>>({});
 
   async function load() {
     try {
       const r = await api<Budget>("/ai/budget");
       setData(r);
       setCap(String(r.usage.cap));
+      setModels(r.models || {});
     } catch (e) {
       setMsg({ ok: false, text: errorText(e) });
     }
@@ -50,6 +52,20 @@ export default function AiBudgetPage() {
       await api("/ai/budget", { method: "PUT", body: { monthlyUsd: v } });
       await load();
       setMsg({ ok: true, text: `월 한도를 $${v}로 바꿨습니다. 바로 적용됩니다.` });
+    } catch (e) {
+      setMsg({ ok: false, text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveModels() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api("/ai/budget", { method: "PUT", body: { models } });
+      await load();
+      setMsg({ ok: true, text: "기능별 모델을 저장했습니다. 다음 AI 호출부터 적용됩니다." });
     } catch (e) {
       setMsg({ ok: false, text: errorText(e) });
     } finally {
@@ -106,6 +122,47 @@ export default function AiBudgetPage() {
               저장하면 바로 적용됩니다. 서버 기본값은 ${data.defaultCap}입니다.
               {data.setAt && ` 마지막 변경 ${new Date(data.setAt).toLocaleString("ko-KR")}${data.setBy ? ` (${data.setBy})` : ""}.`} 원화는 1달러 {KRW_PER_USD.toLocaleString()}원으로 어림한 값이고, 실제 청구는 Anthropic 콘솔에서 확인하세요.
             </p>
+          </section>
+
+          <section className="card" style={{ marginBottom: 16 }}>
+            <div className="spread">
+              <h2 style={{ margin: 0, fontSize: 16 }}>기능별 모델</h2>
+              <button className="btn" disabled={busy} onClick={saveModels}>
+                모델 저장
+              </button>
+            </div>
+            <p className="small muted" style={{ margin: "6px 0 10px" }}>
+              Opus가 가장 정확하고 비쌉니다. Sonnet은 Opus의 절반, Haiku는 약 1/40 요금입니다. 결과가 아쉬우면 한 단계 올려 보세요. 웹 검색은 모델과 상관없이 1회 $0.01입니다.
+            </p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>기능</th>
+                    <th>모델</th>
+                    <th>이번 달 사용액</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.keys(models).map((k) => (
+                    <tr key={k}>
+                      <td>{KIND[k] || k}</td>
+                      <td>
+                        <select aria-label={`${KIND[k] || k} 모델`} value={models[k]} onChange={(e) => setModels({ ...models, [k]: e.target.value })}>
+                          {Object.entries(data.modelOptions || {}).map(([id, m]) => (
+                            <option key={id} value={id}>
+                              {m.label} (${m.price[0]} / ${m.price[1]})
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>${(u.by[k] || 0).toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="small muted" style={{ marginTop: 6 }}>괄호 안은 100만 토큰당 입력 / 출력 요금(달러)입니다.</p>
           </section>
 
           <section className="card" style={{ marginBottom: 16 }}>

@@ -427,10 +427,18 @@ async function lookupRoutes(method, id, body, user) {
 const month = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7); // 한국 시간 기준 월
 
 // 월 한도: 관리자 화면에서 정한 값(pk=SETTINGS sk=ai) → 없으면 Lambda 환경 변수 AI_MONTHLY_USD
+async function aiSettings() {
+  return (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "ai" } }))).Item || {};
+}
 async function aiCap() {
-  const r = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "ai" } }));
-  const v = Number(r.Item?.monthlyUsd);
+  const v = Number((await aiSettings()).monthlyUsd);
   return v > 0 ? v : AI_MONTHLY_USD;
+}
+// 기능별 모델 (관리자 AI 예산 화면). 저장값이 없거나 잘못된 기능은 기본값
+async function aiModels() {
+  const { MODELS, DEFAULT_MODELS } = await import("./ai-score.mjs");
+  const saved = (await aiSettings()).models || {};
+  return Object.fromEntries(Object.entries(DEFAULT_MODELS).map(([k, v]) => [k, MODELS[saved[k]] ? saved[k] : v]));
 }
 
 async function aiUsage() {
@@ -448,22 +456,35 @@ async function addAiUsage(usd, kind = "etc") {
 }
 
 async function aiBudgetRoutes(method, body, user) {
+  const { MODELS } = await import("./ai-score.mjs");
   if (method === "GET") {
     const months = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "AIUSAGE" }, ScanIndexForward: false });
-    const set = (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "ai" } }))).Item;
+    const set = await aiSettings();
     return {
       usage: await aiUsage(),
       defaultCap: AI_MONTHLY_USD,
-      setBy: set?.by,
-      setAt: set?.updatedAt,
+      models: await aiModels(),
+      modelOptions: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { label: m.label, price: m.price }])),
+      setBy: set.by,
+      setAt: set.updatedAt,
       months: months.slice(0, 12).map((m) => ({ month: m.sk, usd: m.usd || 0, calls: m.calls || 0 })),
     };
   }
   if (method === "PUT") {
-    const v = Math.round(Number(body?.monthlyUsd) * 100) / 100;
-    if (!(v >= 1 && v <= 1000)) throw new HttpError(400, "bad_input");
-    await db.send(new PutCommand({ TableName: TABLE, Item: { pk: "SETTINGS", sk: "ai", monthlyUsd: v, by: user.email, updatedAt: now() } }));
-    return { usage: await aiUsage() };
+    const prev = await aiSettings();
+    const item = { ...prev, pk: "SETTINGS", sk: "ai", by: user.email, updatedAt: now() };
+    if (body?.monthlyUsd !== undefined) {
+      const v = Math.round(Number(body.monthlyUsd) * 100) / 100;
+      if (!(v >= 1 && v <= 1000)) throw new HttpError(400, "bad_input");
+      item.monthlyUsd = v;
+    }
+    if (body?.models && typeof body.models === "object") {
+      const cur = await aiModels();
+      for (const [k, v] of Object.entries(body.models)) if (k in cur && MODELS[v]) cur[k] = v;
+      item.models = cur;
+    }
+    await db.send(new PutCommand({ TableName: TABLE, Item: item }));
+    return { usage: await aiUsage(), models: await aiModels() };
   }
   throw new HttpError(405, "method_not_allowed");
 }
@@ -1040,7 +1061,43 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   throw new HttpError(404, "not_found");
 }
 
+// 어느 AI 기능의 요청인지: 모델 선택과 사용액 구분에 씁니다.
+function aiKindOf(event) {
+  if (!event?.requestContext) {
+    const j = String(event?.job || "");
+    return j === "bids" ? "bids" : j === "signals" ? "signals" : j.startsWith("demand") ? "demand" : null;
+  }
+  if ((event.requestContext.http?.method || "GET") === "GET") return null;
+  const seg = (event.rawPath || "/").split("/").filter(Boolean);
+  if (seg[0] === "bids") return seg[1] === "signals" ? "signals" : "bids";
+  if (seg[0] === "demand") return "demand";
+  if (seg[0] === "outreach") return "outreach";
+  if (seg[0] === "proposals") return "proposal";
+  if (seg[0] === "portfolio") return "portfolio";
+  if (seg[0] === "companies" && seg[2] === "ai-score") return "score";
+  if (seg[0] === "companies" && seg[2] === "prep") return "prep";
+  return null;
+}
+
 export const handler = async (event) => {
+  const kind = aiKindOf(event);
+  if (!kind) return handle(event);
+  const [{ aiCtx }, models] = await Promise.all([import("./ai-score.mjs"), aiModels()]);
+  return aiCtx.run({ kind, model: models[kind] }, () => handle(event));
+};
+
+async function handle(event) {
+  // 운영 점검용(IAM으로 직접 호출할 때만): 모델 하나로 짧은 호출 (웹 검색 포함 여부 선택). 1센트 안팎
+  if (event?.job === "ai-test" && !event.requestContext) {
+    const { aiCtx } = await import("./ai-score.mjs");
+    const { ask, webSearch } = await import("./outreach-ai.mjs");
+    const schema = { type: "object", properties: { answer: { type: "string" } }, required: ["answer"], additionalProperties: false };
+    return aiCtx.run({ kind: "test", model: event.model || "haiku" }, async () => {
+      const r = await ask({ apiKey: AI_KEY, system: "짧게 한국어로 답합니다.", input: "닷메이트(dotmate.co.kr)는 어떤 회사인지 한 문장으로", schema, tools: event.web ? [webSearch(1)] : [], maxTokens: 2000 });
+      await addAiUsage(r.cost, "etc");
+      return { model: r.model, out: r.out, cost: r.cost, searches: r.searches };
+    });
+  }
   // 매일 09:00 예약 실행 (EventBridge 규칙 dotmate-bids-daily). Function URL 요청에는 requestContext가 있어 여기로 오지 않습니다.
   if (event?.job === "bids" && !event.requestContext) {
     const run = await bids().collect("schedule");
