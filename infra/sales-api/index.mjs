@@ -1093,7 +1093,7 @@ async function handle(event) {
     const { ask, webSearch } = await import("./outreach-ai.mjs");
     const schema = { type: "object", properties: { answer: { type: "string" } }, required: ["answer"], additionalProperties: false };
     return aiCtx.run({ kind: "test", model: event.model || "haiku" }, async () => {
-      const r = await ask({ apiKey: AI_KEY, system: "짧게 한국어로 답합니다.", input: "닷메이트(dotmate.co.kr)는 어떤 회사인지 한 문장으로", schema, tools: event.web ? [webSearch(1)] : [], maxTokens: 2000 });
+      const r = await ask({ apiKey: AI_KEY, system: String(event.system || "짧게 한국어로 답합니다."), input: String(event.input || "닷메이트(dotmate.co.kr)는 어떤 회사인지 한 문장으로"), schema, tools: event.web ? [webSearch(1)] : [], maxTokens: 2000 });
       await addAiUsage(r.cost, "etc");
       return { model: r.model, out: r.out, cost: r.cost, searches: r.searches };
     });
