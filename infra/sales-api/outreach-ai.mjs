@@ -1,7 +1,7 @@
 // 홍보 대상(아웃바운드 발굴)용 Claude 호출: 묶음 추천, 모이는 곳 찾기(웹 검색), 제안 메일 초안, 메인 화면 시안.
 // 사실은 출처가 있는 것만, 연락처는 회사·채널이 업무용으로 공개한 것만 다룹니다.
 import Anthropic from "@anthropic-ai/sdk";
-import { AI_MODEL, AiError, costUsd } from "./ai-score.mjs";
+import { AiError, costUsd, currentModel, fallbackOpts } from "./ai-score.mjs";
 
 const SEARCH_USD = 0.01; // 웹 검색 1회 ($10 / 1,000회)
 
@@ -57,7 +57,7 @@ export async function ask({ apiKey, system, input, schema, tools = [], maxTokens
   try {
     for (let turn = 0; turn < 4; turn++) {
       res = await c.messages.create({
-        model: AI_MODEL,
+        model: currentModel(),
         max_tokens: maxTokens,
         output_config: { effort: "low", format: { type: "json_schema", schema } },
         ...(tools.length ? { tools } : {}),

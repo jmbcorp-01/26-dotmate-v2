@@ -261,7 +261,7 @@ export function makeDemandRoutes(ctx) {
       await db.send(new BatchWriteCommand({ RequestItems: { [TABLE]: keys.slice(i, i + 25).map((Key) => ({ DeleteRequest: { Key } })) } }));
     }
   }
-  const aiLeft = async () => (AI_KEY ? (await aiUsage()).usd < AI_MONTHLY_USD : false);
+  const aiLeft = async () => (AI_KEY ? ((u) => u.usd < u.cap)(await aiUsage()) : false);
 
   async function settings() {
     const r = (await get("SETTINGS", "demand")) || {};
@@ -416,7 +416,7 @@ export function makeDemandRoutes(ctx) {
         }
       }
     }
-    if (aiCost) await addAiUsage(aiCost);
+    if (aiCost) await addAiUsage(aiCost, "demand");
 
     // 4) 이미 있는 신호는 그대로(상태 유지), 타겟 기업과 이름이 같으면 연결 표시
     const have = new Set(existing.map((x) => x.sk));

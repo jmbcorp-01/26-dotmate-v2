@@ -1,7 +1,7 @@
 // 포트폴리오 초안: 관리자가 넣은 기본 정보(고객, 주소, 한 줄 설명, 메모)와 공개 사이트를 읽어
 // 홈페이지 포트폴리오 형식(문제, 해법, 성과, 사용 기술)으로 한국어 초안을 만듭니다. 버튼을 누를 때만 실행합니다.
 import Anthropic from "@anthropic-ai/sdk";
-import { AI_MODEL, AiError, costUsd } from "./ai-score.mjs";
+import { AiError, costUsd, currentModel, fallbackOpts } from "./ai-score.mjs";
 
 const SYSTEM = `당신은 개발 회사 닷메이트의 포트폴리오 작성자입니다.
 닷메이트는 2017년부터 웹, 앱, 쇼핑몰, 사내 시스템을 만들어 온 개발 회사이고, 요구사항을 받으면 계약 전에 정식 개발과 같은 절차(요구사항 → 분석 → 설계·계획 → 제작)로 MVP를 먼저 만들어 보여 주고, 본 계약 후 같은 팀이 본 개발과 운영까지 맡습니다.
@@ -105,7 +105,7 @@ export async function draftPortfolio({ apiKey, basics, examples = [], fetchPages
   try {
     for (let turn = 0; turn < 3; turn++) {
       res = await client.messages.create({
-        model: AI_MODEL,
+        model: currentModel(),
         max_tokens: 6000,
         output_config: { effort: "low", format: { type: "json_schema", schema: basics.mvp ? MVP_SCHEMA : SCHEMA } },
         tools: fetchPages && (basics.url || basics.mvpUrl) ? [{ type: "web_fetch_20260209", name: "web_fetch", max_uses: 2 }] : undefined,

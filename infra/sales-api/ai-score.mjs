@@ -1,11 +1,24 @@
 // AI 점수 초안: 기업 정보와 최근 활동 기록을 보고 전략 문서 03장 6개 항목(합계 100점)에 점수와 근거를 매깁니다.
 // 대표님이 확인하고 고치는 "초안"이라 기업 점수에 바로 쓰지 않고 따로 저장합니다.
 import Anthropic from "@anthropic-ai/sdk";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 export const AI_MODEL = "claude-opus-5-5";
-// claude-opus-5-5 요금 (USD / 100만 토큰)
-const PRICE_IN = 4;
-const PRICE_OUT = 20;
+// 관리자 AI 예산 화면에서 기능별로 고르는 모델과 요금 (USD / 100만 토큰, [입력, 출력])
+export const MODELS = {
+  opus: { id: "claude-opus-5-5", label: "Opus 5.5", price: [4, 20] },
+  sonnet: { id: "claude-sonnet-5-5", label: "Sonnet 5.5", price: [2, 10] },
+  // Haiku는 한 요청의 입력이 10만 토큰을 넘으면 $0.50 / $2.50
+  haiku: { id: "claude-haiku-5-5", label: "Haiku 5.5", price: [0.1, 0.5], longPrice: [0.5, 2.5] },
+};
+// 기능별 기본 모델 (2026-12-17 결정: 제안서만 Opus, 조사·분류는 Haiku, 초안·발굴은 Sonnet)
+export const DEFAULT_MODELS = { proposal: "opus", prep: "haiku", score: "haiku", portfolio: "sonnet", outreach: "sonnet", bids: "haiku", signals: "haiku", demand: "haiku" };
+
+// 요청마다 어느 기능인지(kind)와 쓸 모델을 담아 둡니다. index.mjs가 라우트·예약 작업 단위로 채웁니다.
+export const aiCtx = new AsyncLocalStorage();
+const current = () => MODELS[aiCtx.getStore()?.model] || MODELS.opus;
+export const currentModel = () => current().id;
+export const fallbackOpts = () => (current() === MODELS.haiku ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
 
 const ITEMS = [
   ["legacy", 20, "기존 시스템 노후화", "홈페이지·쇼핑몰·사내 시스템이 오래됐거나 수작업·엑셀 의존이 클수록 높게"],
@@ -74,7 +87,12 @@ function describe(company, activities, contacts) {
   return lines.filter(Boolean).join("\n");
 }
 
-export const costUsd = (usage) => ((usage?.input_tokens || 0) * PRICE_IN + (usage?.output_tokens || 0) * PRICE_OUT) / 1e6;
+export const costUsd = (usage) => {
+  const m = current();
+  const inTok = (usage?.input_tokens || 0) + (usage?.cache_read_input_tokens || 0) + (usage?.cache_creation_input_tokens || 0);
+  const [pin, pout] = m.longPrice && inTok > 100_000 ? m.longPrice : m.price;
+  return ((usage?.input_tokens || 0) * pin + (usage?.output_tokens || 0) * pout) / 1e6;
+};
 
 export class AiError extends Error {
   constructor(code) {
@@ -91,10 +109,9 @@ export async function scoreCompany({ apiKey, company, activities = [], contacts 
   let res;
   try {
     res = await client.beta.messages.create({
-      model: AI_MODEL,
+      model: currentModel(),
       max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      ...fallbackOpts(),
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
       system: SYSTEM,
       messages: [{ role: "user", content: describe(company, activities, contacts) }],

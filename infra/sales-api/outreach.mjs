@@ -142,15 +142,15 @@ export function makeOutreachRoutes(ctx) {
   // ---------- AI 공통 ----------
   async function withAi(fn) {
     const usage = await aiUsage();
-    if (usage.usd >= AI_MONTHLY_USD) throw new HttpError(429, "ai_budget");
+    if (usage.usd >= usage.cap) throw new HttpError(429, "ai_budget");
     const { AiError } = await import("./ai-score.mjs");
     try {
       const r = await fn();
-      await addAiUsage(r.cost || 0);
+      await addAiUsage(r.cost || 0, "outreach");
       return r;
     } catch (e) {
       if (e instanceof AiError) {
-        if (e.cost) await addAiUsage(e.cost);
+        if (e.cost) await addAiUsage(e.cost, "outreach");
         throw new HttpError(e.code === "ai_key_missing" ? 503 : 502, e.code);
       }
       throw e;
