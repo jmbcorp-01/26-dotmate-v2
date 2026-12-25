@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { AlertTriangle, Building2, FileText, Landmark, LogOut, Minus, Package, Plus, Receipt, RotateCcw, Search, ShoppingBag, Trash2, Warehouse } from "lucide-react";
 import { dayOffset, md, num, useHashRoute, useStored, wd, won, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -95,8 +96,7 @@ function Shop(p: ShopProps) {
       <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
         <Wrap className="flex h-16 items-center gap-6">
           <button onClick={() => (setCat("전체"), p.go("shop"))} className="flex cursor-pointer items-baseline gap-2">
-            <b className="text-[22px] tracking-tight text-primary">향단</b>
-            <span className="text-[13px] text-muted-foreground">불교용품</span>
+            <Logo v="flame" label="향단" />
           </button>
           <nav className="scroll-x hidden gap-1 md:flex">
             {["전체", ...CATS].map((c) => (
@@ -459,7 +459,7 @@ function Admin(p: AdminProps) {
   ];
   const titles: Record<string, string> = { orders: "주문", quotes: "견적", stock: "재고", ar: "사찰 미수금" };
   return (
-    <AdminShell brand="향단" sub="판매·납품 관리" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/shop")}>쇼핑몰 보기</Button>}>
+    <AdminShell brand="향단" logo="flame" sub="판매·납품 관리" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/shop")}>쇼핑몰 보기</Button>}>
       {p.tab === "quotes" ? <Quotes {...p} /> : p.tab === "stock" ? <Stock {...p} /> : p.tab === "ar" ? <AR /> : <Orders {...p} />}
     </AdminShell>
   );

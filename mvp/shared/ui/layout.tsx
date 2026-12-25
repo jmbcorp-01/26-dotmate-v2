@@ -2,6 +2,7 @@ import * as React from "react";
 import { RotateCcw, type LucideIcon } from "lucide-react";
 import { Toaster } from "sonner";
 import { cn } from "./cn";
+import { Logo, type MarkId } from "./logo";
 
 export const Wrap = ({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) => (
   <div id={id} className={cn("mx-auto max-w-6xl px-5", className)}>
@@ -26,6 +27,7 @@ export function AdminShell({
   brand,
   sub,
   mark,
+  logo,
   nav,
   active,
   base,
@@ -39,6 +41,7 @@ export function AdminShell({
   brand: string;
   sub: string;
   mark?: React.ReactNode;
+  logo?: MarkId;
   nav: NavItem[];
   active: string;
   base: string;
@@ -53,11 +56,20 @@ export function AdminShell({
     <div className="min-h-dvh bg-[#f7f8fa] md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <aside className={cn("flex flex-col border-r md:sticky md:top-0 md:h-dvh", dark ? "border-transparent bg-primary text-white" : "bg-white")}>
         <div className="flex items-center gap-2.5 px-5 py-5">
-          {mark ?? <span className={cn("grid size-8 place-items-center rounded-[9px] text-[15px] font-bold", dark ? "bg-white text-primary" : "bg-primary text-white")}>{brand[0]}</span>}
-          <div className="leading-tight">
-            <b className="text-[15px]">{brand}</b>
-            <p className={cn("text-xs", dark ? "text-white/60" : "text-muted-foreground")}>{sub}</p>
-          </div>
+          {logo ? (
+            <>
+              <Logo v={logo} label={brand} className={dark ? "text-white" : undefined} />
+              <b className="text-[15px]">{sub}</b>
+            </>
+          ) : (
+            <>
+              {mark ?? <span className={cn("grid size-8 place-items-center rounded-[9px] text-[15px] font-bold", dark ? "bg-white text-primary" : "bg-primary text-white")}>{brand[0]}</span>}
+              <div className="leading-tight">
+                <b className="text-[15px]">{brand}</b>
+                <p className={cn("text-xs", dark ? "text-white/60" : "text-muted-foreground")}>{sub}</p>
+              </div>
+            </>
+          )}
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-0.5 md:pb-0">
           {nav.map((n) => {

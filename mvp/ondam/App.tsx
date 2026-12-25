@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import {
   Bell,
   CalendarCheck,
@@ -93,8 +94,8 @@ function Home({ consults, setConsults, entries }: { consults: Consult[]; setCons
     <div className="pb-20">
       <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
         <Wrap className="flex h-16 items-center justify-between">
-          <a href="#/home" className="text-[19px] font-bold tracking-tight">
-            온담 레지던스
+          <a href="#/home" className="flex items-center">
+            <Logo v="frame" label="온담 레지던스" />
           </a>
           <nav className="hidden items-center gap-7 text-[15px] font-medium text-muted-foreground md:flex">
             <a href="#app" className="hover:text-foreground">보호자 앱</a>

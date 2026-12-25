@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { AlertTriangle, Check, ClipboardList, PackageCheck, Plus, Receipt, School as SchoolIcon, Smartphone, Sprout, Truck, Wallet } from "lucide-react";
 import { dayOffset, md, num, useHashRoute, useStored, wd, won, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -266,10 +267,8 @@ function SchoolPage({ orders, alloc, ships }: S) {
     <div className="min-h-dvh bg-[#f7f8f6] pb-24">
       <header className="border-b bg-white">
         <Wrap className="flex h-16 items-center gap-3">
-          <span className="grid size-8 place-items-center rounded-[9px] bg-primary text-white">
-            <Sprout className="size-4.5" />
-          </span>
-          <b>푸른들 급식 발주</b>
+          <Logo v="sprout" label="푸른들" />
+          <b>급식 발주</b>
           <span className="ml-auto text-[14px] text-muted-foreground">
             {MY_SCHOOL.name} · 영양교사 {MY_SCHOOL.dietitian}
           </span>
@@ -400,7 +399,7 @@ function Admin(p: S & { tab: string; reset: () => void }) {
   ];
   const titles: Record<string, string> = { supply: "수급 현황", inbound: "입고 검수", dispatch: "배분·배송", settle: "농가 정산" };
   return (
-    <AdminShell brand="푸른들" sub="공공급식지원센터" mark={<span className="grid size-8 place-items-center rounded-[9px] bg-primary text-white"><Sprout className="size-4.5" /></span>} nav={nav} active={p.tab} base="admin" onReset={p.reset} title={<span>{titles[p.tab] ?? ""} <span className="ml-1 text-[14px] font-normal text-muted-foreground">{dl(DELIVERY)} 납품</span></span>}>
+    <AdminShell brand="푸른들" sub="공공급식지원센터" logo="sprout" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={<span>{titles[p.tab] ?? ""} <span className="ml-1 text-[14px] font-normal text-muted-foreground">{dl(DELIVERY)} 납품</span></span>}>
       <div className="pb-16">{p.tab === "inbound" ? <Inbound {...p} /> : p.tab === "dispatch" ? <Dispatch {...p} /> : p.tab === "settle" ? <Settle {...p} /> : <Supply {...p} />}</div>
     </AdminShell>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { CalendarHeart, ChevronRight, ClipboardList, HeartHandshake, Home, MapPin, Search, Smartphone, Sparkles, UserPlus, Users } from "lucide-react";
 import { dayOffset, md, useHashRoute, useStored, wd, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -78,7 +79,7 @@ function MemberApp({ families, events, setEvents }: P) {
       <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-background pb-28 md:h-[calc(100dvh-4rem)] md:min-h-0 md:overflow-y-auto md:pb-0 md:rounded-[28px] md:shadow-xl">
         <header className="flex items-center justify-between px-5 pt-6 pb-3">
           <div>
-            <p className="text-[13px] text-muted-foreground">한빛숲교회</p>
+            <Logo v="sun" label="한빛숲교회" className="mb-1 size-6" />
             <p className="text-[20px] font-bold">
               {me.head} {me.members[0].role}님
             </p>
@@ -238,7 +239,7 @@ function Admin(p: P & { tab: string; reset: () => void }) {
   ];
   const titles: Record<string, string> = { families: "교적", newcomers: "새가족", groups: "목장", visits: "심방", events: "행사" };
   return (
-    <AdminShell brand="한빛숲교회" sub="교적·목양" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""}>
+    <AdminShell brand="한빛숲교회" logo="sun" sub="교적·목양" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""}>
       <div className="pb-16">{p.tab === "newcomers" ? <Newcomers {...p} /> : p.tab === "groups" ? <Groups {...p} /> : p.tab === "visits" ? <Visits {...p} /> : p.tab === "events" ? <Events {...p} /> : <Families {...p} />}</div>
     </AdminShell>
   );

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Toaster, toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { AlertTriangle, Boxes, Check, ChevronLeft, ChevronRight, FileSpreadsheet, LayoutDashboard, PackageCheck, Receipt, RotateCcw, Search, ShoppingCart, Truck, Upload as UploadIcon } from "lucide-react";
 import { dayOffset, md, num, useHashRoute, useStored, wd, won, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -33,11 +34,8 @@ export default function App() {
     <div className="min-h-dvh md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="flex flex-col border-r bg-white md:sticky md:top-0 md:h-dvh">
         <div className="flex items-center gap-2.5 px-5 py-5">
-          <span className="grid size-8 place-items-center rounded-[9px] bg-primary text-[15px] font-bold text-white">하</span>
-          <div className="leading-tight">
-            <b className="text-[15px]">하루살림</b>
-            <p className="text-xs text-muted-foreground">운영센터</p>
-          </div>
+          <Logo v="stack" label="하루살림" />
+          <b className="text-[15px]">운영센터</b>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 md:block md:space-y-0.5">
           {NAV.map((n) => {

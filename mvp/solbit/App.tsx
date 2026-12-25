@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { AlertTriangle, ArrowLeft, BedDouble, ClipboardList, Globe, LayoutDashboard, ListOrdered, MapPin, Phone, Search, Users } from "lucide-react";
 import { dayOffset, md, useHashRoute, useStored, wd, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -73,10 +74,7 @@ function Site({ rooms, wait, setWait }: S) {
     <div className="min-h-dvh bg-background pb-24">
       <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
         <Wrap className="flex h-16 items-center gap-6">
-          <b className="flex items-center gap-2 text-[17px]">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary text-[14px] text-white">솔</span>
-            솔빛요양그룹
-          </b>
+          <Logo v="quarters" label="솔빛요양그룹" />
           <nav className="ml-auto hidden gap-6 text-[14.5px] font-medium text-muted-foreground md:flex">
             <a href="#branches" className="hover:text-foreground">지점 찾기</a>
             <a href="#life" className="hover:text-foreground">생활</a>
@@ -349,6 +347,7 @@ function Admin(p: S & { tab: string; id?: string; go: (r: string) => void; reset
   return (
     <AdminShell
       brand="솔빛요양그룹"
+      logo="quarters"
       sub="법인 본부"
       nav={nav}
       active={br ? "overview" : p.tab}

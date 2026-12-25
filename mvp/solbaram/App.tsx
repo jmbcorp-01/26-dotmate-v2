@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Toaster, toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import {
   ArrowLeft,
   BedDouble,
@@ -79,8 +80,7 @@ function SiteHeader({ seg }: { seg: string }) {
     <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <a href="#/home" className="flex items-center gap-2">
-          <Sprout className="size-5 text-primary" aria-hidden />
-          <span className="font-display text-xl font-bold tracking-tight">솔바람마을</span>
+          <Logo v="leaf" label="솔바람마을" />
         </a>
         <nav className="hidden items-center gap-1 md:flex">
           {item("#/home", "체험", seg === "home" || seg === "p")}

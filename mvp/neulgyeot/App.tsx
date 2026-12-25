@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { AlertTriangle, CalendarDays, Camera, Check, ClipboardList, Clock, FileText, HeartPulse, Home, MapPin, Phone, ReceiptText, Smartphone, UserRound, Users } from "lucide-react";
 import { dayOffset, useHashRoute, useStored, wd, won } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -121,7 +122,7 @@ function CareApp({ today, setToday, setRecords }: S) {
       }
     >
       <header className="px-5 pt-6 pb-3">
-        <p className="text-[13px] text-muted-foreground">늘곁 방문요양센터 · {dlabel(TODAY)}</p>
+        <p className="flex items-center gap-2 text-[13px] text-muted-foreground"><Logo v="home" label="늘곁 방문요양센터" className="size-5" />{dlabel(TODAY)}</p>
         <p className="mt-0.5 text-[21px] font-bold">{me.name} 선생님</p>
       </header>
 
@@ -458,7 +459,7 @@ function Admin(p: S & { tab: string; reset: () => void }) {
   ];
   const titles: Record<string, string> = { today: `오늘 방문 · ${dlabel(TODAY)}`, board: "주간 배치표", clients: "어르신", staff: "요양보호사", billing: `${TODAY.getMonth() + 1}월 청구` };
   return (
-    <AdminShell brand="늘곁 방문요양센터" sub="고양 일산동구" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""}>
+    <AdminShell brand="늘곁 방문요양센터" logo="home" sub="고양 일산동구" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""}>
       <div className="pb-16">{p.tab === "board" ? <Board {...p} /> : p.tab === "clients" ? <Clients /> : p.tab === "staff" ? <Staff /> : p.tab === "billing" ? <Billing {...p} /> : <Today {...p} />}</div>
     </AdminShell>
   );

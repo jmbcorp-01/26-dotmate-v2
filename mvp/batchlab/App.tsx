@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { ArrowRight, BarChart3, ClipboardCheck, FileText, Inbox, Presentation, TrendingUp } from "lucide-react";
 import { dayOffset, md, num, useHashRoute, useStored, wd, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -44,9 +45,8 @@ function Public({ seg, apps, setApps, selected, kpi, go }: { seg: string; apps: 
     <div>
       <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
         <Wrap className="flex h-16 items-center gap-7">
-          <a href="#/recruit" className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight">
-            <span className="grid size-7 place-items-center rounded-[7px] bg-accent text-[13px] text-white">B</span>
-            배치랩
+          <a href="#/recruit" className="flex items-center">
+            <Logo v="bars" label="배치랩" className="text-accent" />
           </a>
           <nav className="hidden gap-6 text-[14px] font-medium text-muted-foreground md:flex">
             <a href="#/recruit" className={cn("hover:text-foreground", seg === "recruit" && "text-foreground")}>
@@ -325,6 +325,7 @@ function Admin({
   return (
     <AdminShell
       brand="배치랩"
+      logo="bars"
       sub="7기 운영"
       nav={nav}
       active={tab}

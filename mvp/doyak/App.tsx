@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { Building2, CalendarClock, CalendarDays, Check, Clock, LayoutDashboard, Megaphone, Search, Users, X } from "lucide-react";
 import { dayOffset, md, useHashRoute, useStored, wd, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -64,12 +65,7 @@ function Portal(p: PortalProps) {
       <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
         <Wrap className="flex h-16 items-center gap-6">
           <button onClick={() => p.go("book")} className="flex cursor-pointer items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-[9px] bg-primary">
-              <svg viewBox="0 0 20 20" className="size-4 fill-white">
-                <path d="M3 15 10 4l7 11h-4l-3-5-3 5z" />
-              </svg>
-            </span>
-            <b className="text-[16px]">도약스테이션</b>
+            <Logo v="peak" label="도약스테이션" />
           </button>
           <nav className="hidden gap-1 md:flex">
             {nav.map(([id, l]) => (
@@ -506,7 +502,7 @@ function Admin(p: AdminProps) {
   ];
   const titles: Record<string, string> = { home: "오늘", bookings: "예약 승인", tenants: "입주사", programs: "프로그램" };
   return (
-    <AdminShell brand="도약스테이션" sub="센터 운영" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/book")}>입주사 화면</Button>}>
+    <AdminShell brand="도약스테이션" logo="peak" sub="센터 운영" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/book")}>입주사 화면</Button>}>
       {p.tab === "bookings" ? <Approvals {...p} /> : p.tab === "tenants" ? <Tenants {...p} /> : p.tab === "programs" ? <AdminPrograms {...p} /> : <Today {...p} />}
     </AdminShell>
   );

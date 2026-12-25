@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { BedDouble, Check, ClipboardList, Copy, Globe, MessageSquareText, Minus, Plus, Wand2, X } from "lucide-react";
 import { dayOffset, useHashRoute, useStored, wd, won, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -71,8 +72,8 @@ function Site({ go, lang, setLang, bookings, setBookings }: { go: (r: string) =>
     <div className="min-h-dvh">
       <header className="absolute inset-x-0 top-0 z-30">
         <Wrap className="flex h-16 items-center gap-4 text-white">
-          <button onClick={() => go("home")} className="cursor-pointer text-[18px] font-bold tracking-tight">
-            {lang === "ko" ? "솔향사 템플스테이" : "Solhyangsa Templestay"}
+          <button onClick={() => go("home")} className="cursor-pointer">
+            <Logo v="roof" label={lang === "ko" ? "솔향사 템플스테이" : "Solhyangsa Templestay"} className="size-9 text-white" />
           </button>
           <div className="ml-auto flex items-center gap-2">
             <button onClick={() => setLang(lang === "ko" ? "en" : "ko")} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-white/40 px-3 py-1.5 text-[13px] font-semibold hover:bg-white/10">
@@ -260,7 +261,7 @@ function Admin(p: AdminProps) {
     { id: "list", label: "참가자 명단", icon: ClipboardList },
   ];
   return (
-    <AdminShell brand="솔향사" sub="템플스테이 사무실" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={p.tab === "list" ? "참가자 명단" : "방 배정"} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/home")}>예약 사이트</Button>}>
+    <AdminShell brand="솔향사" logo="roof" sub="템플스테이 사무실" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={p.tab === "list" ? "참가자 명단" : "방 배정"} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/home")}>예약 사이트</Button>}>
       <DateChips
         days={days}
         value={date}

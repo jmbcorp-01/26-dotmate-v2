@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { Award, CalendarDays, Check, ClipboardList, Clock, Dices, Search, Type, Users } from "lucide-react";
 import { dayOffset, md, num, useHashRoute, useStored, wd, won } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -77,8 +78,7 @@ function Header({ seg, go, big, setBig }: { seg: string; go: (r: string) => void
     <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
       <Wrap className="flex h-[68px] items-center gap-6">
         <button onClick={() => go("courses")} className="flex cursor-pointer items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-[10px] bg-primary text-[15px] font-bold text-white">가람</span>
-          <b className="text-[19px]">가람평생학습관</b>
+          <Logo v="arch" label="가람평생학습관" className="size-9" />
         </button>
         <nav className="hidden gap-1 md:flex">
           {nav.map(([id, l]) => (
@@ -480,7 +480,7 @@ function Admin(p: AdminProps) {
   ];
   const titles: Record<string, string> = { courses: "강좌·신청자", lottery: "추첨", roll: "출석·수료" };
   return (
-    <AdminShell brand="가람평생학습관" sub="강좌 운영" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/courses")}>신청 화면 보기</Button>}>
+    <AdminShell brand="가람평생학습관" logo="arch" sub="강좌 운영" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/courses")}>신청 화면 보기</Button>}>
       {p.tab === "lottery" ? <Lottery {...p} /> : p.tab === "roll" ? <RollBook {...p} /> : <CourseAdmin {...p} />}
     </AdminShell>
   );

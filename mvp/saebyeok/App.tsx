@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { BarChart3, Bell, Check, Disc3, Lock, Minus, Moon, Package, Plus, Search, ShoppingBag, Trash2, Truck, Users } from "lucide-react";
 import { dayOffset, md, num, useHashRoute, useStored, wd, won } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -134,8 +135,7 @@ function Store(p: StoreProps) {
       <header className="sticky top-0 z-30 border-b border-white/8 bg-background/85 backdrop-blur">
         <Wrap className="flex h-16 items-center gap-6">
           <button onClick={() => p.go("shop")} className="flex cursor-pointer items-center gap-2 text-[17px] font-extrabold tracking-tight">
-            <Moon className="size-4.5 fill-current" />
-            새벽레코즈
+            <Logo v="crescent" label="새벽레코즈" className="text-foreground" />
           </button>
           <nav className="scroll-x hidden gap-1 sm:flex">
             {nav.map(([id, l]) => (
@@ -763,11 +763,7 @@ function Admin(p: AdminProps) {
     <AdminShell
       brand="새벽레코즈"
       sub="스토어 관리"
-      mark={
-        <span className="grid size-8 place-items-center rounded-[9px] bg-primary text-white">
-          <Moon className="size-4 fill-current" />
-        </span>
-      }
+      logo="crescent"
       nav={nav}
       active={p.tab}
       base="admin"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { BadgeCheck, Bell, Boxes, ChevronRight, LayoutDashboard, Package, ShoppingBag, Truck, Users } from "lucide-react";
 import { dayOffset, md, num, rng, useHashRoute, useStored, won, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -108,8 +109,8 @@ function Shop({ st, setSt, supporter, setSupporter, go, done }: { st: State; set
     <div className="pb-16">
       <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
         <Wrap className="flex h-16 items-center gap-6">
-          <a href="#/shop" className="text-[20px] font-extrabold tracking-[-0.04em]">
-            OROT
+          <a href="#/shop" className="flex items-center">
+            <Logo v="ring" label="OROT" className="text-foreground" />
           </a>
           <nav className="hidden gap-6 text-[14px] font-medium text-muted-foreground md:flex">
             <a href="#/shop" className="hover:text-foreground">핸드 그라인더</a>
@@ -373,6 +374,7 @@ function Admin({ tab, st, setSt, reset }: { tab: string; st: State; setSt: (f: (
   return (
     <AdminShell
       brand="OROT"
+      logo="ring"
       sub="판매자 관리"
       nav={nav}
       active={tab}

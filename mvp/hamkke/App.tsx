@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { AlertCircle, CreditCard, FileText, HandHeart, Mail, Pause, Printer, RefreshCcw, Search, Target, Users } from "lucide-react";
 import { dayOffset, md, num, useHashRoute, useStored, won, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -41,8 +42,7 @@ export default function App() {
           <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
             <Wrap className="flex h-16 items-center gap-6">
               <button onClick={() => go("campaign")} className="flex cursor-pointer items-center gap-2">
-                <HandHeart className="size-6 text-primary" />
-                <b className="text-[17px]">함께걷는사람들</b>
+                <Logo v="links" label="함께걷는사람들" />
               </button>
               <nav className="hidden gap-1 sm:flex">
                 {[
@@ -405,7 +405,7 @@ function Admin(p: AdminProps) {
   ];
   const titles: Record<string, string> = { donors: "후원자", payments: "이번 달 출금", campaigns: "캠페인", news: "소식 보내기" };
   return (
-    <AdminShell brand="함께걷는사람들" sub="사무국" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/campaign")}>후원 페이지</Button>}>
+    <AdminShell brand="함께걷는사람들" logo="links" sub="사무국" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/campaign")}>후원 페이지</Button>}>
       {p.tab === "payments" ? <Payments {...p} /> : p.tab === "campaigns" ? <Campaigns {...p} /> : p.tab === "news" ? <News {...p} /> : <Donors {...p} />}
     </AdminShell>
   );

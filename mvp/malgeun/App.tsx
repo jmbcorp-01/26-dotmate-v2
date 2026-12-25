@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "../shared/ui/logo";
 import { Bell, BookOpen, Check, CheckCircle2, ClipboardCheck, Lock, Megaphone, Pause, Play, PlayCircle, Users } from "lucide-react";
 import { md, useHashRoute, useStored, wd, won, ymd } from "../shared/store";
 import { Button } from "../shared/ui/button";
@@ -64,10 +65,7 @@ function Header({ seg, go }: { seg: string; go: (r: string) => void }) {
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
       <Wrap className="flex h-16 items-center gap-6">
         <button onClick={() => go("home")} className="flex cursor-pointer items-center gap-2.5">
-          <svg viewBox="0 0 24 24" className="size-6 text-accent" aria-hidden>
-            <path fill="currentColor" d="M12 3c1.6 2.2 2.4 4.4 2.4 6.6 0 1.7-.6 3.2-1.6 4.4 2.5-.9 4.9-2.6 6.7-5-.1 5.6-4 10-9.5 10.5C4.5 19 .6 14.6.5 9c1.8 2.4 4.2 4.1 6.7 5-1-1.2-1.6-2.7-1.6-4.4C5.6 7.4 6.4 5.2 8 3c.9 1.9 2.2 3.4 4 4.4 0 0 0-2.6 0-4.4z" transform="translate(2 0) scale(.85)" />
-          </svg>
-          <span className="font-display text-[18px] font-bold">맑은숲 불교대학</span>
+          <Logo v="lotus" label="맑은숲 불교대학" className="text-accent" />
         </button>
         <nav className="ml-auto flex items-center gap-1">
           <button onClick={() => go("home")} className={cn("hidden cursor-pointer rounded-md px-3 py-1.5 text-[14px] font-medium sm:block", seg !== "class" ? "text-foreground" : "text-muted-foreground")}>
@@ -432,7 +430,7 @@ function Admin(p: AdminProps) {
   ];
   const titles: Record<string, string> = { roll: "출석부", apps: "입학 신청", notice: "공지 보내기" };
   return (
-    <AdminShell brand="맑은숲 불교대학" sub="교무" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/class")}>강의실 보기</Button>}>
+    <AdminShell brand="맑은숲 불교대학" logo="lotus" sub="교무" nav={nav} active={p.tab} base="admin" onReset={p.reset} title={titles[p.tab] ?? ""} actions={<Button size="sm" variant="outline" onClick={() => (location.hash = "/class")}>강의실 보기</Button>}>
       {p.tab === "apps" ? <Apps {...p} /> : p.tab === "notice" ? <Notices {...p} /> : <Roll {...p} />}
     </AdminShell>
   );
