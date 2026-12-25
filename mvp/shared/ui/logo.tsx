@@ -94,6 +94,35 @@ const MARKS = {
       <path d="M16 2c1 7 4 11 13 13-9 2-12 6-13 14-1-8-4-12-13-14 9-2 12-6 13-13Z" />
     </>
   ),
+  board: (
+    <>
+      <rect x="3" y="3" width="11" height="15" rx="2.5" />
+      <rect x="17" y="3" width="12" height="8" rx="2.5" opacity=".55" />
+      <rect x="3" y="21" width="11" height="8" rx="2.5" opacity=".55" />
+      <rect x="17" y="14" width="12" height="15" rx="2.5" />
+    </>
+  ),
+  shield: <path fillRule="evenodd" d="M16 2 4 6.5v8.5c0 7 5 12.5 12 15 7-2.5 12-8 12-15V6.5Zm-1.5 18.5-5-5 2.2-2.2 2.8 2.8 6.3-6.3 2.2 2.2Z" />,
+  gauge: (
+    <>
+      <path fillRule="evenodd" d="M16 3a13 13 0 0 1 13 13c0 3.6-1.5 6.9-3.9 9.2l-2.6-2.6A9.3 9.3 0 0 0 16 6.7 9.3 9.3 0 0 0 9.5 22.6l-2.6 2.6A13 13 0 0 1 16 3Z" />
+      <path d="M14 18.5 21.5 10l1.4 1.3-6.4 9.4a2.7 2.7 0 1 1-2.5-2.2Z" opacity=".6" />
+    </>
+  ),
+  pin: <path fillRule="evenodd" d="M16 2a10.5 10.5 0 0 1 10.5 10.5C26.5 20 16 30 16 30S5.5 20 5.5 12.5A10.5 10.5 0 0 1 16 2Zm0 6a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z" />,
+  chain: (
+    <g fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round">
+      <path d="M13.5 18.5 9.8 22.2a4.6 4.6 0 0 1-6.5-6.5l5-5a4.6 4.6 0 0 1 6.5 0" />
+      <path d="M18.5 13.5l3.7-3.7a4.6 4.6 0 0 1 6.5 6.5l-5 5a4.6 4.6 0 0 1-6.5 0" opacity=".6" />
+    </g>
+  ),
+  bridge: (
+    <>
+      <path d="M2 22c4-9 9-13 14-13s10 4 14 13h-4c-3-6-6.5-9-10-9s-7 3-10 9Z" />
+      <rect x="2" y="24" width="28" height="3.5" rx="1.75" opacity=".55" />
+    </>
+  ),
+  hex: <path fillRule="evenodd" d="M16 2 28 9v14l-12 7-12-7V9Zm0 8.5L10.5 13.7v6.6L16 23.5l5.5-3.2v-6.6Z" />,
 } as const;
 
 export type MarkId = keyof typeof MARKS;

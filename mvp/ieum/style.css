@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "../shared/ui/base.css";
+@source "./";
+@source "../shared/ui";
+
+:root {
+  --radius: 12px;
+  --background: #ffffff;
+  --foreground: #0b2530;
+  --card: #ffffff;
+  --muted: #f0f5f7;
+  --muted-foreground: #667085;
+  --primary: #155e75;
+  --primary-foreground: #ffffff;
+  --accent: #0e7490;
+  --border: #e4e7ec;
+  --input: #d0d5dd;
+  --ring: #0e7490;
+  --destructive: #d92d20;
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-head: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+}
+.num { font-variant-numeric: tabular-nums; }
