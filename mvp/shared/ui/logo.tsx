@@ -122,6 +122,8 @@ const MARKS = {
       <rect x="2" y="24" width="28" height="3.5" rx="1.75" opacity=".55" />
     </>
   ),
+  corner: <path d="M3 3h12v5H8v7H3Zm26 26H17v-5h7v-7h5Z" />,
+  slit: <path fillRule="evenodd" d="M4 4h24v24H4Zm5 5v14h4V9Zm8 0v6h6V9Z" />,
   hex: <path fillRule="evenodd" d="M16 2 28 9v14l-12 7-12-7V9Zm0 8.5L10.5 13.7v6.6L16 23.5l5.5-3.2v-6.6Z" />,
 } as const;
 
