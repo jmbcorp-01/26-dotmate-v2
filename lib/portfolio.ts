@@ -71,6 +71,7 @@ export const mvpScope = (m: MvpCase) => `핵심 화면 ${m.design.flow.length} �
 export const projects: Project[] = [
   {
     slug: "noddot",
+    rank: 1,
     client: "nod. (노드닷)",
     category: "AI 커머스 플랫폼",
     service: "commerce",
@@ -116,6 +117,7 @@ export const projects: Project[] = [
   },
   {
     slug: "saenggak",
+    rank: 4,
     client: "생각 (Saenggak)",
     category: "소셜 플랫폼",
     service: "app",
@@ -169,6 +171,7 @@ export const projects: Project[] = [
   },
   {
     slug: "noriva",
+    rank: 6,
     client: "Noriva",
     category: "글로벌 웹툰 플랫폼",
     service: "web",
@@ -214,6 +217,7 @@ export const projects: Project[] = [
   },
   {
     slug: "matchum",
+    rank: 8,
     client: "(주)제이엠비코퍼레이션",
     category: "커머스",
     service: "commerce",
@@ -261,6 +265,7 @@ export const projects: Project[] = [
   },
   {
     slug: "alion",
+    rank: 7,
     client: "알리온",
     category: "출입 관리 플랫폼",
     service: "app",
@@ -303,6 +308,7 @@ export const projects: Project[] = [
   },
   {
     slug: "nongbujangteo",
+    rank: 12,
     client: "(주)농부장터",
     category: "커머스",
     service: "commerce",
@@ -349,6 +355,7 @@ export const projects: Project[] = [
   },
   {
     slug: "kyde",
+    rank: 14,
     client: "(주)네이처블레스",
     category: "커머스",
     service: "commerce",
@@ -390,6 +397,7 @@ export const projects: Project[] = [
   },
   {
     slug: "ai-trading",
+    rank: 13,
     client: "개인 고객(비공개)",
     category: "AI 트레이딩",
     industry: "주식 트레이딩",
@@ -431,7 +439,7 @@ export const projects: Project[] = [
   },
   {
     slug: "fastfive",
-    rank: 3,
+    rank: 5,
     client: "(주)패스트파이브",
     category: "기업 홈페이지",
     service: "web",
@@ -468,7 +476,7 @@ export const projects: Project[] = [
   },
   {
     slug: "mbc14f",
-    rank: 1,
+    rank: 2,
     client: "문화방송 MBC",
     category: "미디어 플랫폼",
     service: "app",
@@ -521,7 +529,7 @@ export const projects: Project[] = [
 
   {
     slug: "monlab",
-    rank: 5,
+    rank: 10,
     client: "(주)몬랩",
     category: "기업 홈페이지",
     service: "web",
@@ -560,7 +568,7 @@ export const projects: Project[] = [
 
   {
     slug: "tefal",
-    rank: 2,
+    rank: 3,
     client: "(주)테팔",
     category: "브랜드 웹진",
     service: "web",
@@ -603,7 +611,7 @@ export const projects: Project[] = [
 
   {
     slug: "theyunseul",
-    rank: 6,
+    rank: 9,
     client: "(주)더윤슬",
     category: "글로벌 이커머스",
     service: "commerce",
@@ -650,7 +658,7 @@ export const projects: Project[] = [
 
   {
     slug: "coset",
-    rank: 4,
+    rank: 11,
     client: "(주)코셋",
     category: "기업 홈페이지",
     service: "web",
