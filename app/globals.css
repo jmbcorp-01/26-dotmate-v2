@@ -1203,3 +1203,4 @@ html.js-motion.px-cover .fab-stack { opacity: 0; visibility: hidden; pointer-eve
   .mvp-box { padding: 22px; }
   .pf-steps .lb span:nth-child(n) { font-size: 10px; }
 }
+.case-gallery.is-web:has(> li:only-child) { grid-template-columns: minmax(0, 900px); justify-content: center; }
