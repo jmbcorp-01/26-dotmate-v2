@@ -20,6 +20,8 @@ type Scene = {
   title?: boolean;
   h: string[];
   p: string;
+  // p 아래에 조금 더 밝게 덧붙이는 한 줄 (첫 화면의 20년 경력 후크).
+  note?: string;
   pos: "tl" | "tc";
   cta?: boolean;
   works?: boolean;
@@ -37,6 +39,7 @@ const SCENES: Scene[] = [
     title: true,
     h: ["먼저 보고,", "그다음에 정하세요."],
     p: "요구사항을 주시면 24시간 안에 직접 써 볼 수 있는 MVP로 보여 드립니다.",
+    note: "빨라진 개발에, 20년 경력 기획자·PM의 통찰을 더합니다.",
     pos: "tl",
   },
   {
@@ -55,8 +58,8 @@ const SCENES: Scene[] = [
     layers: ["scene", "mid", "near"],
     focusMobile: 0.6,
     dive: [0.795, 0.78],
-    h: ["범위를 정한 때부터", "24시간."],
-    p: "24시간 안에 직접 써 볼 수 있는 MVP 링크를 보내 드립니다. 주말·공휴일은 빼고 셉니다.",
+    h: ["만드는 속도는 AI가,", "완성도는 20년의 경험이."],
+    p: "AI로 만드는 시간은 줄었습니다. 닷메이트는 그 시간을 20년 경력 기획자·PM이 요구사항을 깊이 듣고, 설계를 다듬고, 한 번 더 검증하는 데 씁니다. 범위를 정한 때부터 24시간 안에 MVP 링크를 보내 드립니다(주말·공휴일 제외).",
     pos: "tl",
   },
   {
@@ -355,6 +358,7 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
                   ))}
                 </H>
                 <p>{s.p}</p>
+                {s.note && <p className="px-note">{s.note}</p>}
                 {s.works && works.length > 0 && (
                   <>
                     <ul className="px-works">

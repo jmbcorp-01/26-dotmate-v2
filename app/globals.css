@@ -1066,6 +1066,7 @@ html[data-menu-open] .fab-stack { display: none; }
 .px-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .px-tc .px-copy { text-align: center; max-width: min(calc(780px + 2 * var(--gx)), 100%); margin-inline: auto; }
 .px-tc .px-copy p { margin-inline: auto; }
+.px-copy .px-note { margin-top: 10px; color: #fff; font-weight: 600; }
 .px-tc .px-cta { justify-content: center; }
 
 .px.is-live { height: calc(var(--px-n, 5) * 124vh); }
