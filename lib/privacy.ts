@@ -5,7 +5,7 @@ export const privacy = {
   bizNo: "328-31-00498",
   email: "dotmate@dotmate.co.kr",
   officer: { name: "서진호", title: "실장", phone: "" },
-  effectiveDate: "2026년 12월 8일",
+  effectiveDate: "2026년 12월 28일",
   purpose: "무료 시스템 진단·상담·미팅·의뢰 신청 접수, 상담 연락, 진단 결과와 견적 안내",
   required: ["이름", "이메일", "회사명·연락처(휴대전화 등, 가볍게 묻기는 선택)"],
   optional: ["문의·의뢰 내용(자유 기재)", "미팅 희망 일시·장소·방문 주소", "셀프 진단 결과"],

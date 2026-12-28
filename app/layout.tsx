@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import Motion from "@/components/Motion";
 import ConsultButton from "@/components/ConsultButton";
 import JsonLd from "@/components/JsonLd";
+import GoogleTag from "@/components/GoogleTag";
 import { site, verification, orgId } from "@/lib/site";
 
 const verificationMeta: Metadata["verification"] = {
@@ -101,6 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        <GoogleTag />
         {/* 첫 화면이 그려지기 전에 모션 사용 여부를 정합니다. 스크립트가 3초 안에 준비되지 않으면 모션을 끄고 내용을 그대로 보여줍니다. */}
         <script
           dangerouslySetInnerHTML={{

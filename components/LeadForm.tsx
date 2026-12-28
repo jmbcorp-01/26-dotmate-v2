@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { privacy } from "@/lib/privacy";
+import { trackLead } from "@/components/GoogleTag";
 import {
   BUDGETS,
   PLACES,
@@ -164,6 +165,7 @@ export default function LeadForm({ kind }: { kind: StartKind }) {
       }
       if (!res.ok) throw new Error(String(res.status));
       setStatus("done");
+      trackLead(kind);
       form.reset();
     } catch {
       setStatus("error");

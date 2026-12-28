@@ -31,6 +31,15 @@ export const verification = {
   naver: "fd1be0680f65434e713b623841470d39e59f744e",
 };
 
+// 구글 광고 태그. 구글 광고 "첫 번째 캠페인 만들기"에서 받은 태그 ID입니다.
+// adsConversion은 구글 광고 > 목표 > 전환에서 만든 "상담 신청" 전환의 send_to 값(AW-.../라벨)입니다.
+// 비워 두면 해당 코드가 나가지 않습니다.
+export const ads = {
+  tagId: "GTM-K9H9FW7L",
+  adsId: "",
+  adsConversion: "",
+};
+
 type PageMetaInput = {
   title?: string; // 비우면 기본 제목
   description: string;
