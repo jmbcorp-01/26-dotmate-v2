@@ -36,8 +36,8 @@ export const verification = {
 // 비워 두면 해당 코드가 나가지 않습니다.
 export const ads = {
   tagId: "GTM-K9H9FW7L",
-  adsId: "",
-  adsConversion: "",
+  adsId: "AW-18661501354",
+  adsConversion: "AW-18661501354/Su-OCO2kx9YdEKrTv8JF",
 };
 
 type PageMetaInput = {

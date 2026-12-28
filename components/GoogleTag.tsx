@@ -27,6 +27,6 @@ export function trackLead(kind: string) {
   w.dataLayer = w.dataLayer || [];
   w.dataLayer.push({ event: "generate_lead", lead_kind: kind });
   if (ads.adsConversion && typeof w.gtag === "function") {
-    w.gtag("event", "conversion", { send_to: ads.adsConversion });
+    w.gtag("event", "conversion", { send_to: ads.adsConversion, value: 1.0, currency: "KRW" });
   }
 }
