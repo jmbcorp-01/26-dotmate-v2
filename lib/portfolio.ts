@@ -572,6 +572,46 @@ export const projects: Project[] = [
       { title: "콘텐츠 관리 개선", body: "관리자 페이지에서 웹진 콘텐츠를 문제없이 등록·수정하도록 개선했습니다." },
     ],
   },
+  {
+    slug: "theyunseul",
+    client: "(주)더윤슬",
+    category: "글로벌 이커머스",
+    service: "commerce",
+    industry: "유통",
+    year: 2025,
+    month: 6,
+    period: "글로벌 이커머스·피부진단 개발",
+    title: "자체 유통 제품을 해외로 잇는 글로벌 화장품 이커머스와 피부진단",
+    summary:
+      "더윤슬의 자체 유통 시스템 제품을 연동해 해외 고객에게 판매하는 글로벌 화장품 이커머스를 반응형으로 개발하고, 사진 한 장으로 피부 상태를 보고 맞는 제품을 추천하는 피부진단 플랫폼을 함께 만들었습니다.",
+    image: "/portfolio/theyunseul/site.jpg",
+    gallery: [
+      { src: "/portfolio/theyunseul/app-1.jpg", alt: "피부진단 시작" },
+      { src: "/portfolio/theyunseul/app-2.jpg", alt: "쇼핑몰 회원 계정으로 로그인" },
+      { src: "/portfolio/theyunseul/app-3.jpg", alt: "사진 촬영 안내" },
+      { src: "/portfolio/theyunseul/app-4.jpg", alt: "대화형 피부 설문" },
+      { src: "/portfolio/theyunseul/app-5.jpg", alt: "진단 결과와 관리 우선순위" },
+    ],
+    problem: [
+      "자체 유통 시스템에 있는 제품을 해외 고객에게 직접 판매할 창구가 필요했습니다.",
+      "해외 고객이 수많은 K-뷰티 제품 중에서 자기 피부에 맞는 제품을 고르기 어려웠습니다.",
+    ],
+    solution: [
+      "자체 유통 시스템의 제품을 연동한 글로벌 화장품 이커머스를 반응형 웹으로 개발했습니다.",
+      "사진 한 장과 짧은 설문으로 피부 상태를 보여 주는 피부진단 플랫폼을 개발했습니다.",
+      "진단 결과에서 바로 맞는 제품 추천으로 이어지고, 쇼핑몰 회원 계정 그대로 로그인하도록 연결했습니다.",
+    ],
+    results: [
+      "유통 시스템의 제품을 해외 고객에게 바로 판매할 수 있게 됐습니다.",
+      "고객은 피부진단 결과를 보고 자기에게 맞는 제품을 고를 수 있습니다.",
+    ],
+    tech: [
+      { title: "유통 시스템 연동", body: "자체 유통 시스템의 제품 정보를 이커머스와 연동했습니다." },
+      { title: "글로벌 이커머스", body: "해외 고객을 위한 반응형 화장품 쇼핑몰을 개발했습니다." },
+      { title: "AI 피부진단", body: "사진 분석과 설문으로 피부 상태를 진단하고 관리 우선순위를 보여 줍니다." },
+      { title: "회원 연동", body: "쇼핑몰 회원 계정으로 피부진단에 로그인하고 결과에서 추천 제품으로 이어집니다." },
+    ],
+  },
   // <관리자에서 올린 사례: scripts/sync-admin-portfolio.mjs가 씁니다>
   {
     "mvp": true,
