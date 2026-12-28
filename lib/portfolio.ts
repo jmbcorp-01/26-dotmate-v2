@@ -441,11 +441,6 @@ export const projects: Project[] = [
     summary:
       "워드프레스를 커스텀해 패스트파이브 홈페이지를 리뉴얼하고, 지도 기반 지점 찾기와 지점 관리 시스템을 개발했습니다. 투어 신청은 세일즈포스로 바로 연결됩니다.",
     image: "/portfolio/fastfive/site.jpg",
-    galleryWeb: true,
-    gallery: [
-      { src: "/portfolio/fastfive/page-1.jpg", alt: "지점 상세: 지점 사진, 시설, 지점 혜택, 입주 후기, 무료 투어 신청" },
-      { src: "/portfolio/fastfive/page-2.jpg", alt: "지점 위치: 지역별 지점 목록과 지도" },
-    ],
     problem: [
       "지점이 계속 늘어나는데, 지점마다 사진, 시설, 혜택, 위치 정보를 바꾸려면 홈페이지를 매번 손봐야 했습니다.",
       "방문자가 가까운 지점을 찾고 바로 투어를 신청할 수 있는 지점 찾기 기능이 필요했습니다.",
@@ -527,10 +522,6 @@ export const projects: Project[] = [
     summary:
       "디자인이 낡고 콘텐츠 관리 기능이 부족했던 몬랩 홈페이지를 리뉴얼했습니다. 공지사항, 제품, 고객사례, 블로그를 담당자가 직접 올리고 고칠 수 있게 관리 기능을 개선했습니다.",
     image: "/portfolio/monlab/site.jpg",
-    galleryWeb: true,
-    gallery: [
-      { src: "/portfolio/monlab/page-1.jpg", alt: "메인: 제품 소개, 공지사항, 제품, 고객사, 고객사례, 블로그" },
-    ],
     problem: [
       "디자인이 오래되어 데이터베이스·오픈소스 기술 기업의 인상을 전하기 어려웠습니다.",
       "기존 콘텐츠 관리 기능이 부족해 공지사항, 제품, 고객사례를 올리고 고치기가 번거로웠습니다.",
