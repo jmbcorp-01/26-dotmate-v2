@@ -20,6 +20,8 @@ type Scene = {
   title?: boolean;
   h: string[];
   p: string;
+  // p 아래에 조금 더 밝게 덧붙이는 한 줄 (첫 화면의 후크).
+  note?: string;
   pos: "tl" | "tc";
   cta?: boolean;
   works?: boolean;
@@ -37,6 +39,7 @@ const SCENES: Scene[] = [
     title: true,
     h: ["먼저 보고,", "그다음에 정하세요."],
     p: "요구사항을 주시면 24시간 안에 직접 써 볼 수 있는 MVP로 보여 드립니다.",
+    note: "빨라진 개발에, 깊은 통찰을 더합니다.",
     pos: "tl",
   },
   {
@@ -55,8 +58,8 @@ const SCENES: Scene[] = [
     layers: ["scene", "mid", "near"],
     focusMobile: 0.6,
     dive: [0.795, 0.78],
-    h: ["범위를 정한 때부터", "24시간."],
-    p: "24시간 안에 직접 써 볼 수 있는 MVP 링크를 보내 드립니다. 주말·공휴일은 빼고 셉니다.",
+    h: ["만드는 속도는 AI가,", "완성도는 사람이."],
+    p: "20년 경력의 기획자·PM이 요구사항부터 검증까지 직접 챙깁니다. 범위를 정한 때부터 24시간 안에 MVP 링크를 보내 드립니다. 주말·공휴일은 빼고 셉니다.",
     pos: "tl",
   },
   {
@@ -144,7 +147,7 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
     let W = 0, H = 0, FW = 0, FH = 0, portrait = false;
     let px = 0, py = 0, tx = 0, ty = 0;
     const geo: { FX: number; FY: number }[] = [];
-    // 스크롤을 멈추면 가까운 장면에 살짝 맞춰 서도록, 장면마다 쉬는 자리(글이 다 보이는 때)를 표시합니다.
+    // 장면마다 쉬는 자리(글이 다 보이는 때). 휠·스와이프 한 번에 다음 쉬는 자리로 넘어갑니다.
     const REST = SCENES.map((_, i) => (i === 0 ? 0 : i === SCENES.length - 1 ? 1 : (i + 0.38) / SCENES.length));
 
     const layout = () => {
@@ -178,6 +181,8 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
     let q = -1;
     let last = 0;
     const FOLLOW = fine ? 0.1 : 0.2;
+    // 장면 넘김 애니메이션 중에는 스크롤 자체가 이미 부드럽게 움직이므로 따라가기 지연을 끕니다.
+    let snapping = false;
 
     const render = () => {
       raf = 0;
@@ -188,7 +193,8 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
       const dt = last ? Math.min(64, now - last) : 16.7;
       last = now;
       if (q < 0) q = target;
-      q += (target - q) * (1 - Math.pow(1 - FOLLOW, dt / 16.7));
+      if (snapping) q = target;
+      else q += (target - q) * (1 - Math.pow(1 - FOLLOW, dt / 16.7));
       if (Math.abs(target - q) < 0.00005) q = target;
       const p = q;
       // 다섯 장면이 끝나면 무대를 페이지와 함께 위로 밀어 올립니다.
@@ -257,36 +263,120 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
     };
-    // 스크롤이 멈추고 가까운 쉬는 자리에서 조금 벗어나 있으면, 그 자리로 부드럽게 맞춰 섭니다.
-    // 손가락이 화면에 닿아 있는 동안이나 장면 사이 한가운데에서는 움직이지 않습니다.
-    let idle = 0;
-    let touching = false;
-    const settle = () => {
-      if (touching) return;
-      const r = root.getBoundingClientRect();
-      const span = r.height - H;
-      if (span <= 0 || r.top > 0 || r.bottom < H) return;
-      const y = -r.top;
-      let best = -1;
-      let dist = Infinity;
-      REST.forEach((rp, i) => {
-        const d = Math.abs(rp * span - y);
-        if (d < dist) { dist = d; best = i; }
-      });
-      if (best < 0 || dist < 4 || dist > H * 0.45) return;
-      window.scrollTo({ top: window.scrollY + (REST[best] * span - y), behavior: "smooth" });
+    // 한 번의 휠·스와이프·키 입력으로 다음(또는 이전) 장면의 쉬는 자리까지 부드럽게 넘어갑니다.
+    // 넘어가는 동안과 트랙패드의 관성 휠이 남아 있는 동안에는 새 입력을 받지 않습니다.
+    // 마지막 장면에서 아래로, 첫 장면에서 위로 가면 보통 스크롤로 돌아가 푸터까지 이어집니다.
+    const DURATION = 1100;
+    const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let anim = 0;
+    let lastWheel = 0;
+    let quiet = true;
+    const span = () => root.getBoundingClientRect().height - H;
+    const top0 = () => window.scrollY + root.getBoundingClientRect().top;
+    // 지금 무대 안에 있는지 (장면 범위 안쪽, 양 끝 1px 여유).
+    const inside = () => {
+      const y = window.scrollY - top0();
+      return span() > 0 && y >= -1 && y <= span() + 1;
     };
-    const onScroll = () => {
-      clearTimeout(idle);
-      idle = window.setTimeout(settle, 220);
+    const targetIndex = (dir: 1 | -1) => {
+      const sp = span();
+      const y = window.scrollY - top0();
+      if (dir > 0) {
+        const i = REST.findIndex((rp) => rp * sp > y + 4);
+        return i;
+      }
+      for (let i = REST.length - 1; i >= 0; i--) if (REST[i] * sp < y - 4) return i;
+      return -1;
     };
-    const onTouch = (ev: TouchEvent) => {
-      touching = ev.type === "touchstart";
-      if (!touching) onScroll();
+    const go = (dir: 1 | -1) => {
+      const i = targetIndex(dir);
+      if (i < 0) return false;
+      const from = window.scrollY;
+      const to = Math.round(top0() + REST[i] * span());
+      const t0 = performance.now();
+      snapping = true;
+      quiet = false;
+      cancelAnimationFrame(anim);
+      const step = (now: number) => {
+        const k = clamp((now - t0) / DURATION, 0, 1);
+        window.scrollTo({ top: from + (to - from) * easeIO(k), behavior: "instant" as ScrollBehavior });
+        if (k < 1) anim = requestAnimationFrame(step);
+        else {
+          snapping = false;
+          anim = 0;
+        }
+      };
+      anim = requestAnimationFrame(step);
+      return true;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("touchstart", onTouch, { passive: true });
-    window.addEventListener("touchend", onTouch, { passive: true });
+    // 무대 안에서 이 방향으로 입력을 가로챌지: 마지막 장면에서 아래로, 첫 장면에서 위로는 놓아줍니다.
+    const capture = (dir: 1 | -1) => inside() && targetIndex(dir) >= 0;
+
+    const onWheel = (ev: WheelEvent) => {
+      if (ev.ctrlKey || Math.abs(ev.deltaY) < Math.abs(ev.deltaX)) return;
+      const dir = ev.deltaY > 0 ? 1 : -1;
+      const now = performance.now();
+      const gap = now - lastWheel;
+      lastWheel = now;
+      if (snapping) {
+        ev.preventDefault();
+        return;
+      }
+      // 넘어간 뒤 관성으로 이어지는 휠은, 잠깐 조용해질 때까지 삼킵니다.
+      if (!quiet && gap < 200) {
+        if (inside()) ev.preventDefault();
+        return;
+      }
+      quiet = true;
+      if (Math.abs(ev.deltaY) < 2 || !capture(dir)) return;
+      ev.preventDefault();
+      go(dir);
+    };
+
+    let ty0 = 0;
+    let tDir: 0 | 1 | -1 = 0;
+    let tHold = false;
+    const onTouchStart = (ev: TouchEvent) => {
+      ty0 = ev.touches[0].clientY;
+      tDir = 0;
+      tHold = false;
+    };
+    const onTouchMove = (ev: TouchEvent) => {
+      if (snapping) {
+        ev.preventDefault();
+        return;
+      }
+      const dy = ty0 - ev.touches[0].clientY;
+      if (!tDir && Math.abs(dy) > 6) {
+        tDir = dy > 0 ? 1 : -1;
+        tHold = capture(tDir);
+      }
+      if (tHold) ev.preventDefault();
+    };
+    const onTouchEnd = (ev: TouchEvent) => {
+      if (!tHold || !tDir) return;
+      const dy = ty0 - (ev.changedTouches[0]?.clientY ?? ty0);
+      if (Math.abs(dy) > 30) go(tDir);
+      tHold = false;
+    };
+
+    const onKey = (ev: KeyboardEvent) => {
+      const el = ev.target as HTMLElement | null;
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) || el?.isContentEditable) return;
+      const down = ["ArrowDown", "PageDown", " "].includes(ev.key) && !(ev.key === " " && ev.shiftKey);
+      const up = ["ArrowUp", "PageUp"].includes(ev.key) || (ev.key === " " && ev.shiftKey);
+      if (!down && !up) return;
+      const dir = down ? 1 : -1;
+      if (snapping) return ev.preventDefault();
+      if (!capture(dir)) return;
+      ev.preventDefault();
+      go(dir);
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("keydown", onKey);
     const io = new IntersectionObserver((en) => en.forEach((x) => (x.isIntersecting ? start() : stop())));
     io.observe(root);
     const onMove = (ev: PointerEvent) => {
@@ -304,10 +394,12 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", layout);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("touchstart", onTouch);
-      window.removeEventListener("touchend", onTouch);
-      clearTimeout(idle);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("keydown", onKey);
+      cancelAnimationFrame(anim);
       html.classList.remove("px-cover");
       root.classList.remove("is-live");
       stage.removeAttribute("style");
@@ -355,6 +447,7 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
                   ))}
                 </H>
                 <p>{s.p}</p>
+                {s.note && <p className="px-note">{s.note}</p>}
                 {s.works && works.length > 0 && (
                   <>
                     <ul className="px-works">
