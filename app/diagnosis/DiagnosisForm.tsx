@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { privacy } from "@/lib/privacy";
+import { trackLead } from "@/components/GoogleTag";
 import { loadContext } from "@/lib/start";
 
 // 접수 주소: AWS Lambda Function URL (infra/diagnosis-form 참고). 값은 .env.production 의 NEXT_PUBLIC_FORM_ENDPOINT.
@@ -57,6 +58,7 @@ export default function DiagnosisForm() {
       }
       if (!res.ok) throw new Error(String(res.status));
       setStatus("done");
+      trackLead("diagnosis");
       form.reset();
     } catch {
       setStatus("error");
