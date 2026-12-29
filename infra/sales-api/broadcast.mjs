@@ -21,7 +21,21 @@ import { AiError } from "./ai-score.mjs";
 
 export const FORMATS = { talk: "토크 (얼굴만)", project: "프로젝트 (화면+얼굴+목소리)" };
 export const DEFAULT_KO = ["AI 시대 대응", "AI 일자리 변화", "AI 에이전트 활용", "생성형 AI 비즈니스", "AI 창업", "AI 업무 자동화"];
-export const DEFAULT_EN = ["AI agents business", "future of work AI", "AI startup strategy", "AI for small business", "vibe coding"];
+export const DEFAULT_EN = ["AI agents business", "future of work AI", "AI startup strategy", "AI for small business", "AI strategy CEO"];
+// 게임·음악·영화·스포츠·코미디·엔터테인먼트 등은 뺍니다(유튜브 카테고리 ID). 교육·과학기술·뉴스·사람과 블로그·노하우는 남김.
+const SKIP_CATEGORIES = new Set(["1", "2", "10", "15", "17", "19", "20", "23", "24", "43", "44"]);
+const OTHER_SCRIPT = /[\u0400-\u04FF\u0900-\u097F\u0980-\u09FF\u0600-\u06FF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF]/; // 키릴·힌디·벵골·아랍·태국·일본·한자
+const HANGUL = /[\uAC00-\uD7A3]/;
+const OTHER_LATIN = /\b(?:para|como|está|você|meu|não|pour|avec|c'est|voici|und|der|die|das|que|por|ganhar|dinheiro)\b/i;
+// 언어 판정: 오디오 언어 표시가 있으면 그것, 없으면 제목 글자로 (한국어는 한글, 영어는 다른 문자·다른 라틴 언어 낱말이 없을 때)
+export function langOf(title, audio = "") {
+  if (/^ko/i.test(audio)) return "ko";
+  if (/^en/i.test(audio)) return OTHER_SCRIPT.test(title) || HANGUL.test(title) ? "" : "en";
+  if (audio) return "";
+  if (HANGUL.test(title) && !OTHER_SCRIPT.test(title)) return "ko";
+  if (!HANGUL.test(title) && !OTHER_SCRIPT.test(title) && !OTHER_LATIN.test(title)) return "en";
+  return "";
+}
 const TOPIC_MODEL = { id: "claude-sonnet-5-5", price: [2, 10] }; // 주제·대본은 글맛이 중요해 Sonnet (주 1회, 약 100원)
 const DRAFT_MODEL = { id: "claude-haiku-5-5", price: [0.1, 0.5] }; // 설명란 초안 같은 짧은 글
 const GEMINI_MODEL = "gemini-flash-latest";
@@ -239,9 +253,12 @@ export function makeBroadcastRoutes(ctx) {
       for (const v of r.items || []) {
         const sn = v.snippet || {};
         if (sn.liveBroadcastContent && sn.liveBroadcastContent !== "none") continue;
+        if (SKIP_CATEGORIES.has(String(sn.categoryId || ""))) continue;
+        const h0 = hits.get(v.id);
+        const lang = langOf(sn.title || "", sn.defaultAudioLanguage || "");
+        if (!lang && !h0.pinned) continue; // 한국어·영어가 아닌 영상은 고정 채널일 때만
         const seconds = isoSeconds(v.contentDetails?.duration);
         if (seconds < st.minMinutes * 60 || seconds > 4 * 3600) continue;
-        const h = hits.get(v.id);
         videos.push({
           id: v.id,
           title: str(sn.title, 200) || v.id,
@@ -249,9 +266,9 @@ export function makeBroadcastRoutes(ctx) {
           channelId: sn.channelId,
           publishedAt: sn.publishedAt,
           seconds,
-          lang: h.lang || (/^ko/.test(sn.defaultAudioLanguage || sn.defaultLanguage || "") ? "ko" : /^en/.test(sn.defaultAudioLanguage || "") ? "en" : ""),
-          query: h.query,
-          pinned: !!h.pinned,
+          lang,
+          query: h0.query,
+          pinned: !!h0.pinned,
           desc: str(sn.description, 600) || "",
           thumb: sn.thumbnails?.medium?.url || sn.thumbnails?.default?.url || "",
           views: Number(v.statistics?.viewCount || 0),
@@ -270,15 +287,20 @@ export function makeBroadcastRoutes(ctx) {
     const nowMs = Date.now();
     for (const v of videos) Object.assign(v, { subs: subs.get(v.channelId) || 0 }, scoreVideo({ ...v, subs: subs.get(v.channelId) || 0 }, nowMs));
     videos.sort((a, b) => b.score - a.score);
-    // 한 채널이 목록을 다 차지하지 않게 채널당 3개까지
+    // 한 채널이 목록을 다 차지하지 않게 채널당 2개까지
     const per = new Map();
-    return videos
-      .filter((v) => {
-        const n = (per.get(v.channelId) || 0) + 1;
-        per.set(v.channelId, n);
-        return n <= 3;
-      })
-      .slice(0, 40);
+    const kept = videos.filter((v) => {
+      const n = (per.get(v.channelId) || 0) + 1;
+      per.set(v.channelId, n);
+      return n <= 2;
+    });
+    // 미국 영상이 조회수로 한국 영상을 다 밀어내지 않게, 한국어·영어를 번갈아 놓습니다(고정 채널은 맨 앞).
+    const pinned = kept.filter((v) => v.pinned);
+    const ko = kept.filter((v) => !v.pinned && v.lang === "ko");
+    const en = kept.filter((v) => !v.pinned && v.lang !== "ko");
+    const mixed = [...pinned];
+    for (let i = 0; i < Math.max(ko.length, en.length); i++) mixed.push(...[ko[i], en[i]].filter(Boolean));
+    return mixed.slice(0, 40);
   }
 
   // ----- Gemini 요약 -----
