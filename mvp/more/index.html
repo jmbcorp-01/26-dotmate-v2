@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>모레: 회차로 움직이는 동호회 SNS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<style>
+:root{
+  --paper:#FFFFFF; --mist:#F2F3F5; --line:#E3E5EA; --ink:#161B26; --slate:#596070; --faint:#8A909C;
+  --acc:#2B3DF5; --acc-soft:#ECEEFF; --ok:#13795B;
+  --f:"Wanted Sans Variable","Wanted Sans","Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f);font-size:17px;line-height:1.65;letter-spacing:-.01em;word-break:keep-all;font-feature-settings:"tnum" 1}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+h1,h2,h3,p{margin:0}
+.sec{padding:120px 0;border-top:1px solid var(--line)}
+.sec-head{display:grid;grid-template-columns:280px 1fr;gap:48px;margin-bottom:64px}
+.sec-head .k{font-size:15px;color:var(--slate);font-weight:600;padding-top:10px}
+.sec-head h2{font-size:40px;line-height:1.3;font-weight:700;letter-spacing:-.035em}
+.sec-head p{margin-top:20px;color:var(--slate);max-width:56ch}
+.src{font-size:13px;color:var(--faint);line-height:1.6}
+.src a{color:var(--faint)}
+
+/* ---------- top ---------- */
+.top{display:flex;justify-content:space-between;align-items:center;height:72px;font-size:15px;color:var(--slate)}
+.mark{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:700;font-size:18px}
+.mark svg{width:26px;height:26px}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:56px 0 120px}
+.hero h1{font-size:64px;line-height:1.18;letter-spacing:-.045em;font-weight:750}
+.hero .lead{margin-top:28px;font-size:19px;color:var(--slate);max-width:30em}
+.facts{display:flex;gap:40px;margin-top:48px;padding-top:28px;border-top:1px solid var(--line)}
+.facts div{font-size:14px;color:var(--slate);line-height:1.5}
+.facts b{display:block;font-size:17px;color:var(--ink);font-weight:650;margin-bottom:2px}
+.stage{position:relative;height:720px}
+.stage .photo{position:absolute;right:0;top:0;width:78%;height:100%;border-radius:28px;overflow:hidden}
+.stage .photo img{width:100%;height:100%;object-fit:cover}
+.stage .phone{position:absolute;left:0;top:28px}
+
+/* ---------- phone ---------- */
+.phone{width:340px;height:700px;border-radius:46px;background:var(--ink);padding:9px;box-shadow:0 30px 60px -20px rgba(22,27,38,.35)}
+.scr{width:100%;height:100%;border-radius:38px;background:var(--paper);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:14px;line-height:1.5}
+.scr .notch{height:34px;flex:none;display:flex;justify-content:center;align-items:center}
+.scr .notch i{width:92px;height:24px;border-radius:14px;background:var(--ink)}
+.scr .body{flex:1;overflow:hidden;padding:6px 18px 0}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:8px 6px 18px;background:var(--paper)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--faint)}
+.tabbar span.on{color:var(--ink);font-weight:650}
+.tabbar svg{width:22px;height:22px}
+.apphead{display:flex;justify-content:space-between;align-items:center;height:44px}
+.apphead .club{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.apphead .club em{width:26px;height:26px;border-radius:8px;background:var(--ink);display:grid;place-items:center;font-style:normal}
+.apphead .club em svg{width:16px;height:16px}
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.muted{color:var(--slate)}
+.small{font-size:12px}
+
+/* ---------- ticket : the signature ---------- */
+.ticket{position:relative;background:var(--ink);color:#fff;border-radius:22px;padding:20px 20px 18px;
+  -webkit-mask:radial-gradient(circle 11px at 0 64%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 64%,#0000 97%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 11px at 0 64%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 64%,#0000 97%,#000) right/51% 100% no-repeat}
+.ticket .when{display:flex;align-items:flex-end;justify-content:space-between}
+.ticket .date{font-size:58px;font-weight:780;line-height:.92;letter-spacing:-.05em}
+.ticket .day{text-align:right;font-size:13px;color:#C6CAD6;line-height:1.35}
+.ticket .day b{display:block;font-size:22px;color:#fff;font-weight:700;letter-spacing:-.02em}
+.ticket .what{margin-top:14px;font-size:16px;font-weight:650}
+.ticket .where{font-size:13px;color:#C6CAD6}
+.ticket .cut{margin:20px -20px 14px;border-top:1.5px dashed #444B5C}
+.ticket .seat{display:flex;justify-content:space-between;align-items:center}
+.faces{display:flex}
+.faces i{width:26px;height:26px;border-radius:50%;margin-left:-7px;border:2px solid var(--ink);font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center;color:var(--ink)}
+.faces i:first-child{margin-left:0}
+.count{font-size:13px;color:#C6CAD6}
+.count b{color:#fff;font-size:17px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:15px;width:100%}
+.btn.line{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost{background:#262C3A;color:#fff}
+.btn.done{background:#fff;color:var(--ink)}
+.ticket .btn{margin-top:14px}
+
+.listhead{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 4px;font-weight:700;font-size:15px}
+.listhead span{font-size:12px;color:var(--slate);font-weight:500}
+.row{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .d{font-weight:750;font-size:18px;letter-spacing:-.03em;line-height:1.1}
+.row .d small{display:block;font-size:11px;color:var(--slate);font-weight:500;letter-spacing:0}
+.row .t{font-weight:600;font-size:14px;line-height:1.35}
+.row .t small{display:block;font-weight:400;font-size:12px;color:var(--slate)}
+.pill{font-size:11px;font-weight:650;padding:3px 8px;border-radius:999px;background:var(--mist);color:var(--slate);white-space:nowrap}
+.pill.acc{background:var(--acc-soft);color:var(--acc)}
+.pill.ok{background:#E6F4EE;color:var(--ok)}
+
+/* detail */
+.cover{height:190px;margin:0 -18px;position:relative}
+.cover img{width:100%;height:100%;object-fit:cover}
+.cover .back{position:absolute;left:14px;top:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center}
+.cover .back svg{width:18px;height:18px}
+.dt{margin-top:16px}
+.dt h3{font-size:20px;font-weight:720;letter-spacing:-.03em;line-height:1.3}
+.kv{display:grid;grid-template-columns:64px 1fr;row-gap:6px;margin-top:12px;font-size:13px}
+.kv dt{color:var(--slate)} .kv dd{margin:0;font-weight:550}
+.meter{height:6px;border-radius:3px;background:var(--mist);margin-top:14px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .35s ease}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.choice label{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-size:12px;color:var(--slate);line-height:1.4;cursor:pointer}
+.choice label b{display:block;font-size:14px;color:var(--ink)}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice input:checked+label{border-color:var(--acc);background:var(--acc-soft)}
+.choice input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+.fee{margin-top:14px;padding:12px 14px;background:var(--mist);border-radius:14px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.fee b{font-size:15px}
+.sticky{position:absolute;left:0;right:0;bottom:0;padding:12px 18px 22px;background:linear-gradient(#fff0,#fff 28%)}
+
+/* check-in */
+.radar{margin:18px auto 0;width:230px;height:230px;border-radius:50%;border:1.5px dashed var(--line);display:grid;place-items:center;position:relative}
+.radar::before{content:"";position:absolute;inset:38px;border-radius:50%;border:1.5px solid var(--line)}
+.radar .me{width:96px;height:96px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;text-align:center;font-weight:700;font-size:14px;line-height:1.3;position:relative;z-index:1}
+.radar .pin{position:absolute;font-size:10px;font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--mist);color:var(--slate)}
+.center{text-align:center}
+.att{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+
+/* settle */
+.big{font-size:34px;font-weight:780;letter-spacing:-.04em;line-height:1.1}
+.split{display:flex;gap:6px;margin-top:12px}
+.split i{flex:1;height:30px;border-radius:7px;background:var(--acc)}
+.split i.w{background:var(--mist)}
+
+/* record */
+.grid3{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:96px 96px;gap:4px;margin:12px -18px 0;}
+.grid3 div{overflow:hidden}
+.grid3 div:first-child{grid-row:span 2}
+.grid3 img{width:100%;height:100%;object-fit:cover}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat3 div{padding:10px 0;font-size:11px;color:var(--slate);line-height:1.3}
+.stat3 div+div{padding-left:12px;border-left:1px solid var(--line)}
+.stat3 b{display:block;font-size:20px;color:var(--ink);font-weight:750;letter-spacing:-.03em}
+.switch{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:13px;font-weight:600}
+.switch button{width:46px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;padding:0}
+.switch button::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch button[aria-pressed="true"]{background:var(--acc)}
+.switch button[aria-pressed="true"]::after{transform:translateX(18px)}
+
+/* ---------- analysis ---------- */
+.scatter{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.scatter div{padding:26px 22px 28px;border-right:1px solid var(--line);min-height:210px;display:flex;flex-direction:column}
+.scatter div:last-child{border-right:0}
+.scatter .job{font-size:14px;color:var(--slate)}
+.scatter .tool{font-size:22px;font-weight:700;letter-spacing:-.03em;margin-top:4px}
+.scatter .pain{margin-top:auto;font-size:14px;color:var(--slate);line-height:1.55}
+.scatter-foot{display:flex;align-items:center;gap:16px;margin-top:20px;padding:22px 26px;border-radius:20px;background:var(--ink);color:#fff}
+.scatter-foot svg{flex:none;width:40px;height:40px}
+.scatter-foot p{font-size:18px;font-weight:600}
+.scatter-foot p span{color:#AEB4C4;font-weight:500}
+
+.numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:48px;margin-top:80px}
+.numbers .n{font-size:52px;font-weight:760;letter-spacing:-.05em;line-height:1}
+.numbers .n small{font-size:22px;letter-spacing:-.02em}
+.numbers p{margin-top:14px;font-size:15px;color:var(--slate);line-height:1.6}
+
+.bars{margin-top:80px;display:grid;grid-template-columns:280px 1fr;gap:48px}
+.bars h3{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.4}
+.bars h3+p{margin-top:12px;font-size:15px;color:var(--slate)}
+.bar{display:grid;grid-template-columns:110px 1fr 56px;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bar i{height:12px;background:var(--mist);border-radius:6px;position:relative;overflow:hidden}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:6px}
+.bar.hl i b{background:var(--acc)}
+.bar span:last-child{text-align:right;font-weight:650}
+
+table.cmp{width:100%;min-width:820px;border-collapse:collapse;font-size:15px;margin-top:80px}
+.cmp th,.cmp td{text-align:left;padding:16px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp thead th{font-size:13px;color:var(--slate);font-weight:600;border-bottom:1.5px solid var(--ink)}
+.cmp tbody th{font-weight:700;width:180px}
+.cmp td{color:var(--slate)}
+.cmp tr.us th,.cmp tr.us td{color:var(--ink);background:var(--acc-soft)}
+.cmp tr.us th{color:var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--line);vertical-align:middle;margin-right:6px}
+.dot.f{background:var(--ink)} .dot.h{background:linear-gradient(90deg,var(--ink) 50%,var(--line) 50%)}
+.cmp tr.us .dot.f{background:var(--acc)}
+.tablewrap{overflow-x:auto}
+
+/* ---------- ideas ---------- */
+.idea{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding:72px 0;border-top:1px solid var(--line)}
+.idea:first-of-type{border-top:0;padding-top:0}
+.idea.flip{grid-template-columns:1fr 1fr}
+.idea .shot{justify-self:center}
+.idea.flip .copy{order:2}
+.idea h3{font-size:34px;line-height:1.3;letter-spacing:-.035em;font-weight:720}
+.idea .copy>p{margin-top:20px;color:var(--slate);max-width:44ch}
+.idea ul{list-style:none;padding:0;margin:28px 0 0;max-width:46ch}
+.idea li{padding:12px 0 12px 28px;border-top:1px solid var(--line);position:relative;font-size:16px}
+.idea li::before{content:"";position:absolute;left:4px;top:22px;width:10px;height:2px;background:var(--acc)}
+.idea .why{margin-top:24px;font-size:14px;color:var(--slate);padding:14px 18px;border-radius:14px;background:var(--mist);max-width:46ch}
+.idea .why b{color:var(--ink)}
+
+/* ---------- flow ---------- */
+.loop{display:grid;grid-template-columns:repeat(6,1fr);gap:0;position:relative}
+.loop div{padding:0 18px 0 0;position:relative}
+.loop .no{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-weight:700;background:var(--paper);position:relative;z-index:1}
+.loop div:nth-child(6) .no{background:var(--acc);border-color:var(--acc);color:#fff}
+.loop div::before{content:"";position:absolute;left:44px;right:0;top:22px;border-top:1.5px solid var(--ink)}
+.loop div:last-child::before{display:none}
+.loop h4{margin:18px 0 6px;font-size:18px;letter-spacing:-.02em}
+.loop p{font-size:14px;color:var(--slate);line-height:1.6}
+.loop-back{margin-top:36px;display:flex;align-items:center;gap:12px;font-size:15px;color:var(--slate)}
+.loop-back svg{width:22px;height:22px;color:var(--acc)}
+
+/* ---------- screens strip ---------- */
+.strip{display:flex;gap:28px;overflow-x:auto;padding:8px 4px 36px;scroll-snap-type:x mandatory}
+.strip figure{margin:0;flex:none;scroll-snap-align:start}
+.strip figcaption{margin-top:20px;max-width:330px}
+.strip figcaption b{display:block;font-size:17px;letter-spacing:-.02em}
+.strip figcaption span{font-size:14px;color:var(--slate)}
+
+/* ---------- web ---------- */
+.browser{border-radius:18px;border:1px solid var(--line);overflow:hidden;background:var(--paper);box-shadow:0 30px 70px -30px rgba(22,27,38,.28)}
+.browser .bar0{height:44px;background:var(--mist);display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line)}
+.browser .bar0 i{width:11px;height:11px;border-radius:50%;background:#D5D8DF}
+.browser .url{margin-left:16px;height:26px;flex:0 1 420px;border-radius:8px;background:#fff;font-size:12px;color:var(--slate);display:flex;align-items:center;padding:0 12px}
+.console{display:grid;grid-template-columns:200px 1fr 300px;min-height:640px;font-size:14px;line-height:1.5}
+.side{border-right:1px solid var(--line);padding:22px 14px}
+.side .club{display:flex;gap:10px;align-items:center;font-weight:700;margin:0 6px 22px}
+.side .club em{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center}
+.side .club em svg{width:18px;height:18px}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;text-decoration:none;color:var(--slate)}
+.side a.on{background:var(--mist);color:var(--ink);font-weight:650}
+.side a svg{width:18px;height:18px}
+.side .n{margin-left:auto;font-size:11px;font-weight:700;color:var(--acc)}
+.main{padding:26px 28px}
+.main h3{font-size:22px;letter-spacing:-.03em;font-weight:720}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:18px}
+.week div{border:1px solid var(--line);border-radius:12px;padding:10px;min-height:96px;font-size:12px;color:var(--slate)}
+.week div b{display:block;font-size:16px;color:var(--ink);margin-bottom:6px}
+.week .ev{display:block;background:var(--ink);color:#fff;border-radius:7px;padding:5px 7px;font-weight:600;font-size:11px;line-height:1.35}
+.week .ev.p{background:var(--acc-soft);color:var(--acc)}
+.week .today{border-color:var(--ink)}
+.mtable{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+.mtable th{text-align:left;font-weight:600;color:var(--slate);font-size:12px;padding:10px 8px;border-bottom:1px solid var(--line)}
+.mtable td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mtable td:first-child{font-weight:600}
+.mini{display:inline-flex;gap:3px;vertical-align:middle}
+.mini i{width:8px;height:16px;border-radius:2px;background:var(--line)}
+.mini i.on{background:var(--ink)}
+.tbtn{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:650}
+.tbtn.sent{border-color:var(--acc);color:var(--acc)}
+.aside{border-left:1px solid var(--line);padding:26px 22px;background:#FAFAFB}
+.aside h4{margin:0 0 10px;font-size:14px}
+.aside .box{padding:0 0 22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.funnel div{display:grid;grid-template-columns:1fr auto;font-size:13px;padding:6px 0}
+.funnel i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--ink);margin-top:4px}
+.sub{display:flex;align-items:center;justify-content:space-between;margin-top:26px}
+.sub h4{margin:0;font-size:16px}
+
+/* public page */
+.pub{display:grid;grid-template-columns:1.1fr 1fr;min-height:560px}
+.pub .left{padding:44px 44px 40px}
+.pub .left h3{font-size:36px;letter-spacing:-.04em;line-height:1.2;font-weight:760}
+.pub .left .muted{margin-top:12px;font-size:15px}
+.pub .tickets{display:grid;gap:10px;margin-top:28px}
+.tk{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:16px;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;font-size:14px}
+.tk .d{font-size:26px;font-weight:780;letter-spacing:-.05em;line-height:1}
+.tk .d small{display:block;font-size:12px;font-weight:500;color:var(--slate);letter-spacing:0;margin-top:4px}
+.tk b{display:block;font-size:15px}
+.pub .right{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px}
+.pub .right img{width:100%;height:100%;object-fit:cover}
+.pub .right div:first-child{grid-column:span 2}
+
+/* ---------- scope ---------- */
+.scope{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.scope>div{border-radius:24px;padding:36px}
+.scope .mvp{background:var(--ink);color:#fff}
+.scope .full{border:1.5px solid var(--line)}
+.scope h3{font-size:24px;letter-spacing:-.03em}
+.scope .term{font-size:14px;margin-top:6px}
+.scope .mvp .term{color:#AEB4C4}
+.scope .full .term{color:var(--slate)}
+.scope ul{margin:24px 0 0;padding:0;list-style:none}
+.scope li{padding:12px 0;border-top:1px solid #2C3343;font-size:16px}
+.scope .full li{border-top-color:var(--line)}
+.scope li small{display:block;font-size:13px;opacity:.7}
+.measure{margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.measure div{padding-top:18px;border-top:1.5px solid var(--ink)}
+.measure b{display:block;font-size:17px;letter-spacing:-.02em}
+.measure span{font-size:14px;color:var(--slate)}
+
+footer{padding:72px 0 90px;border-top:1px solid var(--line);font-size:14px;color:var(--slate)}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .hero{grid-template-columns:1fr}
+  .stage{height:700px}
+  .console{grid-template-columns:180px 1fr}
+  .aside{display:none}
+  .idea,.idea.flip{grid-template-columns:1fr;gap:40px}
+  .idea.flip .copy{order:0}
+  .idea .shot{justify-self:center}
+  .scatter{grid-template-columns:1fr 1fr}
+  .scatter div{border-bottom:1px solid var(--line)}
+  .numbers{grid-template-columns:1fr 1fr}
+  .loop{grid-template-columns:repeat(3,1fr);row-gap:40px}
+  .loop div:nth-child(3)::before{display:none}
+}
+@media (max-width:720px){
+  body{font-size:16px}
+  .wrap{padding:0 20px}
+  .sec{padding:80px 0}
+  .sec-head{grid-template-columns:1fr;gap:12px;margin-bottom:40px}
+  .sec-head h2{font-size:30px}
+  .hero{padding:24px 0 80px}
+  .hero h1{font-size:40px}
+  .facts{flex-direction:column;gap:16px}
+  .stage{height:auto;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .stage .photo{position:relative;width:100%;height:220px}
+  .stage .phone{position:relative;top:0;margin-top:-120px}
+  .scatter{grid-template-columns:1fr}
+  .scatter div{min-height:0;border-right:0}
+  .scatter-foot{flex-direction:column;align-items:flex-start}
+  .numbers{grid-template-columns:1fr;gap:36px}
+  .bars{grid-template-columns:1fr;gap:20px}
+  .bar{grid-template-columns:84px 1fr 48px}
+  .idea h3{font-size:28px}
+  .loop{grid-template-columns:1fr 1fr}
+  .loop div::before{display:none}
+  .console{grid-template-columns:1fr}
+  .side{display:none}
+  .week{grid-template-columns:repeat(7,minmax(64px,1fr));overflow-x:auto}
+  .mtable{display:block;overflow-x:auto;white-space:nowrap}
+  .pub{grid-template-columns:1fr}
+  .pub .left{padding:28px 22px}
+  .pub .right{height:320px}
+  .tk{grid-template-columns:70px 1fr}
+  .tk .pill{display:none}
+  .scope{grid-template-columns:1fr}
+  .scope>div{padding:28px 22px}
+  .measure{grid-template-columns:1fr}
+}
+@media (max-width:380px){ .phone{transform:scale(.92);transform-origin:top center} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="m" viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M8.5 17a3.5 3.5 0 0 1 7 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-tk" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2.4"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+    <symbol id="i-club" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M21 20a6 6 0 0 0-3.5-5.4"/></symbol>
+    <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-won" viewBox="0 0 24 24"><path d="m4 6 3.5 12L12 8l4.5 10L20 6M3 11h18M3 14h18"/></symbol>
+    <symbol id="i-glob" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+    <symbol id="i-merge" viewBox="0 0 40 40"><path d="M6 8h8l6 12M6 20h14M6 32h8l6-12h14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="20" r="3.5" fill="#2B3DF5"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div class="mark"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="8" fill="#161B26"/><use href="#m" x="1" y="1" width="24" height="24"/></svg>모레</div>
+    <span>동호회 SNS 기획·디자인 포트폴리오 (웹, 앱)</span>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <h1>동호회는 글이 아니라<br>회차로 굴러갑니다</h1>
+      <p class="lead">모집은 당근에서, 공지는 밴드에서, 대화는 카톡에서, 회비는 통장과 엑셀로 따로 하던 동호회를 위해, 모임 한 번(회차)에 모집과 출석, 정산, 사진을 전부 묶은 동호회 SNS를 기획했습니다.</p>
+      <div class="facts">
+        <div><b>앱</b>참여자: 회차 참석, 체크인, 정산, 기록</div>
+        <div><b>웹</b>운영진 콘솔, 공개 클럽 페이지</div>
+        <div><b>첫 대상</b>매주 모이는 러닝·배드민턴·등산 동호회</div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="photo"><img src="img/run.webp" alt="한강 산책로를 함께 달리는 러닝 동호회"></div>
+      <div class="phone" aria-label="모레 앱 홈 화면">
+        <div class="scr">
+          <div class="notch"><i></i></div>
+          <div class="body">
+            <div class="apphead">
+              <div class="club"><em><svg aria-hidden="true"><use href="#m"/></svg></em>반포 새벽런</div>
+              <svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg>
+            </div>
+            <div class="ticket" style="margin-top:8px">
+              <div class="when"><div class="date">12.31</div><div class="day"><b>06:30</b>수요일</div></div>
+              <div class="what">수요일 새벽 10K</div>
+              <div class="where">반포한강공원 달빛광장 출발, 페이스 6분</div>
+              <div class="cut"></div>
+              <div class="seat">
+                <div class="faces"><i style="background:#C9D2FF">지</i><i style="background:#FFE1C2">민</i><i style="background:#CDEBDD">현</i><i style="background:#E9E3FF">수</i></div>
+                <div class="count"><b data-count>14</b> / 20명 참석</div>
+              </div>
+              <button class="btn" data-attend>참석할게요</button>
+            </div>
+            <div class="listhead">이번 주 다른 회차 <span>전체 보기</span></div>
+            <div class="row"><div class="d">1.2<small>금 20:00</small></div><div class="t">회복 조깅 5K<small>잠원 나들목</small></div><span class="pill">8/15</span></div>
+            <div class="row"><div class="d">1.4<small>일 07:00</small></div><div class="t">남산 업힐 인터벌<small>국립극장 앞</small></div><span class="pill acc">게스트 가능</span></div>
+            <div class="row"><div class="d">1.7<small>수 06:30</small></div><div class="t">수요일 새벽 10K<small>매주 반복, 1월 3일 열림</small></div><span class="pill">곧 열림</span></div>
+          </div>
+          <nav class="tabbar" aria-label="앱 메뉴"><span class="on"><svg class="ico"><use href="#i-tk"/></svg>회차</span><span><svg class="ico"><use href="#i-rec"/></svg>기록</span><span><svg class="ico"><use href="#i-club"/></svg>클럽</span><span><svg class="ico"><use href="#i-me"/></svg>나</span></nav>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- MARKET -->
+<section class="sec" id="market">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="k">시장 분석</div>
+      <div>
+        <h2>사람은 많이 모이는데,<br>운영은 다섯 군데로 흩어져 있습니다</h2>
+        <p>지금 동호회 운영진이 매주 하는 일을 따라가 보면, 한 번의 모임을 위해 앱 다섯 개를 오갑니다. 모이는 사람은 빠르게 늘었지만, 운영 도구는 그대로입니다.</p>
+      </div>
+    </div>
+
+    <div class="scatter" role="list">
+      <div role="listitem"><span class="job">모집</span><span class="tool">당근 모임, 소모임</span><span class="pain">새 사람은 들어오지만, 한 번 와 본 사람이 다시 오게 만드는 장치가 없습니다.</span></div>
+      <div role="listitem"><span class="job">공지와 일정</span><span class="tool">밴드</span><span class="pain">일정 글 아래 댓글로 참석을 받습니다. 정원, 대기, 취소가 손으로 관리됩니다.</span></div>
+      <div role="listitem"><span class="job">대화</span><span class="tool">카톡 오픈채팅</span><span class="pain">공지가 대화에 묻히고, 누가 실제로 왔는지는 남지 않습니다.</span></div>
+      <div role="listitem"><span class="job">회비와 참가비</span><span class="tool">통장, 엑셀</span><span class="pain">총무가 입금자명을 한 줄씩 맞춥니다. 뒷풀이 비용 나누기는 매번 새로 계산합니다.</span></div>
+      <div role="listitem"><span class="job">사진과 후기</span><span class="tool">단톡 앨범</span><span class="pain">가장 좋은 홍보 재료인 사진이 대화방 안에서 사라집니다.</span></div>
+    </div>
+    <div class="scatter-foot">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#i-merge"/></svg>
+      <p>기획의 출발점: 이 다섯 가지는 모두 "이번 주 수요일 새벽 10K"라는 한 번의 모임에 붙어 있는 일입니다.</p>
+    </div>
+
+    <div class="numbers">
+      <div><div class="n">1,000<small>만 명+</small></div><p>당근 모임 월간 이용자, 2026년 상반기. 출시 3년 만입니다.</p></div>
+      <div><div class="n">+191<small>%</small></div><p>같은 기간 모임 후기 증가율. 일정 생성은 +106%, 참여자는 +128%였습니다.</p></div>
+      <div><div class="n">72<small>%</small></div><p>원할 때 들어오고 나갈 수 있는 느슨한 모임을 원한다는 응답 (19~59세 1,000명).</p></div>
+      <div><div class="n">50<small>%</small></div><p>모임 참여자 중 40대와 50대 비중. 30대(26%)보다 큰, 운영 도구가 가장 부족한 층입니다.</p></div>
+    </div>
+
+    <div class="bars">
+      <div>
+        <h3>가장 큰 덩어리는 정기적으로 모이는 운동 모임</h3>
+        <p>당근 모임 카테고리 비중(2026년 상반기). 운동 모임은 매주 회차가 반복되고, 정원과 비용이 있어 운영 부담이 가장 큽니다.</p>
+      </div>
+      <div>
+        <div class="bar hl"><span>스포츠</span><i><b style="width:100%"></b></i><span>25.9%</span></div>
+        <div class="bar"><span>동네친구</span><i><b style="width:69.5%"></b></i><span>18.0%</span></div>
+        <div class="bar"><span>자기계발</span><i><b style="width:61%"></b></i><span>15.8%</span></div>
+        <div class="bar"><span>취미·오락</span><i><b style="width:42.5%"></b></i><span>11.0%</span></div>
+        <div class="bar"><span>음악·악기</span><i><b style="width:20%"></b></i><span>5.2%</span></div>
+        <p class="src" style="margin-top:14px">스포츠 안에서는 골프 14.5%, 축구·풋살 11.2%, 러닝 8.0%, 배드민턴 5.8% 순입니다.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+    <table class="cmp">
+      <thead><tr><th scope="col">서비스</th><th scope="col">잘하는 것</th><th scope="col">반복 회차 운영</th><th scope="col">회비·정산</th><th scope="col">남는 기록</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">당근 모임, 소모임</th><td>동네 기반 발견과 가입</td><td><span class="dot h"></span>일정은 있으나 출석이 남지 않음</td><td><span class="dot"></span>없음</td><td><span class="dot h"></span>게시글</td></tr>
+        <tr><th scope="row">밴드</th><td>공지, 게시판, 오래된 관계</td><td><span class="dot h"></span>댓글로 참석 받기</td><td><span class="dot h"></span>회비 기록 (수동)</td><td><span class="dot h"></span>앨범</td></tr>
+        <tr><th scope="row">카톡 오픈채팅</th><td>빠른 대화</td><td><span class="dot"></span>없음</td><td><span class="dot"></span>없음</td><td><span class="dot"></span>휘발</td></tr>
+        <tr><th scope="row">문토, 트레바리</th><td>유료로 큐레이션된 모임</td><td><span class="dot f"></span>회사가 운영</td><td><span class="dot f"></span>참가비 결제</td><td><span class="dot h"></span>후기</td></tr>
+        <tr class="us"><th scope="row">모레</th><td>스스로 굴러가는 동호회의 운영</td><td><span class="dot f"></span>회차 단위로 정원, 대기, 체크인</td><td><span class="dot f"></span>회차마다 자동으로 나누기</td><td><span class="dot f"></span>회차 기록이 공개 페이지로</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="src" style="margin-top:20px">출처: <a href="https://view.asiae.co.kr/en/article/2026070814263934004">아시아경제, 당근 모임 상반기 발표 (2026.7)</a>, <a href="https://newneek.co/@gosum_beat/article/48525">뉴닉, 트렌드모니터 2026.8 조사 재인용 (2026.11)</a>. 비교표는 각 서비스의 공개 기능을 기준으로 정리했습니다.</p>
+  </div>
+</section>
+
+<!-- IDEAS -->
+<section class="sec" id="idea">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="k">기획 핵심</div>
+      <div>
+        <h2>피드의 한 칸이<br>게시글이 아니라 회차입니다</h2>
+        <p>일반 SNS는 글이 쌓이고, 모레는 회차가 쌓입니다. 회차는 모집 공고로 태어나서 출석부, 정산서를 거쳐 앨범으로 끝납니다. 아래 네 가지가 이 구조에서 나왔습니다.</p>
+      </div>
+    </div>
+
+    <article class="idea">
+      <div class="copy">
+        <h3>참석은 댓글이 아니라<br>자리입니다</h3>
+        <p>회차 카드는 표 한 장처럼 생겼습니다. 날짜, 출발지, 정원이 위에 있고, 아래를 뜯으면 내 자리입니다. 정원이 차면 자동으로 대기가 되고, 누가 취소하면 대기 1번에게 알림이 갑니다.</p>
+        <ul>
+          <li>정원과 대기, 취소 마감 시간을 운영진이 한 번만 정하면 끝</li>
+          <li>참석 버튼 하나로 일정 추가와 리마인드까지</li>
+          <li>운영진 공지는 회차 카드 안에 고정, 대화에 묻히지 않음</li>
+        </ul>
+        <p class="why"><b>왜 이렇게:</b> 밴드에서 "참석" 댓글을 세는 일이 운영진의 가장 반복되는 일이기 때문입니다.</p>
+      </div>
+      <div class="shot">
+        <div class="phone" aria-label="회차 상세 화면">
+          <div class="scr">
+            <div class="notch"><i></i></div>
+            <div class="body">
+              <div class="cover"><img src="img/badminton.webp" alt="체육관에서 복식 배드민턴을 치는 동호회원들"><span class="back"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></span></div>
+              <div class="dt">
+                <span class="pill acc">게스트 2자리 남음</span>
+                <h3 style="margin-top:8px">목요일 저녁 복식 리그</h3>
+                <dl class="kv">
+                  <dt>언제</dt><dd>1월 8일 목 19:30~22:00</dd>
+                  <dt>어디</dt><dd>잠원초등학교 체육관</dd>
+                  <dt>정원</dt><dd><span data-count2>11</span> / 12명, 대기 3명</dd>
+                </dl>
+                <div class="meter"><i data-meter style="width:91.6%"></i></div>
+                <div class="choice" role="radiogroup" aria-label="참여 방식">
+                  <input type="radio" name="join" id="j1" checked><label for="j1"><b>멤버로 참석</b>월 회비에 포함</label>
+                  <input type="radio" name="join" id="j2"><label for="j2"><b>이번만 게스트</b>가입 없이 한 번</label>
+                </div>
+                <div class="fee"><span class="muted">코트 대관비 나누기</span><b data-fee>1인 5,000원</b></div>
+              </div>
+            </div>
+            <div class="sticky"><button class="btn" data-attend2>자리 잡기</button></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="idea flip">
+      <div class="copy">
+        <h3>가입은 나중에,<br>한 번 와 보는 게 먼저</h3>
+        <p>모든 회차에는 게스트 자리를 둘 수 있습니다. 처음 오는 사람은 가입이나 자기소개 없이 이번 회차에만 참석하고, 세 번 오면 가입을 제안받습니다.</p>
+        <ul>
+          <li>게스트는 이름과 연락처만, 회차가 끝나면 기록만 남음</li>
+          <li>운영진은 게스트가 몇 번 왔는지와 누가 데려왔는지 확인</li>
+          <li>도착하면 출발지 근처에서 한 번 눌러 체크인</li>
+        </ul>
+        <p class="why"><b>왜 이렇게:</b> 72%가 원할 때 참여하고 빠질 수 있는 느슨한 모임을 원합니다. 가입 문턱을 회차 뒤로 미뤘습니다.</p>
+      </div>
+      <div class="shot">
+        <div class="phone" aria-label="체크인 화면">
+          <div class="scr">
+            <div class="notch"><i></i></div>
+            <div class="body">
+              <div class="apphead"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span style="font-weight:700">체크인</span><span style="width:22px"></span></div>
+              <p class="center" style="margin-top:10px;font-weight:700;font-size:18px">달빛광장에 도착했어요</p>
+              <p class="center muted small">출발지에서 80m 안에 있어요</p>
+              <div class="radar">
+                <span class="pin" style="left:20px;top:46px">지</span><span class="pin" style="right:16px;top:70px">민</span><span class="pin" style="left:40px;bottom:30px">현</span><span class="pin" style="right:44px;bottom:16px;background:var(--acc-soft);color:var(--acc)">G</span>
+                <div class="me">눌러서<br>체크인</div>
+              </div>
+              <div class="listhead">도착 9 / 14 <span>06:24 기준</span></div>
+              <div class="att"><span>김지은</span><span class="pill ok">06:12 도착</span></div>
+              <div class="att"><span>박민호</span><span class="pill ok">06:18 도착</span></div>
+              <div class="att"><span>이서연 <span class="pill acc">게스트, 2번째</span></span><span class="pill ok">06:21 도착</span></div>
+              <div class="att"><span>정현우</span><span class="pill">오는 중</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="idea">
+      <div class="copy">
+        <h3>총무의 엑셀을 회차 안으로</h3>
+        <p>회차마다 비용 항목을 붙여 둡니다. 코트 대관, 뒷풀이 커피처럼 참석한 사람끼리만 나누는 비용은 체크인한 인원으로 자동 계산되고, 송금 요청이 한 번에 나갑니다.</p>
+        <ul>
+          <li>월 회비와 회차 비용을 구분해서 기록</li>
+          <li>누가 냈는지 운영진 콘솔에서 바로 확인</li>
+          <li>총무가 바뀌어도 장부는 클럽에 남음</li>
+        </ul>
+        <p class="why"><b>왜 이렇게:</b> 비교한 모임 서비스 중 회차 단위로 비용을 나누는 곳이 없어서, 총무 한 사람이 통장과 엑셀로 감당하고 있습니다.</p>
+      </div>
+      <div class="shot">
+        <div class="phone" aria-label="정산 화면">
+          <div class="scr">
+            <div class="notch"><i></i></div>
+            <div class="body">
+              <div class="apphead"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span style="font-weight:700">회차 정산</span><span style="width:22px"></span></div>
+              <p class="muted small" style="margin-top:8px">12.31 수요일 새벽 10K, 뒷풀이 커피</p>
+              <div class="big" style="margin-top:6px">40,500원</div>
+              <p class="muted small">커피를 마신 9명이 나눠요, 1인 4,500원</p>
+              <div class="split" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i class="w"></i><i class="w"></i><i class="w"></i></div>
+              <div class="listhead">6 / 9명 보냄 <span>오늘 21시에 다시 알림</span></div>
+              <div class="att"><span>김지은</span><span class="pill ok">보냄</span></div>
+              <div class="att"><span>박민호</span><span class="pill ok">보냄</span></div>
+              <div class="att"><span>정현우</span><span class="pill">아직</span></div>
+              <div class="att"><span>이서연 <span class="pill acc">게스트</span></span><span class="pill ok">보냄</span></div>
+              <div class="att"><span>최도윤</span><span class="pill">아직</span></div>
+            </div>
+            <div class="sticky"><button class="btn line" data-toast="아직 안 보낸 3명에게 송금 요청을 다시 보냈어요">안 보낸 3명에게 다시 요청</button></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="idea flip">
+      <div class="copy">
+        <h3>지난 회차의 기록이<br>다음 모집이 됩니다</h3>
+        <p>회차가 끝나면 사진과 참여 인원, 거리가 자동으로 한 장의 기록이 됩니다. 운영진이 공개로 돌리면 클럽의 공개 페이지에 쌓이고, 그 페이지가 카톡이나 인스타에 공유되는 모집 공고가 됩니다.</p>
+        <ul>
+          <li>단톡에 올라온 사진을 회차별로 모아 정리</li>
+          <li>얼굴이 나온 사진은 본인이 동의한 것만 공개</li>
+          <li>공개 페이지에서 다음 회차에 바로 게스트 신청</li>
+        </ul>
+        <p class="why"><b>왜 이렇게:</b> 모임 후기는 1년 새 191% 늘었습니다. 사람들이 이미 남기고 있는 기록을 신규 유입 통로로 씁니다.</p>
+      </div>
+      <div class="shot">
+        <div class="phone" aria-label="회차 기록 화면">
+          <div class="scr">
+            <div class="notch"><i></i></div>
+            <div class="body">
+              <div class="apphead"><span style="font-weight:700;font-size:17px">기록</span><svg class="ico" aria-hidden="true"><use href="#i-rec"/></svg></div>
+              <p style="font-weight:700;font-size:18px;margin-top:4px;letter-spacing:-.02em">12.31 수요일 새벽 10K</p>
+              <p class="muted small">올해 마지막 회차, 다리 밑에서 단체 사진</p>
+              <div class="grid3">
+                <div><img src="img/after.webp" alt="한강 다리 밑에서 찍은 러닝 동호회 단체 사진"></div>
+                <div><img src="img/run.webp" alt="" style="object-position:40% 70%"></div>
+                <div><img src="img/cycle.webp" alt=""></div>
+              </div>
+              <div class="stat3"><div><b>15명</b>참석</div><div><b>10.2km</b>평균 거리</div><div><b>2명</b>게스트 → 가입</div></div>
+              <div class="switch"><span>공개 페이지에 올리기</span><button aria-pressed="true" aria-label="공개 페이지에 올리기" data-switch></button></div>
+              <p class="muted small" style="margin-top:6px">사진 12장 중 동의한 9장만 공개돼요</p>
+            </div>
+            <nav class="tabbar" aria-label="앱 메뉴"><span><svg class="ico"><use href="#i-tk"/></svg>회차</span><span class="on"><svg class="ico"><use href="#i-rec"/></svg>기록</span><span><svg class="ico"><use href="#i-club"/></svg>클럽</span><span><svg class="ico"><use href="#i-me"/></svg>나</span></nav>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section class="sec" id="flow">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="k">한 회차의 흐름</div>
+      <div>
+        <h2>여섯 단계가 한 화면 안에서 이어지고,<br>다시 처음으로 돌아옵니다</h2>
+      </div>
+    </div>
+    <div class="loop">
+      <div><span class="no">1</span><h4>회차 열기</h4><p>운영진이 날짜, 장소, 정원, 게스트 자리, 비용을 정합니다. 매주 반복은 한 번만.</p></div>
+      <div><span class="no">2</span><h4>자리 잡기</h4><p>멤버와 게스트가 참석. 정원이 차면 대기, 취소가 나면 대기 1번에게 알림.</p></div>
+      <div><span class="no">3</span><h4>체크인</h4><p>출발지 근처에서 한 번 눌러 도착. 출석이 자동으로 남습니다.</p></div>
+      <div><span class="no">4</span><h4>나누기</h4><p>체크인한 인원으로 비용을 나누고 송금 요청.</p></div>
+      <div><span class="no">5</span><h4>기록</h4><p>사진과 인원, 거리가 회차 기록 한 장으로 정리됩니다.</p></div>
+      <div><span class="no">6</span><h4>다음 모집</h4><p>공개된 기록에서 다음 회차로 게스트가 들어옵니다.</p></div>
+    </div>
+    <p class="loop-back"><svg class="ico" aria-hidden="true"><use href="#i-loop"/></svg>6에서 들어온 게스트가 다시 2의 자리 잡기로 이어지며, 클럽이 스스로 커집니다.</p>
+  </div>
+</section>
+
+<!-- APP SCREENS -->
+<section class="sec" id="web">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="k">웹: 운영진 콘솔</div>
+      <div>
+        <h2>운영진은 카톡이 아니라<br>이 화면 하나를 봅니다</h2>
+        <p>한 주의 회차, 멤버마다 최근 참석, 회비 상태를 한 표에 놓았습니다. 4주 넘게 안 나온 멤버는 표시되고, 버튼 하나로 다음 회차 초대를 보냅니다.</p>
+      </div>
+    </div>
+    <div class="browser">
+      <div class="bar0"><i></i><i></i><i></i><span class="url">모레 운영진 콘솔 / 반포 새벽런</span></div>
+      <div class="console">
+        <aside class="side" aria-label="콘솔 메뉴">
+          <div class="club"><em><svg aria-hidden="true"><use href="#m"/></svg></em>반포 새벽런</div>
+          <a href="#web" class="on"><svg class="ico"><use href="#i-tk"/></svg>회차</a>
+          <a href="#web"><svg class="ico"><use href="#i-club"/></svg>멤버<span class="n">4</span></a>
+          <a href="#web"><svg class="ico"><use href="#i-won"/></svg>회비와 정산</a>
+          <a href="#web"><svg class="ico"><use href="#i-rec"/></svg>기록</a>
+          <a href="#web"><svg class="ico"><use href="#i-glob"/></svg>공개 페이지</a>
+        </aside>
+        <div class="main">
+          <h3>이번 주 회차</h3>
+          <div class="week">
+            <div><b>29</b>월</div>
+            <div><b>30</b>화</div>
+            <div class="today"><b>31</b>수<span class="ev">06:30 새벽 10K<br>14/20</span></div>
+            <div><b>1</b>목</div>
+            <div><b>2</b>금<span class="ev">20:00 회복 5K<br>8/15</span></div>
+            <div><b>3</b>토</div>
+            <div><b>4</b>일<span class="ev p">07:00 남산 업힐<br>초안</span></div>
+          </div>
+          <div class="sub"><h4>멤버 86명</h4><span class="muted small">최근 8주 출석</span></div>
+          <table class="mtable">
+            <thead><tr><th>이름</th><th>최근 8주</th><th>마지막 참석</th><th>12월 회비</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>김지은 <span class="pill">운영진</span></td><td><span class="mini"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i></span></td><td>12.29</td><td><span class="pill ok">냄</span></td><td></td></tr>
+              <tr><td>박민호</td><td><span class="mini"><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i></span></td><td>12.26</td><td><span class="pill ok">냄</span></td><td></td></tr>
+              <tr><td>오수빈</td><td><span class="mini"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></td><td>11.28 <span class="pill acc">4주 안 나옴</span></td><td><span class="pill">안 냄</span></td><td><button class="tbtn" data-invite>다음 회차 초대</button></td></tr>
+              <tr><td>한지훈</td><td><span class="mini"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></td><td>11.05 <span class="pill acc">7주 안 나옴</span></td><td><span class="pill">안 냄</span></td><td><button class="tbtn" data-invite>다음 회차 초대</button></td></tr>
+              <tr><td>이서연 <span class="pill acc">게스트 2회</span></td><td><span class="mini"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i></span></td><td>12.31</td><td>해당 없음</td><td><button class="tbtn" data-toast="이서연 님에게 가입 제안을 보냈어요">가입 제안</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <aside class="aside" aria-label="요약">
+          <div class="box">
+            <h4>12월 회비</h4>
+            <div class="big" style="font-size:28px">62 / 86명</div>
+            <p class="muted small">1,240,000원 들어옴, 안 낸 24명에게 1월 1일 알림 예정</p>
+          </div>
+          <div class="box">
+            <h4>12월 새로 온 사람</h4>
+            <div class="funnel">
+              <div><span>공개 페이지 방문</span><b>412</b><i style="width:100%"></i></div>
+              <div><span>게스트 신청</span><b>27</b><i style="width:42%"></i></div>
+              <div><span>두 번 이상 참석</span><b>11</b><i style="width:24%"></i></div>
+              <div><span>가입</span><b>6</b><i style="width:14%;background:var(--acc)"></i></div>
+            </div>
+          </div>
+          <h4>운영진 메모</h4>
+          <p class="muted small">1월부터 수요일 정원 20명에서 24명으로. 페이서 2명 더 필요.</p>
+        </aside>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:120px">
+      <div class="k">웹: 공개 클럽 페이지</div>
+      <div>
+        <h2>링크 하나가<br>클럽 소개이자 모집 공고</h2>
+        <p>앱을 깔지 않아도 열리는 웹 페이지입니다. 다음 회차와 지난 기록이 있고, 처음 온 사람은 여기서 바로 게스트 자리를 잡습니다. 검색에도 잡혀서 "반포 러닝 동호회"를 찾는 사람이 들어옵니다.</p>
+      </div>
+    </div>
+    <div class="browser">
+      <div class="bar0"><i></i><i></i><i></i><span class="url">모레 / 반포 새벽런 공개 페이지</span></div>
+      <div class="pub">
+        <div class="left">
+          <h3>반포 새벽런</h3>
+          <p class="muted">2019년부터 수요일 새벽마다 반포에서 10K. 페이스 6분, 처음 오는 사람도 페이서가 같이 뜁니다.</p>
+          <div class="tickets">
+            <div class="tk"><div class="d">12.31<small>수 06:30</small></div><div><b>수요일 새벽 10K</b><span class="muted">달빛광장 출발</span></div><span class="pill acc">게스트 2자리</span></div>
+            <div class="tk"><div class="d">1.2<small>금 20:00</small></div><div><b>회복 조깅 5K</b><span class="muted">잠원 나들목</span></div><span class="pill acc">게스트 4자리</span></div>
+            <div class="tk"><div class="d">1.7<small>수 06:30</small></div><div><b>수요일 새벽 10K</b><span class="muted">달빛광장 출발</span></div><span class="pill">곧 열림</span></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:22px;max-width:420px"><button class="btn" data-toast="게스트 신청 화면으로 이동해요">게스트로 한 번 뛰어보기</button></div>
+          <p class="muted small" style="margin-top:22px">지난 기록 48회차, 이번 달 평균 15명 참석</p>
+        </div>
+        <div class="right">
+          <div><img src="img/after.webp" alt="러닝 동호회 단체 사진"></div>
+          <div><img src="img/run.webp" alt="" style="object-position:50% 70%"></div>
+          <div><img src="img/cycle.webp" alt=""></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ALL SCREENS -->
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="k">같은 구조, 다른 클럽</div>
+      <div>
+        <h2>운동이 달라도 회차 카드는 같습니다</h2>
+        <p>러닝은 거리와 페이스, 배드민턴은 코트 수, 등산은 코스 난이도처럼 회차 카드에 붙는 항목만 종목별로 바뀝니다.</p>
+      </div>
+    </div>
+    <div class="strip" tabindex="0" aria-label="종목별 회차 카드, 가로로 넘겨 보기">
+      <figure>
+        <div class="phone"><div class="scr"><div class="notch"><i></i></div><div class="body">
+          <div class="apphead"><div class="club"><em><svg aria-hidden="true"><use href="#m"/></svg></em>토요 북한산</div><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></div>
+          <div class="cover" style="height:200px;margin:6px -18px 14px"><img src="img/hike.webp" alt="북한산 능선에서 쉬는 등산 동호회"></div>
+          <div class="ticket">
+            <div class="when"><div class="date">1.3</div><div class="day"><b>08:00</b>토요일</div></div>
+            <div class="what">의상능선 종주, 난이도 중상</div>
+            <div class="where">구기분소 출발, 6시간, 하산 후 식사</div>
+            <div class="cut"></div>
+            <div class="seat"><div class="faces"><i style="background:#CDEBDD">영</i><i style="background:#FFE1C2">태</i><i style="background:#C9D2FF">미</i></div><div class="count"><b>9</b> / 12명</div></div>
+          </div>
+          <div class="listhead">지난 회차 <span>기록 31개</span></div><div class="row"><div class="d">12.27<small>토 08:00</small></div><div class="t">도봉산 신선대<small>11명 완주</small></div><span class="pill ok">기록</span></div>
+        </div><nav class="tabbar" aria-label="앱 메뉴"><span class="on"><svg class="ico"><use href="#i-tk"/></svg>회차</span><span><svg class="ico"><use href="#i-rec"/></svg>기록</span><span><svg class="ico"><use href="#i-club"/></svg>클럽</span><span><svg class="ico"><use href="#i-me"/></svg>나</span></nav></div></div>
+        <figcaption><b>등산</b><span>코스, 난이도, 예상 시간, 하산 후 일정이 붙습니다.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><div class="scr"><div class="notch"><i></i></div><div class="body">
+          <div class="apphead"><div class="club"><em><svg aria-hidden="true"><use href="#m"/></svg></em>화요 풋살</div><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></div>
+          <div class="cover" style="height:200px;margin:6px -18px 14px"><img src="img/futsal.webp" alt="옥상 풋살장에서 경기하는 직장인 풋살 동호회"></div>
+          <div class="ticket">
+            <div class="when"><div class="date">1.6</div><div class="day"><b>20:00</b>화요일</div></div>
+            <div class="what">5대5 세 팀 리그</div>
+            <div class="where">논현 옥상 풋살장, 구장비 1인 8,000원</div>
+            <div class="cut"></div>
+            <div class="seat"><div class="faces"><i style="background:#E9E3FF">준</i><i style="background:#CDEBDD">우</i><i style="background:#FFE1C2">석</i></div><div class="count"><b>15</b> / 15명, 대기 2</div></div>
+          </div>
+          <div class="listhead">지난 회차 <span>기록 54개</span></div><div class="row"><div class="d">12.30<small>화 20:00</small></div><div class="t">세 팀 리그<small>A팀 2승, 구장비 정산 끝</small></div><span class="pill ok">기록</span></div>
+        </div><nav class="tabbar" aria-label="앱 메뉴"><span class="on"><svg class="ico"><use href="#i-tk"/></svg>회차</span><span><svg class="ico"><use href="#i-rec"/></svg>기록</span><span><svg class="ico"><use href="#i-club"/></svg>클럽</span><span><svg class="ico"><use href="#i-me"/></svg>나</span></nav></div></div>
+        <figcaption><b>풋살</b><span>정원이 차면 팀이 자동으로 나뉘고, 구장비는 체크인 인원으로 나눕니다.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><div class="scr"><div class="notch"><i></i></div><div class="body">
+          <div class="apphead"><div class="club"><em><svg aria-hidden="true"><use href="#m"/></svg></em>밤의 소설 읽기</div><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></div>
+          <div class="cover" style="height:200px;margin:6px -18px 14px"><img src="img/book.webp" alt="동네 카페에서 책 이야기를 나누는 독서 모임"></div>
+          <div class="ticket">
+            <div class="when"><div class="date">1.9</div><div class="day"><b>19:30</b>금요일</div></div>
+            <div class="what">이번 책 1~4장</div>
+            <div class="where">망원동 동네 카페, 음료는 각자</div>
+            <div class="cut"></div>
+            <div class="seat"><div class="faces"><i style="background:#FFE1C2">하</i><i style="background:#C9D2FF">윤</i></div><div class="count"><b>6</b> / 8명</div></div>
+          </div>
+          <div class="listhead">지난 회차 <span>기록 22개</span></div><div class="row"><div class="d">12.26<small>금 19:30</small></div><div class="t">지난 책 마지막 장<small>밑줄 친 문장 14개</small></div><span class="pill ok">기록</span></div>
+        </div><nav class="tabbar" aria-label="앱 메뉴"><span class="on"><svg class="ico"><use href="#i-tk"/></svg>회차</span><span><svg class="ico"><use href="#i-rec"/></svg>기록</span><span><svg class="ico"><use href="#i-club"/></svg>클럽</span><span><svg class="ico"><use href="#i-me"/></svg>나</span></nav></div></div>
+        <figcaption><b>독서</b><span>운동 모임이 아니어도 같습니다. 읽을 범위가 회차 카드에 붙습니다.</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- SCOPE -->
+<section class="sec" id="scope">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="k">만드는 순서</div>
+      <div>
+        <h2>MVP로 회차 하나를 먼저 굴려 보고,<br>맞으면 본 개발로</h2>
+        <p>처음부터 결제와 지도를 다 붙이지 않습니다. 동호회 세 곳이 4주 동안 실제로 써 보면서, 회차 구조가 맞는지 먼저 확인합니다.</p>
+      </div>
+    </div>
+    <div class="scope">
+      <div class="mvp">
+        <h3>MVP</h3>
+        <p class="term">동호회 3곳, 4주 운영</p>
+        <ul>
+          <li>회차 열기, 정원과 대기<small>매주 반복 회차 포함</small></li>
+          <li>멤버 참석과 게스트 자리<small>가입 없이 한 번 참석</small></li>
+          <li>체크인과 출석 기록</li>
+          <li>회차 비용 나누기와 송금 요청<small>송금은 외부 링크로 시작</small></li>
+          <li>운영진 콘솔 웹, 공개 클럽 페이지</li>
+        </ul>
+      </div>
+      <div class="full">
+        <h3>본 개발</h3>
+        <p class="term">MVP에서 확인한 것만 크게</p>
+        <ul>
+          <li>앱 안 결제와 월 회비 자동 이체</li>
+          <li>사진 자동 분류와 얼굴 공개 동의</li>
+          <li>종목별 회차 항목 (거리, 코트, 코스)</li>
+          <li>여러 클럽을 가진 운영진용 통합 콘솔</li>
+          <li>지역과 종목으로 공개 페이지 찾기</li>
+        </ul>
+      </div>
+    </div>
+    <div class="measure">
+      <div><b>운영진 주간 운영 시간</b><span>카톡, 밴드, 엑셀로 하던 때와 비교해서 얼마나 줄었는지</span></div>
+      <div><b>게스트가 두 번째 오는 비율</b><span>가입 문턱을 회차 뒤로 미룬 판단이 맞는지</span></div>
+      <div><b>정산 완료까지 걸린 시간</b><span>회차가 끝나고 모두 보낼 때까지</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>모레는 닷메이트가 동호회 시장을 분석해 기획하고 디자인한 서비스 콘셉트입니다. 화면 속 클럽, 사람, 숫자는 화면 설명을 위한 예시입니다.</span>
+    <span>기획·디자인 닷메이트</span>
+  </div>
+</footer>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var toastEl=document.querySelector('.toast'),t;
+  function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(t);t=setTimeout(function(){toastEl.classList.remove('show')},2200)}
+  document.querySelectorAll('[data-toast]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-toast'))})});
+  var a=document.querySelector('[data-attend]'),c=document.querySelector('[data-count]'),on=false;
+  a.addEventListener('click',function(){on=!on;c.textContent=on?15:14;a.textContent=on?'참석 중, 취소하기':'참석할게요';a.classList.toggle('done',on);if(on)toast('12월 31일 06:30 새벽 10K에 자리를 잡았어요')});
+  var a2=document.querySelector('[data-attend2]'),c2=document.querySelector('[data-count2]'),m=document.querySelector('[data-meter]'),f=document.querySelector('[data-fee]'),on2=false;
+  a2.addEventListener('click',function(){on2=!on2;c2.textContent=on2?12:11;m.style.width=(on2?100:91.6)+'%';f.textContent=on2?'1인 5,000원 (12명 기준)':'1인 5,000원';a2.textContent=on2?'자리 잡음, 취소하기':'자리 잡기';a2.classList.toggle('line',on2);if(on2)toast('1월 8일 복식 리그 마지막 자리를 잡았어요')});
+  document.querySelectorAll('[data-switch]').forEach(function(s){s.addEventListener('click',function(){var v=s.getAttribute('aria-pressed')!=='true';s.setAttribute('aria-pressed',v);toast(v?'공개 페이지에 올렸어요':'공개 페이지에서 내렸어요')})});
+  document.querySelectorAll('[data-invite]').forEach(function(b){b.addEventListener('click',function(){b.textContent='초대 보냄';b.classList.add('sent');b.disabled=true;toast('1월 2일 회복 조깅 5K 초대를 보냈어요')})});
+})();
+</script>
+</body>
+</html>

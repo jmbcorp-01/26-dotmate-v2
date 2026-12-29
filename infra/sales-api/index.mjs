@@ -1055,6 +1055,10 @@ export const handler = async (event) => {
   if (event?.job === "portfolio-import" && !event.requestContext) {
     return { results: await portfolio().importMany(event.items, "claude-import") };
   }
+  // 운영용: {"job":"portfolio-patch","items":[{"slug":"mvp-x","publish":true,"showUrl":true}]}
+  if (event?.job === "portfolio-patch" && !event.requestContext) {
+    return { results: await portfolio().patchMany(event.items) };
+  }
   const method = event.requestContext?.http?.method || "GET";
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";
   if (method === "OPTIONS") return { statusCode: 204 };

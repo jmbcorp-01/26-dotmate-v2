@@ -22,6 +22,7 @@ export type Project = {
   reelTitle?: string; // 메인 대표 사례 제목 (줄바꿈 위치는 | 로 표시). 없으면 title
   imageNote?: string; // 대표 이미지 설명 (예: 비공개 사례의 대체 이미지)
   url?: string; // 공개 사이트 주소
+  showUrl?: boolean; // MVP 사례도 상세 페이지에 "직접 열어 보기" 링크를 보입니다 (관리자 값)
   ax?: boolean; // AI 적용 사례 여부 (기존 구축 사례는 false)
   mvp?: boolean; // MVP 개발 사례 (포트폴리오 'MVP 개발' 카테고리). 계약하지 않은 MVP도 이력으로 올립니다.
   mvpCase?: MvpCase; // MVP 사례의 단계별 기록. 있으면 상세 페이지를 개발 절차 순서로 보여 줍니다.

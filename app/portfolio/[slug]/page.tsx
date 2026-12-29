@@ -89,6 +89,11 @@ export default async function CasePage({ params }: Props) {
           </div>
           <h1>{p.title}</h1>
           <p className="lead">{p.summary}</p>
+          {m && p.showUrl && p.url && (
+            <a className="btn case-open" href={p.url} target="_blank" rel="noopener noreferrer">
+              직접 열어 보기 <span aria-hidden="true">↗</span>
+            </a>
+          )}
         </div>
       </section>
 
@@ -112,10 +117,22 @@ export default async function CasePage({ params }: Props) {
               <dd>{p.period}</dd>
             </div>
             {m ? (
+              <>
               <div>
                 <dt>MVP 범위</dt>
                 <dd>{mvpScope(m)}</dd>
               </div>
+              {p.showUrl && p.url && (
+                <div>
+                  <dt>직접 보기</dt>
+                  <dd>
+                    <a href={p.url} target="_blank" rel="noopener noreferrer">
+                      {p.url.replace(/^https?:\/\//, "").replace(/\/$/, "")} <span aria-hidden="true">↗</span>
+                    </a>
+                  </dd>
+                </div>
+              )}
+              </>
             ) : (
             <div>
               <dt>사이트</dt>

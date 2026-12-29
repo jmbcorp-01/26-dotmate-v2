@@ -352,6 +352,8 @@ html[data-menu-open] { overflow: hidden; }
 .case-facts dt { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--mute); margin-bottom: 10px; }
 .case-facts dd { font-size: 15.5px; font-weight: 500; }
 .case-facts a { text-decoration: underline; text-underline-offset: 4px; }
+.case-facts:has(> div:nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.case-open { margin-top: 28px; }
 .case-figure { margin-top: 96px; }
 .case-figure .reel-frame { aspect-ratio: 16 / 10; }
 .case-figure figcaption { margin-top: 16px; font-size: 14px; }
@@ -424,7 +426,7 @@ html[data-menu-open] { overflow: hidden; }
   .fit-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .fit-grid li { padding: 26px 0; }
   .pf-grid { grid-template-columns: minmax(0, 1fr); gap: 80px; }
-  .case-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .case-facts, .case-facts:has(> div:nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .case-figure { margin-top: 56px; }
   .close-row { margin-top: 56px; }
   .footer-grid { grid-template-columns: minmax(0, 1fr); }
