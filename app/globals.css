@@ -1068,6 +1068,12 @@ html[data-menu-open] .fab-stack { display: none; }
 .px-tc .px-copy p { margin-inline: auto; }
 .px-copy .px-note { margin-top: 10px; color: #fff; font-weight: 600; }
 .px-tc .px-cta { justify-content: center; }
+.px-asks { list-style: none; display: grid; gap: 10px; margin-top: 26px; }
+.px-asks a { display: block; padding: 14px 18px; border-radius: 12px; background: rgba(12, 12, 16, .55); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(6px); color: var(--fg); transition: border-color .2s, background .2s; }
+.px-asks a:hover { border-color: rgba(255, 255, 255, .4); background: rgba(12, 12, 16, .7); }
+.px-ask-q { display: block; font-size: clamp(15px, min(1.15vw, 2.2dvh), 17px); font-weight: 600; line-height: 1.5; }
+.px-ask-to { display: block; margin-top: 4px; font-size: 13px; color: #b9b9c2; }
+@media (max-width: 720px) { .px-asks { gap: 8px; margin-top: 18px; } .px-asks a { padding: 11px 14px; } }
 
 .px.is-live { height: calc(var(--px-n, 5) * 124vh); }
 .px.is-live .px-stage { position: fixed; inset: 0; overflow: hidden; z-index: 0; will-change: transform; }

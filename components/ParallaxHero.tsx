@@ -23,6 +23,8 @@ type Scene = {
   // p 아래에 조금 더 밝게 덧붙이는 한 줄 (첫 화면의 후크).
   note?: string;
   pos: "tl" | "tc";
+  // 고객이 실제로 하는 말. 누르면 그 상황에 맞는 상담 양식으로 갑니다.
+  asks?: { q: string; href: string; to: string }[];
   cta?: boolean;
   works?: boolean;
 };
@@ -39,7 +41,7 @@ const SCENES: Scene[] = [
     title: true,
     h: ["먼저 보고,", "그다음에 정하세요."],
     p: "요구사항을 주시면 24시간 안에 직접 써 볼 수 있는 MVP로 보여 드립니다.",
-    note: "빨라진 개발에, 깊은 통찰을 더합니다.",
+    note: "새로 만들 때도, 만들다 막혔을 때도. 무엇부터 해야 할지 함께 정하고 끝까지 완성합니다.",
     pos: "tl",
   },
   {
@@ -48,8 +50,13 @@ const SCENES: Scene[] = [
     layers: ["scene", "near"],
     focusMobile: 0.62,
     dive: [0.26, 0.71],
-    h: ["만들고 싶은 것을", "말씀해 주세요."],
-    p: "쓰는 사람과 꼭 되어야 하는 기능을 함께 정리하고, 24시간에 담을 핵심 화면과 기능을 정합니다.",
+    h: ["이런 고민이라면,", "말씀해 주세요."],
+    p: "어느 상황이든 쓰는 사람과 꼭 되어야 하는 기능부터 함께 정리합니다.",
+    asks: [
+      { q: "아이디어는 있는데, 무엇부터 만들어야 할지 모르겠어요.", href: "/start/request/", to: "무료 MVP 받아 보기" },
+      { q: "AI로 만들었는데, 이대로 출시해도 될지 불안해요.", href: "/start/review/", to: "출시 전 점검받기" },
+      { q: "개발이 멈췄는데, 살릴 수 있을까요?", href: "/start/consult/", to: "프로젝트 상황 말하기" },
+    ],
     pos: "tl",
   },
   {
@@ -59,7 +66,8 @@ const SCENES: Scene[] = [
     focusMobile: 0.6,
     dive: [0.795, 0.78],
     h: ["만드는 속도는 AI가,", "완성도는 사람이."],
-    p: "20년 경력의 기획자·PM이 요구사항부터 검증까지 직접 챙깁니다. 범위를 정한 때부터 24시간 안에 MVP 링크를 보내 드립니다. 주말·공휴일은 빼고 셉니다.",
+    p: "20년 경력의 기획자·PM이 첫 상담부터 출시까지 직접 챙깁니다.",
+    note: "MBC 14F 플랫폼, 개발부터 3년째 운영까지 맡고 있습니다.",
     pos: "tl",
   },
   {
@@ -448,6 +456,20 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
                 </H>
                 <p>{s.p}</p>
                 {s.note && <p className="px-note">{s.note}</p>}
+                {s.asks && (
+                  <ul className="px-asks">
+                    {s.asks.map((a) => (
+                      <li key={a.href}>
+                        <Link href={a.href}>
+                          <span className="px-ask-q">“{a.q}”</span>
+                          <span className="px-ask-to">
+                            {a.to} <span aria-hidden="true">→</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {s.works && works.length > 0 && (
                   <>
                     <ul className="px-works">
@@ -472,7 +494,7 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
                       요구사항 보내기 <span aria-hidden="true">→</span>
                     </Link>
                     <Link href="/start/" className="btn-ghost">
-                      상담하기
+                      내 상황 이야기하기
                     </Link>
                   </div>
                 )}
