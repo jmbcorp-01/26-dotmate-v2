@@ -25,6 +25,8 @@ export const DEFAULT_EN = ["AI agents business", "future of work AI", "AI startu
 // 게임·음악·영화·스포츠·코미디·엔터테인먼트 등은 뺍니다(유튜브 카테고리 ID). 교육·과학기술·뉴스·사람과 블로그·노하우는 남김.
 const SKIP_CATEGORIES = new Set(["1", "2", "10", "15", "17", "19", "20", "23", "24", "43", "44"]);
 const OTHER_SCRIPT = /[\u0400-\u04FF\u0900-\u097F\u0980-\u09FF\u0600-\u06FF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF]/; // 키릴·힌디·벵골·아랍·태국·일본·한자
+// 드라마·영화 몰아보기, 음악 같은 것은 카테고리가 "사람과 블로그"로 들어와도 제목으로 뺍니다.
+const NOISE = /드라마|단편극|웹툰|몰아보기|full movie|\bmovie\b|\bdrama\b|playlist|asmr|\bmusic\b|노래|플레이리스트/i;
 const HANGUL = /[\uAC00-\uD7A3]/;
 const OTHER_LATIN = /\b(?:para|como|está|você|meu|não|pour|avec|c'est|voici|und|der|die|das|que|por|ganhar|dinheiro)\b/i;
 // 언어 판정: 오디오 언어 표시가 있으면 그것, 없으면 제목 글자로 (한국어는 한글, 영어는 다른 문자·다른 라틴 언어 낱말이 없을 때)
@@ -253,7 +255,7 @@ export function makeBroadcastRoutes(ctx) {
       for (const v of r.items || []) {
         const sn = v.snippet || {};
         if (sn.liveBroadcastContent && sn.liveBroadcastContent !== "none") continue;
-        if (SKIP_CATEGORIES.has(String(sn.categoryId || ""))) continue;
+        if (SKIP_CATEGORIES.has(String(sn.categoryId || "")) || NOISE.test(sn.title || "")) continue;
         const h0 = hits.get(v.id);
         const lang = langOf(sn.title || "", sn.defaultAudioLanguage || "");
         if (!lang && !h0.pinned) continue; // 한국어·영어가 아닌 영상은 고정 채널일 때만
