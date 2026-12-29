@@ -127,7 +127,7 @@ export default async function CasePage({ params }: Props) {
                   <dt>직접 보기</dt>
                   <dd>
                     <a href={p.url} target="_blank" rel="noopener noreferrer">
-                      {p.url.replace(/^https?:\/\//, "").replace(/\/$/, "")} <span aria-hidden="true">↗</span>
+                      MVP 열어 보기 <span aria-hidden="true">↗</span>
                     </a>
                   </dd>
                 </div>
