@@ -21,6 +21,9 @@ export const site = {
   },
 };
 
+/** 회사가 직접 운영하는 외부 프로필 주소 (구조화 데이터 sameAs). AI 검색이 같은 회사로 묶어 보도록 확인된 주소만 넣습니다. */
+export const sameAs: string[] = ["https://kmong.com/@%EB%8B%B7%EB%A9%94%EC%9D%B4%ED%8A%B8"]; // 크몽 @닷메이트 (2026-12-31 대표 확인)
+
 /** 한 줄 주소 (푸터, llms.txt) */
 export const fullAddress = `${site.address.region} ${site.address.locality} ${site.address.street}`;
 
@@ -28,6 +31,7 @@ export const fullAddress = `${site.address.region} ${site.address.locality} ${si
 // 비워 두면 태그가 나가지 않습니다.
 export const verification = {
   google: "",
+  bing: "", // Bing 웹마스터 도구 msvalidate.01 값. ChatGPT 검색이 Bing 색인을 씁니다. 구글 서치 콘솔에서 가져오기로 등록하면 비워 둬도 됩니다.
   naver: "fd1be0680f65434e713b623841470d39e59f744e",
 };
 
