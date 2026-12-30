@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@source "./";
+
+@theme {
+  --color-bg: #0f1113;
+  --color-panel: #171a1d;
+  --color-panel-2: #1e2226;
+  --color-line: #2a2f34;
+  --color-line-2: #23272b;
+  --color-fg: #eceeef;
+  --color-fg-2: #a7adb3;
+  --color-fg-3: #6d747b;
+  --color-orange: #ff6a2b;
+  --color-green: #3ccf91;
+  --color-red: #ff4d4d;
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-num: "Schibsted Grotesk", "Pretendard Variable", sans-serif;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+  color-scheme: dark;
+}
+body { margin: 0; }
+button { cursor: pointer; }
+.num { font-family: var(--font-num); letter-spacing: -0.01em; }
+.tight { letter-spacing: -0.035em; }
+.label { font-size: 11.5px; color: var(--color-fg-3); font-weight: 500; letter-spacing: 0.02em; }
+.hair { box-shadow: inset 0 0 0 1px var(--color-line); }
+.mono { font-family: var(--font-num); letter-spacing: 0.02em; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.3s ease both; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.blink { animation: blink 1.4s ease-in-out infinite; }
+input, select { background: var(--color-panel-2); color: var(--color-fg); }
