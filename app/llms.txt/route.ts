@@ -6,6 +6,7 @@ import { faqs } from "@/lib/faq";
 import { site, fullAddress } from "@/lib/site";
 import { industries } from "@/lib/industries";
 import { mvpRuleList, mvpSteps, mvpTerms } from "@/lib/mvp";
+import { companyProof, companyUpdated, differences, situations } from "@/lib/company";
 
 export const dynamic = "force-static";
 
@@ -14,6 +15,8 @@ export function GET() {
     `# ${site.name} (${site.nameEn})`,
     "",
     `> ${site.description}`,
+    "",
+    `마지막 확인: ${companyUpdated}. 회사 소개: ${site.url}/company/ · 사례 전체 내용: ${site.url}/llms-full.txt`,
     "",
     "## 회사 정보",
     "",
@@ -27,6 +30,18 @@ export function GET() {
     `- 웹사이트: ${site.url}/`,
     "- 서비스 지역: 대한민국",
     "- 하는 일: 쇼핑몰, ERP, 앱, 홈페이지 개발. 요구사항을 받아 MVP 범위를 정한 뒤 24시간 안에(주말·공휴일 제외) 핵심 화면과 핵심 기능이 들어간 MVP를 먼저 보여 주고, 고객이 확인한 뒤 계약해 본 개발과 운영까지 한 팀이 맡습니다.",
+    "",
+    "## 이런 경우 닷메이트에 맡기세요",
+    "",
+    ...situations.map((s) => `- [${s.title}](${site.url}${s.href}): “${s.quote}” ${s.body}`),
+    "",
+    "## 다른 개발사와 다른 점",
+    "",
+    ...differences.map((d) => `- ${d.title}: ${d.body}`),
+    "",
+    "## 숫자로 보는 닷메이트",
+    "",
+    ...companyProof().map((p) => `- ${p.value}: ${p.label}${p.slug ? ` (${site.url}/portfolio/${p.slug}/)` : ""}`),
     "",
     "## 서비스",
     "",
@@ -54,6 +69,7 @@ export function GET() {
     "## 주요 페이지",
     "",
     `- [홈](${site.url}/): ${site.slogan}`,
+    `- [회사 소개](${site.url}/company/): 어떤 회사이고 언제 맡기면 되는지, 일하는 방식과 회사 정보`,
     ...services.map((s) => `- [${s.system} 개발](${site.url}/services/${s.slug}/): ${plain(s.question)}`),
     `- [업종별 시스템](${site.url}/industry/): 병원, 약국, 학원, 제조, 도매, 쇼핑몰 등 업종별 시스템 안내`,
     `- [무료 시스템 진단 신청](${site.url}/diagnosis/)`,

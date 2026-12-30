@@ -6,11 +6,15 @@ import Footer from "@/components/Footer";
 import Motion from "@/components/Motion";
 import ConsultButton from "@/components/ConsultButton";
 import JsonLd from "@/components/JsonLd";
-import { site, verification, orgId } from "@/lib/site";
+import { site, verification, orgId, sameAs } from "@/lib/site";
+import { situations } from "@/lib/company";
 
 const verificationMeta: Metadata["verification"] = {
   ...(verification.google ? { google: verification.google } : {}),
-  ...(verification.naver ? { other: { "naver-site-verification": verification.naver } } : {}),
+  other: {
+    ...(verification.naver ? { "naver-site-verification": verification.naver } : {}),
+    ...(verification.bing ? { "msvalidate.01": verification.bing } : {}),
+  },
 };
 
 export const metadata: Metadata = {
@@ -75,7 +79,30 @@ const orgLd = {
         streetAddress: site.address.street,
       },
       areaServed: { "@type": "Country", name: "대한민국" },
-      knowsAbout: ["MVP 개발", "쇼핑몰 구축", "ERP 구축", "앱 개발", "홈페이지 제작", "AI 업무 자동화", "AI 검색 최적화"],
+      knowsAbout: [
+        "MVP 개발",
+        "무료 MVP",
+        "외주 개발",
+        "중단된 개발 프로젝트 이어받기",
+        "AI로 만든 서비스 출시 전 점검",
+        "쇼핑몰 구축",
+        "ERP 구축",
+        "앱 개발",
+        "홈페이지 제작",
+        "AI 업무 자동화",
+        "AI 검색 최적화",
+      ],
+      ...(sameAs.length ? { sameAs } : {}),
+      subjectOf: { "@type": "AboutPage", url: `${site.url}/company/` },
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "닷메이트에 맡기는 일",
+        itemListElement: situations.map((s) => ({
+          "@type": "Offer",
+          url: `${site.url}${s.href}`,
+          itemOffered: { "@type": "Service", name: s.title, description: s.body, provider: { "@id": orgId } },
+        })),
+      },
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer service",

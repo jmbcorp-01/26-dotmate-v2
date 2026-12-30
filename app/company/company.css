@@ -1,0 +1,8 @@
+/* 회사 소개(/company/) 전용. 개인정보 처리방침과 같은 문서형(.policy) 레이아웃 위에 몇 가지만 더합니다. */
+.company .policy-body h3 { font-size: 17px; font-weight: 700; margin-top: 28px; margin-bottom: 6px; }
+.company .policy-body ol { list-style: decimal; padding-left: 22px; display: grid; gap: 8px; }
+.company .policy-body h2 + ol, .company .policy-body h2 + ul { margin-top: 0; }
+.company-case { padding: 4px 0 8px; }
+.company .company-quote { color: var(--gray); }
+.company .company-updated { margin-top: 32px; font-size: 13px; color: var(--gray); }
+.company .policy-body .btn, .company .policy-body .btn-ghost { text-decoration: none; margin-top: 16px; }

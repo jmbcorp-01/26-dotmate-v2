@@ -17,6 +17,7 @@ export default function Footer() {
               ))}
               <Link href="/industry/">업종별 시스템</Link>
               <Link href="/portfolio/">포트폴리오</Link>
+              <Link href="/company/">회사 소개</Link>
               <Link href="/diagnosis/">무료 시스템 진단</Link>
               <Link href="/start/">상담하기</Link>
             </nav>
