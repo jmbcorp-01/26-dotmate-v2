@@ -72,7 +72,7 @@ export function GET() {
     `- [회사 소개](${site.url}/company/): 어떤 회사이고 언제 맡기면 되는지, 일하는 방식과 회사 정보`,
     ...services.map((s) => `- [${s.system} 개발](${site.url}/services/${s.slug}/): ${plain(s.question)}`),
     `- [업종별 시스템](${site.url}/industry/): 병원, 약국, 학원, 제조, 도매, 쇼핑몰 등 업종별 시스템 안내`,
-    `- [무료 시스템 진단 신청](${site.url}/diagnosis/)`,
+    `- [무료 시스템 진단 신청](${site.url}/diagnosis/): 중소기업 AX 전환의 시작. 지금 시스템과 업무를 보고 AI로 바꿀 곳, 우선순위, 예상 비용, 정부 지원사업 연계 여부를 정리`,
     `- [요구사항 보내기 · 24시간 MVP](${site.url}/start/request/)`,
     `- [상담하기](${site.url}/start/): 요구사항 보내기, 질문, 대표 대면 미팅 요청, AI로 만든 결과물 점검`,
     `- [포트폴리오](${site.url}/portfolio/)`,

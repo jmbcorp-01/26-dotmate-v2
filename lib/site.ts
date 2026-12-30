@@ -22,7 +22,7 @@ export const site = {
 };
 
 /** 회사가 직접 운영하는 외부 프로필 주소 (구조화 데이터 sameAs). AI 검색이 같은 회사로 묶어 보도록 확인된 주소만 넣습니다. */
-export const sameAs: string[] = [];
+export const sameAs: string[] = ["https://kmong.com/@%EB%8B%B7%EB%A9%94%EC%9D%B4%ED%8A%B8"]; // 크몽 @닷메이트 (2026-12-31 대표 확인)
 
 /** 한 줄 주소 (푸터, llms.txt) */
 export const fullAddress = `${site.address.region} ${site.address.locality} ${site.address.street}`;

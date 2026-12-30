@@ -8,7 +8,7 @@ import { services } from "@/lib/services";
 import { companyQna, companyProof, companyUpdated, differences, situations } from "@/lib/company";
 
 const description =
-  "닷메이트는 2017년에 설립한 개발 회사입니다. 새로 만들 때는 24시간 무료 MVP로 먼저 보여 드리고, AI로 만든 서비스는 출시 전에 점검하고, 멈춘 프로젝트는 이어받아 완성합니다. 일하는 방식, 다른 점, 회사 정보를 정리했습니다.";
+  "닷메이트는 2017년에 설립한 개발 회사입니다. 새로 만들 때는 24시간 무료 MVP로 먼저 보여 드리고, AI로 만든 서비스는 출시 전에 점검하고, 멈춘 프로젝트는 이어받아 완성하며, 중소기업의 AX 전환을 돕습니다. 일하는 방식, 다른 점, 회사 정보를 정리했습니다.";
 
 export const metadata: Metadata = pageMeta({
   title: "회사 소개 · 어떤 회사이고 언제 맡기면 되는지",
