@@ -20,6 +20,7 @@ import { makeLeadRoutes, LEAD_STATUS } from "./leads.mjs";
 import { makeOutreachRoutes } from "./outreach.mjs";
 import { makeBidRoutes } from "./bids.mjs";
 import { makeDemandRoutes } from "./demand.mjs";
+import { makeBroadcastRoutes } from "./broadcast.mjs";
 
 const TABLE = process.env.TABLE_NAME || "dotmate-sales";
 const REGION = process.env.AWS_REGION || "ap-northeast-2";
@@ -636,6 +637,27 @@ const demand = () =>
     addActivity,
   }));
 
+let broadcastRoutes;
+const broadcast = () =>
+  (broadcastRoutes ??= makeBroadcastRoutes({
+    db,
+    TABLE,
+    HttpError,
+    GetCommand,
+    PutCommand,
+    DeleteCommand,
+    queryAll,
+    strip,
+    now,
+    newId,
+    str,
+    aiUsage,
+    addAiUsage,
+    AI_KEY,
+    // 유튜브 검색·Gemini 요약은 홍보 대상 설정의 Google API 키를 같이 씁니다(Gemini 키를 따로 넣으면 그 키로 요약).
+    googleKey: async () => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "outreach" } }))).Item?.googleKey || process.env.GOOGLE_API_KEY || "",
+  }));
+
 // ---------- 타겟 DB (국민연금 가입 사업장 자료) ----------
 // 관리자 화면이 공공데이터포털의 월간 CSV를 읽어 산업별로 분류한 행을 500개씩 보내고, 여기서는 저장·검색·등록만 합니다.
 
@@ -863,6 +885,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (seg[0] === "partners") return outreach().partnerRoutes(method, seg, body, user);
   if (seg[0] === "bids") return bids().authed(method, seg, body, user);
   if (seg[0] === "demand") return demand().authed(method, seg, body, user);
+  if (seg[0] === "broadcast") return broadcast().authed(method, seg, body, user);
 
   if (method === "GET" && path === "/meta") return { stages: STAGES, industries: INDUSTRIES, scoreItems: SCORE_ITEMS, activityTypes: ACTIVITY_TYPES, leadStatus: LEAD_STATUS };
   if (method === "GET" && path === "/me") return { email: user.email };
@@ -1019,6 +1042,23 @@ export const handler = async (event) => {
   if (event?.job === "demand" && !event.requestContext) {
     const run = await demand().collect("schedule");
     return { ok: true, run };
+  }
+  // 방송 준비 (같은 규칙의 대상 Id=broadcast, 매일 09:00): 설정한 요일(기본 목요일)에만 영상을 모으고, 다른 날은 올린 영상 조회수만 갱신.
+  // {"job":"broadcast","force":true}로 부르면 요일과 상관없이 바로 모읍니다(시험용).
+  if (event?.job === "broadcast" && !event.requestContext) {
+    return { ok: true, run: await broadcast().scheduled({ force: event.force === true }) };
+  }
+  // 운영 점검용(IAM으로 직접 호출할 때만): 방송 준비 요약
+  if (event?.job === "broadcast-dump" && !event.requestContext) {
+    const weeks = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "BCWEEK" } });
+    return {
+      weeks: weeks.map((w) => ({
+        sk: w.sk,
+        run: w.run,
+        videos: (w.videos || []).map((v) => [v.score, v.lang, v.channel, v.title, v.views, Math.round(v.seconds / 60), v.summary ? "요약" : ""]),
+        topics: (w.topics || []).map((t) => t.title),
+      })),
+    };
   }
   // 운영 점검용(IAM으로 직접 호출할 때만): 수요 신호 요약
   if (event?.job === "demand-dump" && !event.requestContext) {

@@ -2159,3 +2159,134 @@ textarea:focus {
   background: var(--mist);
   display: block;
 }
+
+/* 방송 */
+.linkish {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--dot);
+  cursor: pointer;
+  font: inherit;
+}
+.linkish:disabled {
+  color: var(--gray);
+  cursor: default;
+}
+.bc-videos,
+.bc-ideas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.bc-video {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+.bc-thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--mist);
+}
+.bc-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bc-thumb span {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.bc-summary {
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: var(--mist);
+  border-radius: 8px;
+  line-height: 1.6;
+}
+.bc-summary ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+.bc-summary p {
+  margin: 4px 0;
+}
+.bc-topic.on {
+  outline: 2px solid var(--dot);
+}
+.bc-ideas li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+@media (max-width: 700px) {
+  .bc-video {
+    flex-wrap: wrap;
+  }
+  .bc-thumb {
+    width: 100%;
+  }
+}
+.prompter {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+}
+.prompter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  color: #aaa;
+  font-size: 14px;
+}
+.prompter-top .btn.ghost {
+  color: #fff;
+  border-color: #555;
+  background: transparent;
+}
+/* 카메라 바로 아래에서 읽도록 위쪽에 둡니다 */
+.prompter-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 8vw 40px;
+  line-height: 1.5;
+  font-weight: 600;
+  word-break: keep-all;
+}
+.prompter-body p {
+  margin: 0 0 0.6em;
+}
+.prompter-foot {
+  padding: 10px 20px;
+  color: #777;
+  font-size: 13px;
+  text-align: center;
+}

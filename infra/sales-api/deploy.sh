@@ -69,17 +69,17 @@ fi
 ENV="Variables={TABLE_NAME=$TABLE,USER_POOL_ID=$POOL_ID,USER_POOL_CLIENT_ID=$CLIENT_ID,ALLOWED_EMAILS=$ADMIN_EMAIL,AI_MONTHLY_USD=${AI_MONTHLY_USD:-30}${DATA_GO_KR_KEY:+,DATA_GO_KR_KEY=$DATA_GO_KR_KEY}${AI_API_KEY:+,ANTHROPIC_API_KEY=$AI_API_KEY}}"
 # 배포 묶음: 코드 + 운영 의존성(@anthropic-ai/sdk). AWS SDK는 Lambda 런타임에 들어 있어 넣지 않습니다.
 BUILD=$(mktemp -d)
-cp index.mjs ai-score.mjs ai-proposal.mjs ai-prep.mjs proposals.mjs quotes.mjs leads.mjs outreach.mjs outreach-ai.mjs outreach-sources.mjs bids.mjs demand.mjs portfolio.mjs ai-portfolio.mjs media.mjs package.json package-lock.json "$BUILD"/
+cp index.mjs ai-score.mjs ai-proposal.mjs ai-prep.mjs proposals.mjs quotes.mjs leads.mjs outreach.mjs outreach-ai.mjs outreach-sources.mjs bids.mjs demand.mjs broadcast.mjs portfolio.mjs ai-portfolio.mjs media.mjs package.json package-lock.json "$BUILD"/
 (cd "$BUILD" && npm ci --omit=dev --no-audit --no-fund --silent)
 rm -f /tmp/$FN.zip && (cd "$BUILD" && zip -qr /tmp/$FN.zip .)
 rm -rf "$BUILD"
 if aws_ lambda get-function --function-name $FN >/dev/null 2>&1; then
   aws_ lambda update-function-code --function-name $FN --zip-file fileb:///tmp/$FN.zip >/dev/null
   aws_ lambda wait function-updated-v2 --function-name $FN
-  aws_ lambda update-function-configuration --function-name $FN --timeout 150 --memory-size 1024 --environment "$ENV" >/dev/null
+  aws_ lambda update-function-configuration --function-name $FN --timeout 300 --memory-size 1024 --environment "$ENV" >/dev/null
 else
   aws_ lambda create-function --function-name $FN --runtime nodejs22.x --handler index.handler \
-    --role $ROLE --zip-file fileb:///tmp/$FN.zip --timeout 150 --memory-size 1024 --environment "$ENV" >/dev/null
+    --role $ROLE --zip-file fileb:///tmp/$FN.zip --timeout 300 --memory-size 1024 --environment "$ENV" >/dev/null
   aws_ lambda wait function-active-v2 --function-name $FN
   aws_ lambda create-function-url-config --function-name $FN --auth-type NONE \
     --cors "{\"AllowOrigins\":$ORIGINS,\"AllowMethods\":[\"GET\",\"POST\",\"PUT\",\"DELETE\"],\"AllowHeaders\":[\"authorization\",\"content-type\"],\"MaxAge\":86400}" >/dev/null
@@ -96,7 +96,9 @@ RULE_ARN=$(aws_ events put-rule --name $RULE --schedule-expression "cron(0 0 * *
 #    같은 규칙의 두 번째 대상으로 수요 신호({"job":"demand"}, 무료 출처만)도 함께 돌립니다. 같은 규칙이라 IAM을 더 바꾸지 않아도 됩니다.
 aws_ events put-targets --rule $RULE \
   --targets "Id=sales-api,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"bids\"}'" \
-            "Id=demand,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"demand\"}'" >/dev/null
+            "Id=demand,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"demand\"}'" \
+            "Id=broadcast,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"broadcast\"}'" >/dev/null
+#    방송 준비({"job":"broadcast"})도 같은 규칙으로 매일 부르고, 함수가 설정한 요일(기본 목요일)에만 영상을 모읍니다.
 aws_ lambda add-permission --function-name $FN --statement-id bids-daily --action lambda:InvokeFunction \
   --principal events.amazonaws.com --source-arn "$RULE_ARN" >/dev/null 2>&1 || true
 
