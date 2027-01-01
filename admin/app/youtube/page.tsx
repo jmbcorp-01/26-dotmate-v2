@@ -386,7 +386,7 @@ export default function Youtube() {
             </p>
           )}
           {!todayDone && (
-            <div className="card row">
+            <div className="card row" style={{ flexWrap: "wrap" }}>
               <input aria-label="오늘 주제" style={{ flex: 1, minWidth: 200 }} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="오늘 주제 (비워 두면 알아서 고릅니다)" />
               <button className="btn" disabled={!!running || rendering} onClick={() => (!todayAny || confirm("오늘 만든 영상을 새로 만든 것으로 바꿀까요?")) && make()}>
                 {todayAny ? "오늘 영상 새로 만들기" : "지금 만들기"}

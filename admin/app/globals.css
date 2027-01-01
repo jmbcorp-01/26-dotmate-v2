@@ -2319,6 +2319,13 @@ textarea:focus {
   flex: 1;
   min-width: 0;
 }
+.yt-item .row {
+  flex-wrap: wrap;
+}
+.yt-scene select {
+  width: auto;
+  max-width: 100%;
+}
 .yt-scene {
   border: 1px solid #e3e5e9;
   border-radius: 10px;
@@ -2329,6 +2336,9 @@ textarea:focus {
 @media (max-width: 760px) {
   .yt-item {
     flex-direction: column;
+  }
+  .yt-body {
+    width: 100%;
   }
   .yt-media,
   .yt-media.promo {
