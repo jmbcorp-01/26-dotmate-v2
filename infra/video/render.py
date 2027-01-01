@@ -22,7 +22,6 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 FPS = 30
 SR = 44100
-GAP = 0.16
 INTRO = 0.1
 OUTRO = 2.8
 TRANS = 8  # 장면 전환 프레임 수
@@ -94,24 +93,20 @@ def ease_back(t):
 # ---------- 음성 ----------
 
 
-def tts(text, voice, prev_text="", next_text=""):
+def tts(text, voice):
     """(PCM 바이트, [(낱말, 시작초, 끝초)])"""
     model = voice.get("model") or "eleven_multilingual_v2"
     v3 = model.startswith("eleven_v3")
-    body = {"text": text, "model_id": model, "voice_settings": {"stability": 0.5 if v3 else 0.45, "similarity_boost": 0.85, "use_speaker_boost": True}}
+    body = {"text": text, "model_id": model, "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "use_speaker_boost": True}}
     if not v3:
-        body["voice_settings"].update(style=0.2, speed=float(voice.get("speed") or 1.0))
-        if prev_text:
-            body["previous_text"] = prev_text
-        if next_text:
-            body["next_text"] = next_text
+        body["voice_settings"].update(style=0.0, speed=float(voice.get("speed") or 1.0))
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice['voiceId']}/with-timestamps?output_format=mp3_44100_128",
         data=json.dumps(body).encode(),
         headers={"xi-api-key": voice["apiKey"], "Content-Type": "application/json"},
     )
     try:
-        r = json.load(urllib.request.urlopen(req, timeout=90))
+        r = json.load(urllib.request.urlopen(req, timeout=180))
     except urllib.error.HTTPError as e:
         detail = e.read()[:300].decode("utf8", "ignore")
         raise RenderError("voice_quota" if e.code == 429 or "quota" in detail else "voice_key_invalid" if e.code in (401, 403) else "voice_error", f"{e.code} {detail}")
@@ -131,6 +126,31 @@ def tts(text, voice, prev_text="", next_text=""):
     if cur:
         words.append((cur, a, b))
     return pcm, words
+
+
+def read_all(says, voice):
+    """대본 전체를 한 번에 읽어 장면으로 나눕니다. 장면마다 따로 읽으면 억양이 매번 새로 시작해 뚝뚝 끊깁니다."""
+    pcm, words = tts(" ".join(" ".join(x.split()) for x in says), voice)
+    counts = [len(x.split()) for x in says]
+    if len(words) != sum(counts):
+        raise RenderError("voice_error", f"alignment {len(words)} != {sum(counts)}")
+    # 너무 긴 쉼만 줄입니다(0.5초 넘으면 0.42초로). 말소리는 건드리지 않습니다.
+    keep, shift, out, pos = [], 0.0, [], 0
+    for i, (w, a, b) in enumerate(words):
+        if i:
+            prev = words[i - 1][2]
+            if a - prev > 0.5:
+                mid, drop = (a + prev) / 2, a - prev - 0.42
+                keep.append((pos, int((mid - drop / 2) * SR)))
+                pos = int((mid + drop / 2) * SR)
+                shift += drop
+        out.append((w, a - shift, b - shift))
+    keep.append((pos, len(pcm) // 2))
+    parts, k = [], 0
+    for n in counts:
+        parts.append(out[k:k + n])
+        k += n
+    return b"".join(pcm[a * 2:b * 2] for a, b in keep), parts
 
 
 def silence(sec):
@@ -712,18 +732,15 @@ class Renderer:
             raise RenderError("no_scenes")
         job = {**job, "_src": src}
         # 1) 음성
-        pcm, scenes, t, chars = [silence(INTRO)], [], INTRO, 0
-        for i, s in enumerate(src):
-            say = s["say"].strip()
-            chars += len(say)
-            p, words = tts(say, job["voice"], src[i - 1]["say"] if i else "", src[i + 1]["say"] if i + 1 < len(src) else "")
-            d = len(p) / 2 / SR
-            st = 0.0 if i == 0 else t - GAP / 2
-            scenes.append(Scene(self, s, i, st, t + d + GAP / 2, [(w, t + a, t + b) for w, a, b in words]))
-            pcm += [p, silence(GAP)]
-            t += d + GAP
+        voice, parts = read_all([s["say"] for s in src], job["voice"])
+        chars = sum(len(s["say"]) for s in src)
+        scenes, st = [], 0.0
+        for i, (s, ws) in enumerate(zip(src, parts)):
+            en = (ws[-1][2] + parts[i + 1][0][1]) / 2 if i + 1 < len(src) else len(voice) / 2 / SR
+            scenes.append(Scene(self, s, i, st, INTRO + en, [(w, INTRO + a, INTRO + b) for w, a, b in ws]))
+            st = INTRO + en
         end_start, total = scenes[-1].end, scenes[-1].end + OUTRO
-        pcm = b"".join(pcm) + silence(OUTRO)
+        pcm = silence(INTRO) + voice + silence(OUTRO)
         vo, fx = self.mix(pcm, scenes, end_start, total, workdir)
         # 말하는 글자·대화 장면은 화면 글자가 곧 자막입니다
         phrases = [p for s in scenes if s.type not in ("say", "chat") for p in self.phrases(s.words)]
