@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { useData } from "@/lib/useData";
 
-type Scene = { type: string; say: string; cap: string; items: string[]; image: string; pose: string };
+type Scene = { type: string; say: string; cap: string; items: string[]; image: string; mood: string };
 type Item = {
   key: string;
   date: string;
@@ -29,7 +29,6 @@ type Settings = {
   connected: boolean;
   channel: { title: string; handle: string; thumb: string; subs: number } | null;
   elevenKey: string;
-  falKey: string;
   voiceId: string;
   voiceModel: string;
   voiceSpeed: number;
@@ -45,18 +44,14 @@ type Data = { today: string; items: Item[]; settings: Settings; status: Record<s
 
 const TABS = ["영상", "주제 창고", "설정"] as const;
 const KIND: Record<string, string> = { shorts: "쇼츠", promo: "홍보 영상" };
-const SCENE: Record<string, string> = { talk: "캐릭터가 말함", image: "화면 보여 주기", big: "큰 글자", list: "목록 쌓기" };
-const POSE: Record<string, string> = { explain: "설명", point: "강조", phone: "휴대폰", thumbs: "엄지", listen: "공감", wave: "인사" };
+const MOOD: Record<string, string> = { tense: "음악: 긴장", curious: "음악: 궁금함", calm: "음악: 차분함", warm: "음악: 따뜻함", bright: "음악: 밝음", drive: "음악: 경쾌함" };
+const SCENE: Record<string, string> = { say: "말하는 글자", image: "화면 보여 주기", big: "큰 글자", list: "목록 쌓기", compare: "둘 비교", chat: "예시 대화" };
 const SOURCE: Record<string, string> = { portfolio: "포트폴리오", faq: "자주 받는 질문", broadcast: "방송 주제", idea: "주제 창고", manual: "직접 입력" };
 const ERR: Record<string, string> = {
   voice_missing: "ElevenLabs 키가 없습니다. 설정 탭에 넣어 주세요.",
   voice_key_invalid: "ElevenLabs 키가 올바르지 않거나 음성 권한이 없습니다.",
   voice_quota: "이번 달 ElevenLabs 글자 수를 다 썼습니다.",
   voice_error: "음성을 만들지 못했습니다. 다시 만들어 주세요.",
-  lipsync_key_missing: "립싱크용 fal 키가 없습니다. 설정 탭에 넣어 주세요.",
-  lipsync_key_invalid: "fal 키가 올바르지 않거나 잔액이 없습니다.",
-  lipsync_failed: "입 모양을 맞추지 못했습니다. 다시 만들어 주세요.",
-  lipsync_timeout: "입 모양 맞추기가 너무 오래 걸렸습니다. 다시 만들어 주세요.",
   render_failed: "영상을 만들지 못했습니다. 다시 만들어 주세요.",
   render_timeout: "영상 만들기가 15분 안에 끝나지 않았습니다. 다시 만들어 주세요.",
   encode_failed: "영상을 만들지 못했습니다. 다시 만들어 주세요.",
@@ -208,15 +203,6 @@ function VideoCard({ it, status, connected, onChange, onRemoved }: { it: Item; s
                       </option>
                     ))}
                   </select>
-                  {x.type === "talk" && (
-                    <select aria-label="동작" value={x.pose} onChange={(e) => scene(i, { pose: e.target.value })}>
-                      {Object.entries(POSE).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  )}
                   {x.type === "image" && (
                     <select aria-label="이미지" value={x.image} onChange={(e) => scene(i, { image: e.target.value })}>
                       <option value="">이미지 없음 (큰 글자로 표시)</option>
@@ -227,6 +213,13 @@ function VideoCard({ it, status, connected, onChange, onRemoved }: { it: Item; s
                       ))}
                     </select>
                   )}
+                  <select aria-label="배경 음악" value={x.mood || "calm"} onChange={(e) => scene(i, { mood: e.target.value })}>
+                    {Object.entries(MOOD).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
                   <button className="linkish small" disabled={sc.scenes.length < 2} onClick={() => setSc({ ...sc, scenes: sc.scenes.filter((_, k) => k !== i) })}>
                     장면 빼기
                   </button>
@@ -236,10 +229,10 @@ function VideoCard({ it, status, connected, onChange, onRemoved }: { it: Item; s
                   <textarea rows={2} value={x.say} onChange={(e) => scene(i, { say: e.target.value })} />
                 </label>
                 <label className="field">
-                  화면 글자
-                  <textarea rows={x.type === "talk" ? 2 : 1} value={x.cap} onChange={(e) => scene(i, { cap: e.target.value })} />
+                  {x.type === "say" ? "빨갛게 강조할 낱말" : "화면 글자"}
+                  <textarea rows={1} value={x.cap} onChange={(e) => scene(i, { cap: e.target.value })} />
                 </label>
-                {x.type === "list" && (
+                {["list", "compare", "chat"].includes(x.type) && (
                   <label className="field">
                     목록 (한 줄에 하나, 2~4개)
                     <textarea rows={4} value={x.items.join("\n")} onChange={(e) => scene(i, { items: e.target.value.split("\n") })} />
@@ -376,10 +369,10 @@ export default function Youtube() {
 
       {data && tab === "영상" && (
         <>
-          {(!data.settings.connected || !data.settings.elevenKey || !data.settings.falKey) && (
+          {(!data.settings.connected || !data.settings.elevenKey) && (
             <p className="notice">
               시작하려면 설정이 더 필요합니다:{" "}
-              {[!data.settings.elevenKey && "ElevenLabs 키", !data.settings.falKey && "fal 키", !data.settings.connected && "유튜브 채널 연결"].filter(Boolean).join(", ")}.{" "}
+              {[!data.settings.elevenKey && "ElevenLabs 키", !data.settings.connected && "유튜브 채널 연결"].filter(Boolean).join(", ")}.{" "}
               <button className="linkish" onClick={() => setTab("설정")}>
                 설정 열기
               </button>
@@ -443,10 +436,6 @@ export default function Youtube() {
           <label className="field">
             ElevenLabs API 키 (대표님 목소리)
             <input autoComplete="off" value={st.elevenKey} onChange={(e) => setSt({ ...st, elevenKey: e.target.value })} />
-          </label>
-          <label className="field">
-            fal API 키 (입 모양 맞추기)
-            <input autoComplete="off" value={st.falKey} onChange={(e) => setSt({ ...st, falKey: e.target.value })} />
           </label>
           <div className="row" style={{ alignItems: "flex-end" }}>
             <label className="field" style={{ width: 220 }}>

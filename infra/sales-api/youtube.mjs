@@ -3,7 +3,7 @@
 // 매일 09:00(한국 시간) 자동:
 //  1) 오늘 주제를 고릅니다. 관리자가 적어 둔 "주제 창고" → 포트폴리오 사례 → 자주 받는 질문 → 방송 주제 순으로 돌리고, 최근 30일에 쓴 소재는 건너뜁니다.
 //  2) Claude가 그 소재의 사실만으로 쇼츠·홍보 영상 대본(장면별 내레이션·화면 문구·이미지·포즈)과 제목·설명·태그를 씁니다.
-//  3) 영상 Lambda(dotmate-video)가 대표님 목소리(ElevenLabs)로 읽고 캐릭터·자막·이미지 카드를 그려 mp4를 만듭니다.
+//  3) 영상 Lambda(dotmate-video)가 대표님 목소리(ElevenLabs)로 읽고 움직이는 글자·실제 화면·비교·대화 장면으로 편집해 mp4를 만듭니다.
 // 대표님은 관리자 "유튜브"에서 미리 보고 고친 뒤 "승인"을 누르면, 정해 둔 시간(기본 쇼츠 12:00, 홍보 19:00)에 공개되도록 예약 업로드합니다.
 // 설명란에는 영상마다 추적 링크(무료 점검 신청 ?src=o-…)를 넣어 어떤 영상에서 문의가 왔는지 리드에 남깁니다.
 //
@@ -20,7 +20,6 @@ const REVIEW_URL = `${SITE}/start/review/`;
 const VIDEO_FN = process.env.VIDEO_FN || "dotmate-video";
 const SCRIPT_MODEL = { id: "claude-sonnet-5-5", price: [2, 10] }; // 대본은 말맛이 중요해 Sonnet (하루 1회, 두 편 합쳐 약 60~100원)
 const KINDS = ["shorts", "promo"];
-const POSES = ["wave", "explain", "phone", "point", "thumbs", "listen"];
 const SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
 export const STATUS = {
   scripting: "대본 쓰는 중",
@@ -60,8 +59,9 @@ const int = { type: "integer" };
 const arr = (items) => ({ type: "array", items });
 const obj = (props) => ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
 
-const TYPES = ["talk", "image", "big", "list"];
-const SCENE = obj({ type: { type: "string", enum: TYPES }, say: s, cap: s, items: arr(s), image: int, pose: { type: "string", enum: POSES } });
+const TYPES = ["say", "image", "big", "list", "compare", "chat"];
+const MOODS = ["tense", "curious", "calm", "warm", "bright", "drive"]; // 배경 음악 분위기(infra/video assets/music)
+const SCENE = obj({ type: { type: "string", enum: TYPES }, say: s, cap: s, items: arr(s), image: int, mood: { type: "string", enum: MOODS } });
 const VIDEO = obj({ title: s, hook: s, thumb: s, scenes: arr(SCENE), description: s, tags: arr(s) });
 const SCRIPT_SCHEMA = obj({ topic: s, shorts: VIDEO, promo: VIDEO, facts: arr(s) });
 const ONE_SCHEMA = obj({ video: VIDEO });
@@ -71,13 +71,16 @@ const RULES = `${BRAND}
 당신은 닷메이트 유튜브 채널(@dotmateai)의 작가입니다. 영상의 목소리는 닷메이트 기획자 본인이 1인칭으로 직접 말하는 것처럼 씁니다("저희는", "제가 보기엔").
 - 말로 읽는 글입니다. 짧은 문장, 입말, 존댓말(~요/~습니다 섞기). 한 장면의 say는 1~2문장, 50자 안팎.
 - type은 장면 종류입니다. 사람이 편집한 영상처럼 계속 바꿔 주세요(같은 종류를 연달아 쓰지 않기).
-  talk: 캐릭터가 카메라를 보고 말함. 첫 장면과 마지막 장면은 반드시 talk, 전체 길이의 40% 안팎.
+  say: 말하는 글자. say의 낱말이 목소리에 맞춰 하나씩 크게 나타남. 첫 장면과 마지막 장면은 say로. 한 편에 2~4번.
   image: 실제 화면을 보여 줌. 주어진 이미지가 그 말과 정말 맞을 때만. 맞는 게 없으면 쓰지 마세요.
   big: 화면 가득 큰 글자 한 방. 반전·핵심 문장에만, 한 편에 1~2번.
+  compare: 흔한 방식과 닷메이트 방식 비교. items에 정확히 2개(앞이 흔한 방식, 뒤가 닷메이트 방식, 각 10자 이내), say에서 두 낱말을 그 순서로 말함. 한 편에 1번까지.
+  chat: 고객과 외주사의 흔한 대화를 말풍선으로 보여 줌. items에 2~4개(각 20자 이내), 첫째·셋째는 외주사, 둘째·넷째는 고객. 화면에 "예시 대화"라고 표시됨. 실제 고객이나 회사 이름은 쓰지 않음. 한 편에 1번까지.
   list: 항목 2~4개가 말에 맞춰 쌓임. items에 말하는 순서대로 짧게(12자 이내), 첫 낱말은 say에 나오는 낱말과 같게.
-- cap은 화면에 크게 뜨는 핵심 문구(16자 이내, 마침표 없이, talk는 줄바꿈 \\n 한 번 가능). 자막이 따로 나오니 say를 그대로 반복하지 마세요.
-- items는 list가 아니면 빈 배열, image는 image 장면의 이미지 번호(0부터), 아니면 -1.
-- pose(talk에서만 쓰임): explain 설명, point 강조, phone 앱·화면 이야기, thumbs 추천·마무리, listen 공감·질문, wave 인사.
+- cap은 화면에 크게 뜨는 핵심 문구(16자 이내, 마침표 없이). 자막이 따로 나오니 say를 그대로 반복하지 마세요. 단, say 장면의 cap은 화면에 뜨지 않고 빨간색으로 강조할 낱말 1~2개를 say에 나온 그대로 띄어쓰기로 적습니다.
+- items는 list·compare·chat이 아니면 빈 배열, image는 image 장면의 이미지 번호(0부터), 아니면 -1.
+- mood는 그 장면에 깔리는 배경 음악입니다. 내용의 흐름에 맞추세요: tense 문제·위기, curious 질문·흔한 실수, calm 차분한 설명·절차, warm 사례·공감, bright 해결책·제안·마무리, drive 빠른 전개·비교.
+  이어지는 장면은 같은 mood를 유지하고, 이야기가 바뀌는 곳에서만 바꿉니다(쇼츠 1번, 홍보 영상 2번까지).
 - 소재에 "고객이 계약했다, 성과가 났다"가 없으면 그렇게 들리게 말하지 마세요. 시안이나 MVP는 시안·MVP라고 말합니다.
 - 주어진 소재에 없는 사실·숫자·고객 이름·기간을 지어내지 마세요. 모르면 일반적인 절차와 관점으로 말하세요.
 - 광고처럼 들리지 않게, 시청자(중소기업 대표·창업자·기획 담당자)의 고민에서 시작해 도움이 되는 관점을 주고, 마지막에만 닷메이트를 짧게 연결합니다.
@@ -95,12 +98,12 @@ function sceneClean(x, images) {
   if (!say) return null;
   const i = Number.isInteger(x?.image) ? x.image : Number(x?.image);
   return {
-    type: TYPES.includes(x?.type) ? x.type : "talk",
+    type: TYPES.includes(x?.type) ? x.type : "say",
     say,
     cap: String(x?.cap || "").trim().slice(0, 40),
     items: (Array.isArray(x?.items) ? x.items : []).map((v) => String(v).trim().slice(0, 24)).filter(Boolean).slice(0, 4),
     image: Number.isInteger(i) && i >= 0 && i < images.length ? images[i].url : typeof x?.image === "string" && /^https:\/\//.test(x.image) ? x.image.slice(0, 500) : "",
-    pose: POSES.includes(x?.pose) ? x.pose : "explain",
+    mood: MOODS.includes(x?.mood) ? x.mood : "calm",
   };
 }
 
@@ -127,7 +130,6 @@ export function makeYoutubeRoutes(ctx) {
       refreshToken: r.refreshToken || "",
       channel: r.channel || null,
       elevenKey: r.elevenKey || "",
-      falKey: r.falKey || "", // 립싱크(fal LatentSync)
       voiceId: r.voiceId || "bqylkXdwLNLiZFUHEqxl", // 대표님 목소리 (2027-01-02 새해 인사 영상으로 학습)
       voiceModel: r.voiceModel || "eleven_multilingual_v2", // 대표님 선택(2027-01-02): 안정적인 A
       voiceSpeed: r.voiceSpeed || 1.08,
@@ -147,7 +149,6 @@ export function makeYoutubeRoutes(ctx) {
     connected: !!st.refreshToken,
     channel: st.channel,
     elevenKey: mask(st.elevenKey),
-    falKey: mask(st.falKey),
     voiceId: st.voiceId,
     voiceModel: st.voiceModel,
     voiceSpeed: st.voiceSpeed,
@@ -406,7 +407,6 @@ export function makeYoutubeRoutes(ctx) {
     kinds = (kinds || st.kinds).filter((k) => KINDS.includes(k));
     if (!kinds.length) throw new HttpError(400, "bad_kind");
     if (!st.elevenKey) throw new HttpError(400, "voice_missing"); // 대본 비용이 나가기 전에 확인
-    if (!st.falKey) throw new HttpError(400, "lipsync_key_missing");
     await aiLeft();
     const items = await recent();
     const since = ymd(new Date(Date.now() - 30 * 86400_000));
@@ -592,7 +592,6 @@ export function makeYoutubeRoutes(ctx) {
       if (t(body.clientId, 200) !== undefined) patch.clientId = t(body.clientId, 200);
       if (t(body.clientSecret, 200) && !body.clientSecret.includes("…")) patch.clientSecret = t(body.clientSecret, 200);
       if (t(body.elevenKey, 200) && !body.elevenKey.includes("…")) patch.elevenKey = t(body.elevenKey, 200);
-      if (t(body.falKey, 200) && !body.falKey.includes("…")) patch.falKey = t(body.falKey, 200);
       if (t(body.voiceId, 40)) patch.voiceId = t(body.voiceId, 40);
       if (["eleven_v3", "eleven_multilingual_v2"].includes(body.voiceModel)) patch.voiceModel = body.voiceModel;
       if (Number(body.voiceSpeed) >= 0.8 && Number(body.voiceSpeed) <= 1.2) patch.voiceSpeed = Math.round(Number(body.voiceSpeed) * 100) / 100;

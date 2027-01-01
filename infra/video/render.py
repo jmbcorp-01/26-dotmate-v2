@@ -1,10 +1,11 @@
-# 닷메이트 매일 유튜브 영상 렌더러 v2 (쇼츠 9:16, 홍보 영상 16:9)
+# 닷메이트 매일 유튜브 영상 렌더러 (쇼츠 9:16, 홍보 영상 16:9)
 #
-# 1) ElevenLabs로 장면마다 음성과 글자별 시각을 받고
-# 2) 캐릭터가 말하는 장면만 모아 손짓 클립(assets/clips)에 립싱크(fal LatentSync)를 입힌 뒤
-# 3) 장면 종류(talk 캐릭터 / image 화면 / big 큰 글자 / list 쌓이는 목록)에 맞춰 그리고
-#    단어 자막, 장면 전환, 효과음, 말할 때 작아지는 배경음을 더해 mp4와 썸네일을 만듭니다.
+# 1) ElevenLabs로 장면마다 대표님 목소리 음성과 글자별 시각을 받고
+# 2) 장면 종류(say 말하는 글자 / image 실제 화면 / big 큰 글자 / list 목록 / compare 비교 / chat 대화)에 맞춰 그린 뒤
+# 3) 단어 자막, 장면 전환, 효과음, 말할 때 작아지는 배경음을 더해 mp4와 썸네일을 만듭니다.
+# 캐릭터는 입 모양이 어색해 쓰지 않습니다(2027-01-02 대표님 결정).
 # 의존성: Pillow, ffmpeg 실행 파일
+import glob
 import base64
 import io
 import json
@@ -13,7 +14,6 @@ import os
 import random
 import struct
 import subprocess
-import time
 import urllib.error
 import urllib.request
 import wave
@@ -29,15 +29,10 @@ TRANS = 8  # 장면 전환 프레임 수
 RED = (216, 46, 40)
 INK = (17, 17, 20)
 WHITE = (255, 255, 255)
-PAPER = (251, 252, 251)  # 캐릭터 클립 배경과 같은 흰색
-TYPES = ("talk", "image", "big", "list")
+PAPER = (250, 250, 251)
+TYPES = ("say", "image", "big", "list", "compare", "chat")
 ASSETS = os.environ.get("VIDEO_ASSETS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
-# 손짓 클립: 포즈 → 파일 (assets/clips/<kind>/)
-CLIPS = {
-    "shorts": {"wave": "wave", "explain": "explain", "phone": "phone", "point": "point", "thumbs": "thumbs", "listen": "explain2"},
-    "promo": {"wave": "wave", "explain": "explain", "phone": "phone", "point": "explain2", "thumbs": "thumbs", "listen": "listen"},
-}
 SIZE = {"shorts": (1080, 1920), "promo": (1920, 1080)}
 
 
@@ -140,61 +135,6 @@ def tts(text, voice, prev_text="", next_text=""):
 
 def silence(sec):
     return b"\x00\x00" * int(sec * SR)
-
-
-# ---------- 립싱크 ----------
-
-
-def lipsync(video_path, audio_path, key, out_path):
-    """말하는 클립에 음성에 맞는 입 모양을 입힙니다. 실패하면 RenderError."""
-
-    def uri(p, m):
-        with open(p, "rb") as f:
-            return f"data:{m};base64,{base64.b64encode(f.read()).decode()}"
-
-    H = {"Authorization": f"Key {key}", "Content-Type": "application/json"}
-
-    def call(url, body=None):
-        return json.load(urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode() if body else None, H), timeout=90))
-
-    try:
-        r = call("https://queue.fal.run/fal-ai/latentsync", {"video_url": uri(video_path, "video/mp4"), "audio_url": uri(audio_path, "audio/mpeg")})
-        t0 = time.time()
-        while True:
-            time.sleep(5)
-            if call(r["status_url"])["status"] == "COMPLETED":
-                break
-            if time.time() - t0 > 480:
-                raise RenderError("lipsync_timeout")
-        urllib.request.urlretrieve(call(r["response_url"])["video"]["url"], out_path)
-    except urllib.error.HTTPError as e:
-        raise RenderError("lipsync_key_invalid" if e.code in (401, 403) else "lipsync_failed", f"{e.code} {e.read()[:200]!r}")
-    except (urllib.error.URLError, KeyError, TimeoutError) as e:
-        raise RenderError("lipsync_failed", str(e)[:200])
-
-
-class FrameReader:
-    """영상에서 프레임을 차례로 꺼냅니다. 끝나면 마지막 프레임을 계속 돌려줍니다."""
-
-    def __init__(self, path, W, H):
-        self.size = (W, H)
-        self.p = subprocess.Popen(
-            [ffmpeg_bin(), "-loglevel", "error", "-i", path, "-vf", f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},curves=all='0/0 0.6/0.6 0.84/0.86 0.92/0.985 1/0.985'", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-            stdout=subprocess.PIPE,
-        )
-        self.last = Image.new("RGB", self.size, PAPER)
-
-    def next(self):
-        n = self.size[0] * self.size[1] * 3
-        b = self.p.stdout.read(n)
-        if len(b) == n:
-            self.last = Image.frombytes("RGB", self.size, b)
-        return self.last
-
-    def close(self):
-        self.p.stdout.close()
-        self.p.kill()
-        self.p.wait()
 
 
 # ---------- 그리기 도구 ----------
@@ -324,40 +264,136 @@ class Scene:
         items = [str(x).strip() for x in s.get("items") or [] if str(x).strip()][:4]
         if t == "image" and self.img is None:
             t = "big"
-        if t == "list" and len(items) < 2:
+        if t in ("list", "compare", "chat") and len(items) < 2:
             t = "big"
-        self.type = t if t in TYPES else "talk"
+        self.type = t if t in TYPES and (t != "say" or words) else "big"
         self.items = items
         self.cap = str(s.get("cap") or "").strip()
         self.pops = []  # 효과음 낼 시각(장면 기준)
         getattr(self, f"_prep_{self.type}")()
 
-    # 캐릭터: 손짓 클립 + 머리 위(가로는 왼쪽) 핵심 문구. 장면마다 카메라 거리를 바꿉니다.
-    def _prep_talk(self):
+    # 말하는 글자: 말소리에 맞춰 낱말이 하나씩 크게 나타납니다. cap에 있는 낱말은 빨간색.
+    def _prep_say(self):
         r = self.r
-        self.close = self.idx % 2 == 1
-        box = 900 if r.v else 860
-        f, lines = fit(self.cap, "ExtraBold", 128 if r.v else 124, box, 2 if r.v else 3) if self.cap else (None, [])
-        self.lines = [text_img(x, f, RED if i == len(lines) - 1 else INK) for i, x in enumerate(lines)]
-        self.pops = [0.12 + i * 0.16 for i in range(len(lines))]
+        self.dark = self.idx % 4 == 2
+        keys = {k.strip(".,?!")[:2] for k in self.cap.split() if len(k.strip(".,?!")) >= 2}
+        blocks, cur = [], []
+        for w in self.words:
+            cur.append(w)
+            n = sum(len(x[0]) for x in cur)
+            if n >= (20 if r.v else 26) or (w[0][-1] in ".?!" and n >= 6) or (w[0][-1] == "," and n >= 9):
+                blocks.append(cur)
+                cur = []
+        if cur:
+            if blocks and sum(len(x[0]) for x in cur) < 6:
+                blocks[-1] += cur
+            else:
+                blocks.append(cur)
+        self.blocks = []
+        for b in blocks:
+            f, lines = fit(" ".join(w[0] for w in b), "ExtraBold", 168 if r.v else 150, r.W * 0.84, 5 if r.v else 3, 70)
+            lh = f.size * 1.24
+            y = r.H * (0.46 if r.v else 0.5) - lh * (len(lines) - 1) / 2
+            out, i = [], 0
+            for ln in lines:
+                x = r.W * 0.08 if r.v else (r.W - width(ln, f)) / 2
+                for t in ln.split():
+                    hot = t[:2] in keys
+                    color = (255, 92, 84) if hot and self.dark else RED if hot else WHITE if self.dark else INK
+                    out.append((text_img(t, f, color), x + width(t, f) / 2, y, b[i][1] - self.start - 0.05, hot))
+                    x += width(t + " ", f)
+                    i += 1
+                y += lh
+            self.blocks.append((b[0][1] - self.start - 0.05, out))
+        self.pops = [a for _, o in self.blocks for _, _, _, a, hot in o if hot][:3]
 
-    def _draw_talk(self, t, face):
+    def _draw_say(self, t):
         r = self.r
-        k = clamp(t / max(self.dur, 0.1))
-        if r.v:
-            z = (1.3 if self.close else 1.0) + 0.05 * k
-            fr = zoom(face, z, 0.5, 0.78).copy()
-            y = 250 if not self.close else 210
-            cx = r.W / 2
-        else:
-            fr = zoom(face, (1.14 if self.close else 1.0) + 0.04 * k, 0.72, 0.5).copy()
-            y = 400 - len(self.lines) * 60
-            cx = None
-        for i, im in enumerate(self.lines):
-            e = ease_back((t - self.pops[i]) / 0.26)
-            a = clamp((t - self.pops[i]) / 0.1)
-            x = cx if cx is not None else 130 + im.width / 2
-            paste_c(fr, im, x, y + i * im.height * 0.98 + 40 * (1 - e), 0.7 + 0.3 * e, a)
+        fr = r.paper(self.dark, t)
+        cur = [b for b in self.blocks if b[0] <= t] or self.blocks[:1]
+        for im, x, y, at, hot in cur[-1][1]:
+            k = (t - at) / 0.2
+            if k > 0:
+                e = ease_back(k)
+                paste_c(fr, im, x, y + 46 * (1 - e), (1.25 if hot else 0.9) + ((-0.25 if hot else 0.1) * e), clamp(k * 2))
+        return fr
+
+    # 비교: 위(왼쪽)는 흔한 방식, 아래(오른쪽)는 닷메이트 방식
+    def _prep_compare(self):
+        r = self.r
+        w, h = (940, 430) if r.v else (820, 520)
+        f, lines = fit(self.cap, "ExtraBold", 104 if r.v else 84, r.W * 0.86, 1) if self.cap else (None, [])
+        self.lines = [text_img(x, f, INK) for x in lines]
+        self.cards = []
+        for i, it in enumerate(self.items[:2]):
+            good = i == 1
+            card = Image.new("RGB", (w, h), RED if good else (226, 228, 233))
+            d = ImageDraw.Draw(card)
+            cx, cy = w / 2, 120
+            fg = WHITE if good else (120, 125, 135)
+            d.ellipse((cx - 52, cy - 52, cx + 52, cy + 52), outline=fg, width=9)
+            if good:
+                d.line([(cx - 24, cy + 2), (cx - 6, cy + 20), (cx + 26, cy - 18)], fill=fg, width=11, joint="curve")
+            else:
+                d.line([(cx - 20, cy - 20), (cx + 20, cy + 20)], fill=fg, width=11)
+                d.line([(cx + 20, cy - 20), (cx - 20, cy + 20)], fill=fg, width=11)
+            tf, tl = fit(it, "ExtraBold", 92, w - 90, 2, 48)
+            y = 200 + (h - 230 - len(tl) * tf.size * 1.2) / 2
+            for ln in tl:
+                d.text((cx, y), ln, font=tf, fill=WHITE if good else (70, 74, 84), anchor="ma")
+                y += tf.size * 1.2
+            at = self._say_time(it)
+            self.cards.append((rounded(card, 44), at if at is not None and at < self.dur - 0.5 and (i == 0 or at > self.cards[0][1] + 0.4) else (0.2 if i == 0 else self.dur * 0.5)))
+        self.pops = [a for _, a in self.cards]
+
+    def _draw_compare(self, t):
+        r = self.r
+        fr = r.paper(False, t)
+        for im in self.lines:
+            paste_c(fr, im, r.W / 2, r.H * 0.15, 1, clamp(t / 0.15))
+        pos = [(r.W / 2, r.H * 0.335), (r.W / 2, r.H * 0.58)] if r.v else [(r.W * 0.275, r.H * 0.5), (r.W * 0.725, r.H * 0.5)]
+        for i, ((im, at), (x, y)) in enumerate(zip(self.cards, pos)):
+            if t < at:
+                continue
+            e = ease_back((t - at) / 0.36)
+            fade = 0.55 if i == 0 and t > self.cards[1][1] + 0.2 else 1.0
+            paste_c(fr, im, x + (-1 if i == 0 else 1) * 300 * (1 - e), y, 1 if i == 0 else 0.9 + 0.13 * e, fade * clamp((t - at) / 0.1))
+        return fr
+
+    # 대화: 질문과 답이 말풍선으로 오갑니다(실제 고객 대화가 아니라 "예시"라고 표시)
+    def _prep_chat(self):
+        r = self.r
+        self.bub = []
+        y = r.H * (0.2 if r.v else 0.17)
+        n = len(self.items)
+        for i, it in enumerate(self.items):
+            mine = i % 2 == 1
+            f, lines = fit(it, "Bold", 70 if r.v else 54, 720 if r.v else 900, 3, 40)
+            lh = f.size * 1.34
+            w = int(max(width(x, f) for x in lines)) + 96
+            h = int(lh * len(lines)) + 64
+            im = rounded(Image.new("RGB", (w, h), RED if mine else WHITE), 44)
+            d = ImageDraw.Draw(im)
+            for j, ln in enumerate(lines):
+                d.text((48, 32 + j * lh), ln, font=f, fill=WHITE if mine else INK)
+            x = r.W - (80 if r.v else 360) - w / 2 if mine else (80 if r.v else 360) + w / 2
+            self.bub.append([im, x, y + h / 2, 0.1 + i * self.dur * 0.8 / n, mine])
+            y += h + 36
+        top = r.H * (0.2 if r.v else 0.17)
+        self.shift = max(0, (r.H * (0.46 if r.v else 0.52)) - (top + y - 36) / 2)  # 화면 가운데로
+        for b in self.bub:
+            b[2] += self.shift
+        self.tag = text_img("예시 대화", font("Bold", 36), (130, 135, 146))
+        self.pops = [b[3] for b in self.bub]
+
+    def _draw_chat(self, t):
+        r = self.r
+        fr = Image.new("RGB", (r.W, r.H), (229, 232, 238))
+        paste_c(fr, self.tag, r.W / 2, r.H * (0.15 if r.v else 0.09) + self.shift)
+        for im, x, y, at, mine in self.bub:
+            if t >= at:
+                e = ease_back((t - at) / 0.3)
+                paste_c(fr, im, x + (60 if mine else -60) * (1 - e), y + 40 * (1 - e), 0.7 + 0.3 * e, clamp((t - at) / 0.08))
         return fr
 
     # 실제 화면: 흐린 배경 위 브라우저 창, 기울어져 들어와 천천히 훑습니다.
@@ -381,7 +417,7 @@ class Scene:
         self.lines = [text_img(x, f, WHITE) for x in lines]
         self.pops = [0.2] if lines else []
 
-    def _draw_image(self, t, face):
+    def _draw_image(self, t):
         r = self.r
         k = clamp(t / max(self.dur, 0.1))
         fr = zoom(self.bg, 1.02 + 0.06 * k).copy()
@@ -421,7 +457,7 @@ class Scene:
                 i += 1
             y += lh
 
-    def _draw_big(self, t, face):
+    def _draw_big(self, t):
         r = self.r
         fr = Image.new("RGB", (r.W, r.H), self.color)
         d = ImageDraw.Draw(fr)
@@ -475,7 +511,7 @@ class Scene:
                 return max(0.0, a - self.start - 0.08)
         return None
 
-    def _draw_list(self, t, face):
+    def _draw_list(self, t):
         r = self.r
         fr = Image.new("RGB", (r.W, r.H), (243, 244, 246))
         w, h = self.card
@@ -491,8 +527,8 @@ class Scene:
                 paste_c(fr, im, r.W / 2 - 260 * (1 - e), top + i * step, 1, clamp((t - at) / 0.1))
         return fr
 
-    def draw(self, t, face):
-        return getattr(self, f"_draw_{self.type}")(t, face)
+    def draw(self, t):
+        return getattr(self, f"_draw_{self.type}")(t)
 
 
 # ---------- 렌더러 ----------
@@ -506,6 +542,25 @@ class Renderer:
         self.cap_cache = {}
         logo = Image.open(os.path.join(ASSETS, "logo.png")).convert("RGBA")
         self.logo = logo
+        self.sheets = {}
+
+    def paper(self, dark, t):
+        """말하는 글자·비교 장면 바탕: 천천히 흐르는 점 무늬와 작은 로고"""
+        if dark not in self.sheets:
+            pitch = 72
+            im = Image.new("RGB", (self.W + pitch, self.H + pitch), INK if dark else PAPER)
+            d = ImageDraw.Draw(im)
+            dot = (44, 45, 52) if dark else (226, 228, 232)
+            for y in range(pitch // 2, im.height, pitch):
+                for x in range(pitch // 2, im.width, pitch):
+                    d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=dot)
+            self.sheets[dark] = im
+        o = int(t * 14) % 72
+        fr = self.sheets[dark].crop((o, o, o + self.W, o + self.H))
+        if not dark:
+            lg = self.logo.resize((round(self.logo.width * 46 / self.logo.height), 46), Image.LANCZOS)
+            fr.paste(lg, (round(self.W * 0.08) if self.v else 70, 150 if self.v else 60), lg)
+        return fr
 
     # 단어 자막: 짧은 구절로 묶고, 지금 말하는 낱말에 빨간 상자
     def phrases(self, words):
@@ -607,36 +662,6 @@ class Renderer:
         fr.paste(b, (0, round(H * (1 - e))))
         return fr
 
-    def talking_video(self, scenes, pcm, fal_key, workdir):
-        """말하는 장면 구간만 이어 붙여 립싱크. 반환: 영상 경로(장면 순서대로 프레임이 이어짐)"""
-        talk = [s for s in scenes if s.type == "talk"]
-        if not talk:
-            return None, False
-        parts, audio = [], []
-        for i, s in enumerate(talk):
-            n = round(s.end * FPS) - round(s.start * FPS) + (TRANS if i >= 0 else 0)
-            name = CLIPS[self.kind].get(s.s.get("pose"), "explain")
-            src = os.path.join(ASSETS, "clips", self.kind, f"{name}.mp4")
-            out = os.path.join(workdir, f"t{i}.mp4")
-            # 앞으로-뒤로 반복해 이음매 없이 길이를 맞춥니다
-            run_ff(["-i", src, "-filter_complex", f"[0:v]fps={FPS},scale={self.W}:{self.H}:force_original_aspect_ratio=increase,crop={self.W}:{self.H},split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1,loop=-1:size=900,trim=end_frame={n},setpts=N/{FPS}/TB[v]", "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", out])
-            parts.append(out)
-            a = round(s.start * FPS) * SR // FPS * 2
-            seg = pcm[a : a + n * SR // FPS * 2]
-            audio.append(seg + b"\x00" * (n * SR // FPS * 2 - len(seg)))
-        lst = os.path.join(workdir, "t.txt")
-        with open(lst, "w") as f:
-            f.writelines(f"file '{os.path.abspath(p)}'\n" for p in parts)
-        base = os.path.join(workdir, "talk.mp4")
-        run_ff(["-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", base])
-        mp3 = os.path.join(workdir, "talk.mp3")
-        run_ff(["-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0", "-b:a", "128k", mp3], input=b"".join(audio))
-        if not fal_key:
-            raise RenderError("lipsync_key_missing")
-        synced = os.path.join(workdir, "talk-sync.mp4")
-        lipsync(base, mp3, fal_key, synced)
-        return synced, True
-
     def mix(self, pcm, scenes, end_start, total, workdir):
         """음성 + 효과음 → voice.wav / fx.wav"""
         n = int(total * SR)
@@ -665,10 +690,27 @@ class Renderer:
                 w.writeframes(data)
         return vo, fx
 
+    def music(self, job, scenes, total):
+        """장면의 mood에 맞춰 배경 음악 구간을 나눕니다: [(파일, 시작, 끝)]. 파일이 없으면 음악 없이 갑니다."""
+        segs = []
+        for sc, s in zip(scenes, job["_src"]):
+            mood = str(s.get("mood") or "calm")
+            if segs and (segs[-1][0] == mood or sc.start - segs[-1][1] < 6 or total - sc.start < 6):
+                continue  # 너무 짧게 바뀌면 어수선하므로 앞 음악을 이어 갑니다
+            segs.append((mood, sc.start))
+        seed = sum(map(ord, job.get("hook") or ""))
+        out = []
+        for i, (mood, st) in enumerate(segs):
+            files = sorted(glob.glob(os.path.join(ASSETS, "music", f"{mood}-*.mp3"))) or sorted(glob.glob(os.path.join(ASSETS, "music", "calm-*.mp3")))
+            if files:
+                out.append((files[seed % len(files)], st, segs[i + 1][1] if i + 1 < len(segs) else total))
+        return out
+
     def render(self, job, workdir):
         src = [s for s in job["scenes"] if str(s.get("say", "")).strip()]
         if not src:
             raise RenderError("no_scenes")
+        job = {**job, "_src": src}
         # 1) 음성
         pcm, scenes, t, chars = [silence(INTRO)], [], INTRO, 0
         for i, s in enumerate(src):
@@ -682,29 +724,39 @@ class Renderer:
             t += d + GAP
         end_start, total = scenes[-1].end, scenes[-1].end + OUTRO
         pcm = b"".join(pcm) + silence(OUTRO)
-        # 2) 립싱크
-        talk_path, synced = self.talking_video(scenes, pcm, job.get("falKey"), workdir)
-        reader = FrameReader(talk_path, self.W, self.H) if talk_path else None
         vo, fx = self.mix(pcm, scenes, end_start, total, workdir)
-        phrases = [p for s in scenes for p in self.phrases(s.words)]
-        # 3) 프레임
+        # 말하는 글자·대화 장면은 화면 글자가 곧 자막입니다
+        phrases = [p for s in scenes if s.type not in ("say", "chat") for p in self.phrases(s.words)]
+        inputs, chains = [], []
+        for i, (path, a, b) in enumerate(self.music(job, scenes, total)):
+            inputs += ["-stream_loop", "-1", "-i", path]
+            last = b >= total
+            ln = b - a + (0 if last else 0.5)  # 다음 음악과 0.5초 겹치며 바뀝니다
+            fo = 1.6 if last else 0.9
+            chains.append(f"[{i + 3}:a]atrim=0:{ln:.2f},asetpts=PTS-STARTPTS,aresample={SR},aformat=channel_layouts=stereo,afade=t=in:d=0.35,afade=t=out:st={ln - fo:.2f}:d={fo},adelay={int(a * 1000)}:all=1[m{i}]")
+        k = len(chains)
+        voice_fx = f"[1:a]loudnorm=I=-15:TP=-1.5,aresample={SR}"
+        if k:
+            # 말할 때 배경음이 자동으로 작아집니다(사이드체인)
+            graph = ";".join([f"{voice_fx},asplit[v1][v2]", *chains, "".join(f"[m{i}]" for i in range(k)) + f"amix=inputs={k}:duration=longest:normalize=0,volume=0.3[m]",
+                "[m][v2]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350[md]", "[v1][md][2:a]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.95[a]"])
+        else:
+            graph = f"{voice_fx}[v1];[v1][2:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+        # 2) 프레임
         out = os.path.join(workdir, f"{self.kind}.mp4")
         proc = subprocess.Popen(
             [
                 ffmpeg_bin(), "-y", "-loglevel", "error",
                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{self.W}x{self.H}", "-r", str(FPS), "-i", "-",
-                "-i", vo, "-i", fx, "-stream_loop", "-1", "-i", os.path.join(ASSETS, "bgm.mp3"),
+                "-i", vo, "-i", fx, *inputs,
                 "-filter_complex",
-                # 말할 때 배경음이 자동으로 작아집니다(사이드체인)
-                f"[1:a]loudnorm=I=-15:TP=-1.5,aresample={SR},asplit[v1][v2];[3:a]volume=0.3,afade=t=out:st={total - 1.6:.2f}:d=1.6[m];[m][v2]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350[md];[v1][md][2:a]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.95[a]",
+                graph,
                 "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                 "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", out,
             ],
             stdin=subprocess.PIPE,
         )
-        cur, prev_tail, face_left = 0, None, 0
-        face = Image.new("RGB", (self.W, self.H), PAPER)
-        thumb_face = None
+        cur, prev_tail = 0, None
         n_total, n_end = int(total * FPS), round(end_start * FPS)
         bounds = [round(s.start * FPS) for s in scenes] + [n_end]
         last = None
@@ -714,9 +766,6 @@ class Renderer:
                 ending = fi >= n_end
                 at = n_end if ending else bounds[cur]
                 if not ending and cur + 1 < len(scenes) and fi >= bounds[cur + 1]:
-                    if scenes[cur].type == "talk" and reader:  # 여유로 붙인 프레임 버리기
-                        for _ in range(TRANS):
-                            reader.next()
                     cur += 1
                     at = bounds[cur]
                     prev_tail = last
@@ -726,11 +775,7 @@ class Renderer:
                     clean = self.end_frame((fi - n_end) / FPS)
                 else:
                     sc = scenes[cur]
-                    if sc.type == "talk" and reader:
-                        face = reader.next()
-                        if thumb_face is None and tt > sc.start + 0.6:
-                            thumb_face = face
-                    clean = sc.draw((fi - at) / FPS, face)
+                    clean = sc.draw((fi - at) / FPS)
                 k = (fi - at + 1) / TRANS
                 fr = clean
                 if prev_tail is not None and k < 1:
@@ -743,27 +788,29 @@ class Renderer:
             proc.stdin.close()
         except BrokenPipeError:
             pass
-        if reader:
-            reader.close()
         if proc.wait():
             raise RenderError("encode_failed")
         thumb = os.path.join(workdir, f"{self.kind}-thumb.jpg")
-        self.thumbnail(job, scenes, thumb_face).save(thumb, "JPEG", quality=90)
-        return {"video": out, "thumb": thumb, "seconds": round(total, 1), "chars": chars, "lipsync": synced, "talkSec": round(sum(s.dur for s in scenes if s.type == "talk"), 1)}
+        self.thumbnail(job, scenes).save(thumb, "JPEG", quality=90)
+        return {"video": out, "thumb": thumb, "seconds": round(total, 1), "chars": chars}
 
-    def thumbnail(self, job, scenes, face):
+    def thumbnail(self, job, scenes):
         W, H = (1080, 1920) if self.v else (1280, 720)
-        base = (face or Image.new("RGB", (self.W, self.H), PAPER)).resize((W, H), Image.LANCZOS)
+        img = next((s.img for s in scenes if s.img is not None), None)
+        base = Image.new("RGB", (W, H), INK)
+        if img is not None:  # 오른쪽(세로는 아래)에 기울인 실제 화면
+            shot = cover(img, *((860, 620) if self.v else (700, 470)), top=True)
+            x, y = (W * 0.5, H * 0.72) if self.v else (W * 0.82, H * 0.56)
+            paste_c(base, rounded(shot, 28), x, y, 1, 1, -6)
         d = ImageDraw.Draw(base)
         text = job.get("thumb") or job.get("hook") or ""
-        f, lines = fit(text, "ExtraBold", 150 if self.v else 128, W * 0.86 if self.v else 640, 3, 60)
-        y = 220 if self.v else (H - len(lines) * f.size * 1.35) / 2
+        f, lines = fit(text, "ExtraBold", 170 if self.v else 150, W * 0.86 if self.v else (760 if img is not None else 1120), 3, 60)
+        y = 260 if self.v else (H - len(lines) * f.size * 1.35) / 2
         for i, ln in enumerate(lines):
-            w = width(ln, f)
-            x = (W - w) / 2 if self.v else 64
+            w, x = width(ln, f), W * 0.06
             hot = i == len(lines) - 1
             if hot:
-                d.rounded_rectangle((x - 22, y - 4, x + w + 22, y + f.size * 1.24), 22, fill=RED)
-            d.text((x, y), ln, font=f, fill=WHITE if hot else INK)
+                d.rounded_rectangle((x - 20, y - 2, x + w + 22, y + f.size * 1.24), 20, fill=RED)
+            d.text((x, y), ln, font=f, fill=WHITE, stroke_width=0 if hot else 10, stroke_fill=INK)
             y += f.size * 1.35
         return base

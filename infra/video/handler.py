@@ -59,7 +59,6 @@ def handler(event, context=None):
         "thumb": script.get("thumb"),
         "scenes": script.get("scenes") or [],
         "voice": voice,
-        "falKey": st.get("falKey") or "",
     }
     t0 = time.time()
     try:
@@ -74,7 +73,7 @@ def handler(event, context=None):
         save(
             status="ready",
             error=None,
-            video={"url": urls["video"], "thumb": urls["thumb"], "seconds": str(out["seconds"]), "chars": out["chars"], "talkSec": str(out["talkSec"]), "renderSec": round(time.time() - t0)},
+            video={"url": urls["video"], "thumb": urls["thumb"], "seconds": str(out["seconds"]), "chars": out["chars"], "renderSec": round(time.time() - t0)},
         )
         return {"ok": True, **urls}
     except RenderError as e:
