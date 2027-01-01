@@ -1055,7 +1055,7 @@ export const handler = async (event) => {
   }
   // 유튜브 매일 발행 (같은 규칙의 대상 Id=youtube, 매일 09:00): 오늘 쇼츠·홍보 영상을 만들어 검토 대기로 둡니다.
   if (event?.job === "youtube" && !event.requestContext) {
-    return { ok: true, run: event.remake === true ? await youtube().remake({ date: event.date }) : await youtube().scheduled({ force: event.force === true }) };
+    return { ok: true, run: event.remake === true ? await youtube().remake({ date: event.date, dry: event.dry === true, topic: event.topic }) : await youtube().scheduled({ force: event.force === true }) };
   }
   // 운영 점검용(IAM으로 직접 호출할 때만): 방송 준비 요약
   if (event?.job === "broadcast-dump" && !event.requestContext) {

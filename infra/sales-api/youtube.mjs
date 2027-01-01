@@ -83,7 +83,7 @@ const DEMO_IDS = Object.keys(DEMOS);
 const TYPES = ["say", "demo", "image", "big", "list", "compare", "chat"];
 const MOODS = ["tense", "curious", "calm", "warm", "bright", "drive"]; // 배경 음악 분위기(infra/video assets/music)
 const SCENE = obj({ type: { type: "string", enum: TYPES }, say: s, cap: s, items: arr(s), demo: { type: "string", enum: ["", ...DEMO_IDS] }, image: int, mood: { type: "string", enum: MOODS } });
-const VIDEO = obj({ title: s, hook: s, thumb: s, scenes: arr(SCENE), description: s, tags: arr(s) });
+const VIDEO = obj({ claim: s, flow: s, title: s, hook: s, thumb: s, scenes: arr(SCENE), description: s, tags: arr(s) });
 const SCRIPT_SCHEMA = obj({ topic: s, shorts: VIDEO, promo: VIDEO, facts: arr(s) });
 const ONE_SCHEMA = obj({ video: VIDEO });
 const LINES = arr(obj({ n: int, say: s, cap: s, items: arr(s) }));
@@ -95,17 +95,22 @@ const RULES = `${BRAND}
 [말]
 - 영상 전체를 한 번에 읽어 녹음합니다. say를 모두 이어 붙였을 때 한 사람이 쭉 이야기하는 글이어야 합니다. 앞 문장을 받아 다음 문장이 나오게 쓰세요.
 - 한 영상은 이야기 하나, 주장 하나입니다. 상황 → 왜 그런지 → 그래서 어떻게 → 마무리로 흐르게 하고, 중간에 다른 이야기를 끼우지 마세요.
+- 쓰기 전에 claim에 이 영상이 시청자에게 남길 말 한 문장을, flow에 그 말까지 가는 길을 "A라서 → B이고 → 그래서 C" 꼴로 적으세요. 장면은 flow 순서대로만 씁니다. claim과 상관없는 장면은 소재에 있어도 버리세요.
+- 소재에 이야기가 여러 개면 시청자(회사 일을 바꾸거나 개발을 맡기려는 사장님)에게 가장 쓸모 있는 하나만 고르세요. 뉴스나 남의 영상, 개발자 취업 이야기는 길어야 한 문장만 빌려 오고, 곧바로 "사장님 회사에서는"으로 옮겨 가세요.
+- demo 장면 바로 앞 문장은 그 화면이 왜 나오는지 알게 해야 합니다. 앞에서 "전화로 받은 주문은 꼭 하나씩 빠져요"라고 했으면, 주문 화면에서 "그래서 이렇게 눌러 담게 만들어 봤어요"로 이어집니다. demo 둘이 나오면 둘 다 같은 주장을 뒷받침해야 합니다.
 - 처음부터 구체적인 장면으로 시작하세요. 누가, 어디서, 무엇을 하다 막혔는지 그림이 그려져야 합니다.
 - 평소 입으로 하는 말만 쓰세요. 소리 내어 읽었을 때 어색하면 고칩니다. 주로 "~요", 가끔 "~습니다". 주어와 서술어가 맞고, 조사를 빼먹지 않습니다.
 - 한 문장에 내용 하나. 15~40자. 단어만 던지는 토막 문장("견적. 제각각입니다.")을 연달아 쓰지 마세요.
 - 아래 같은 말은 쓰지 마세요: 솔루션, 니즈, 프로세스, 최적화, 효율화, 극대화, 혁신, 인사이트, 여정, 핵심 가치, "~의 본질은", "단순한 A가 아니라 B입니다", "~해 보시는 건 어떨까요", "여러분", "놀랍게도", "바로 이것".
-- 나쁜 예: "견적 차이의 본질은 요구사항의 불명확성에 있습니다." → 좋은 예: "같은 걸 부탁했는데 견적이 세 배까지 벌어져요. 서로 다른 걸 상상했기 때문이에요."
+- 나쁜 예: "견적 차이의 본질은 요구사항의 불명확성에 있습니다." → 좋은 예: "같은 걸 부탁했는데 금액이 이렇게 달라요. 서로 다른 걸 상상했기 때문이에요."
 - 나쁜 예: "체계적인 분석 프로세스로 리스크를 최소화합니다." → 좋은 예: "먼저 눌러 보면, 빠진 게 계약 전에 보여요."
+- 나쁜 예: "고객이 도면을 올리고 가공 방법을 고르면 견적 요청이 접수되는 화면을 먼저 만들어 봤어요." (꾸미는 말이 길어 숨이 참) → 좋은 예: "이건 저희가 만들어 본 공장 화면이에요. 도면 올리고 방법만 고르면, 견적 요청이 바로 들어와요."
+- 위의 예시 문장은 말투 참고용입니다. 그대로 베껴 쓰지 마세요.
 - 숫자와 영어는 읽는 대로 자연스럽게 들리는 것만 씁니다.
 
 [화면]
 type은 장면 종류입니다. 같은 종류를 연달아 쓰지 마세요.
-  demo: 닷메이트가 만든 MVP를 실제로 누르는 화면 녹화. demo에 녹화 이름을 적습니다. 영상의 주인공이니 쇼츠 2번, 홍보 영상 3번 꼭 넣고, 한 영상 안에서 같은 녹화를 두 번 쓰지 마세요. 이때 say는 그 화면에 보이는 일을 말해야 합니다("식당 사장님이 늘 사는 걸 이렇게 눌러 담아요"). 화면과 상관없는 말을 얹지 마세요. 한 장면 4~7초 분량(25~50자).
+  demo: 닷메이트가 만든 MVP를 실제로 누르는 화면 녹화. demo에 녹화 이름을 적습니다. 영상의 주인공이니 쇼츠 2번, 홍보 영상 3번 꼭 넣고, 한 영상 안에서 같은 녹화를 두 번 쓰지 마세요. 이때 say는 그 화면에 보이는 일을 말해야 합니다("식당 사장님이 늘 사는 걸 이렇게 눌러 담아요"). 화면과 상관없는 말을 얹지 마세요. 한 장면 4~7초 분량(30~55자).
   say: 말하는 글자. say의 낱말이 목소리에 맞춰 크게 나타남. 첫 장면과 마지막 장면은 say로. 한 편에 2~3번.
   image: 소재에 딸린 사진. 그 사례를 말할 때만.
   big: 화면 가득 큰 글자. 가장 중요한 한 문장에만, 한 편에 1번까지.
@@ -117,8 +122,8 @@ type은 장면 종류입니다. 같은 종류를 연달아 쓰지 마세요.
 - mood는 그 장면에 깔리는 배경 음악입니다: tense 문제·위기, curious 질문·흔한 실수, calm 차분한 설명·절차, warm 사례·공감, bright 해결책·제안·마무리, drive 빠른 전개·비교. 이어지는 장면은 같은 mood를 유지하고, 이야기가 바뀌는 곳에서만 바꿉니다(쇼츠 1번, 홍보 영상 2번까지).
 
 [사실]
-- demo 화면은 닷메이트가 만든 MVP(먼저 만들어 보는 화면)입니다. "고객사가 쓰고 있다, 성과가 났다"고 말하지 마세요. "저희가 만들어 본 화면", "이런 식으로 먼저 만들어 보여 드려요"처럼 말합니다.
-- 소재에 없는 사실·숫자·고객 이름·기간을 지어내지 마세요. 모르면 일반적인 절차와 관점으로 말하세요. 직접 겪은 일처럼 꾸미지도 마세요("지난주에 만난 대표님이" 금지, "이런 일이 많아요"는 가능).
+- demo 화면은 닷메이트가 업종별로 먼저 만들어 본 MVP입니다. "고객사가 쓰고 있다, 성과가 났다"고 말하지 마세요. "저희가 만들어 본 화면", "이런 식으로 먼저 만들어 보여 드려요"처럼 말합니다.
+- 소재에 없는 사실·숫자·고객 이름·기간을 지어내지 마세요. 모르면 일반적인 절차와 관점으로 말하세요. 직접 겪은 일처럼 꾸미지도 마세요("지난주에 만난 대표님이", "작업자 말을 듣고 만들었어요" 금지, "이런 일이 많아요"는 가능).
 - 시청자(중소기업 대표·창업자·기획 담당자)에게 도움이 되는 이야기가 먼저이고, 닷메이트 이야기는 마지막에 짧게.
 - 마지막 장면은 행동 유도 한 문장: 계약 전 무료 MVP 점검을 설명란에서 신청할 수 있다는 내용.
 - 매일 올라가는 영상이라 시작 방식과 전개를 소재마다 바꾸세요.
@@ -134,7 +139,7 @@ const EDITOR = `당신은 유튜브 대본을 소리 내어 읽어 보며 고치
 주어진 장면의 say를 처음부터 끝까지 이어 읽고, 아래에 걸리는 곳을 고치세요. 괜찮은 문장은 그대로 두세요.
 1. 앞뒤가 안 이어짐: 앞 문장을 받지 않고 갑자기 나온 말, 이음말이 뜻과 안 맞는 곳
 2. 뜻이 흐림: 무엇을 말하는지 한 번에 안 잡히는 말, 주어가 없거나 서술어와 안 맞는 말, 추상적인 명사를 늘어놓은 말
-3. 입말이 아님: 번역투(~에 대한, ~를 통해, ~되어지는), 보고서 말투, 광고 말투, 토막 난 문장
+3. 입말이 아님: "~하는 ~하면 ~되는 화면을"처럼 꾸미는 말이 길게 붙은 문장(둘로 나누기), 번역투(~에 대한, ~를 통해, ~되어지는), 보고서 말투, 광고 말투, 토막 난 문장
 4. 같은 말 반복: 같은 낱말이나 같은 문장 끝이 세 번 이상 이어짐
 5. 화면과 안 맞음: demo 장면의 say는 화면 설명에 있는 일을 말해야 함. chat의 items는 묻고 답하는 말이 이어져야 함. list와 compare의 items 첫 낱말은 say에 그 순서로 나와야 함
 지킬 것: 뜻과 사실을 새로 더하지 않기, 길이는 원래의 90~110%, 장면 수와 번호(n) 그대로, cap 길이 늘리지 않기, items 개수 그대로, type이 say인 장면의 cap은 고친 say에 실제로 나오는 낱말 1~2개.
@@ -475,7 +480,7 @@ export function makeYoutubeRoutes(ctx) {
   }
 
   // 오늘(또는 지정한 날) 두 편 만들기: 소재 고르기 → 대본 → 렌더 시작
-  async function make({ date = todayKst(), topic: forced = "", keep = null, kinds, by = "schedule", instruction = "" } = {}) {
+  async function make({ date = todayKst(), topic: forced = "", keep = null, dry = false, kinds, by = "schedule", instruction = "" } = {}) {
     const st = await settings();
     kinds = (kinds || st.kinds).filter((k) => KINDS.includes(k));
     if (!kinds.length) throw new HttpError(400, "bad_kind");
@@ -488,6 +493,7 @@ export function makeYoutubeRoutes(ctx) {
     const topic = keep || (await withFillerImages(await pickTopic(st, recentRefs, str(forced, 200))));
     const { out, cost: writeCost } = await claude(RULES, topicInput(topic, recentTitles, instruction), SCRIPT_SCHEMA);
     const cost = writeCost + (await polish(Object.fromEntries(kinds.map((k) => [k, out[k]]))));
+    if (dry) return kinds.map((k) => ({ kind: k, cost, ...out[k] })); // 대본만 보기: 저장·음성 비용 없음
     if (topic.idea) await saveSettings({ usedIdeas: [...st.usedIdeas, topic.idea].slice(-300) });
     const made = [];
     for (const kind of kinds) {
@@ -784,11 +790,12 @@ export function makeYoutubeRoutes(ctx) {
   }
 
   // 오늘 영상을 같은 소재로 다시 쓰고 다시 만들기 (운영 점검용: Lambda를 {"job":"youtube","remake":true}로 직접 부를 때만)
-  async function remake({ date = todayKst() } = {}) {
+  async function remake({ date = todayKst(), dry = false, topic = "" } = {}) {
     const have = (await Promise.all(KINDS.map((k) => get("YTV", itemKey(date, k))))).filter((x) => x && !x.youtube?.id);
     if (!have.length) return { skipped: "nothing_to_remake" };
     const t = have[0].topic;
-    const made = await make({ date, kinds: have.map((x) => x.kind), by: "remake", keep: { source: t.source, ref: t.ref, title: t.title, facts: t.material || t.facts || [], images: have[0].images || [] } });
+    const made = await make({ date, dry, topic, kinds: have.map((x) => x.kind), by: "remake", keep: topic ? null : { source: t.source, ref: t.ref, title: t.title, facts: t.material || t.facts || [], images: have[0].images || [] } });
+    if (dry) return { made };
     return { made: made.map((x) => ({ sk: x.sk, status: x.status, aiCost: x.aiCost, topic: x.topic.title, script: x.script })) };
   }
 

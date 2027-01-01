@@ -296,7 +296,7 @@ class Scene:
     # 말하는 글자: 말소리에 맞춰 낱말이 하나씩 크게 나타납니다. cap에 있는 낱말은 빨간색.
     def _prep_say(self):
         r = self.r
-        self.dark = self.idx % 4 == 2
+        self.dark = self.idx % 2 == 0
         keys = {k.strip(".,?!")[:2] for k in self.cap.split() if len(k.strip(".,?!")) >= 2}
         blocks, cur = [], []
         for w in self.words:
@@ -462,12 +462,12 @@ class Scene:
             m = json.load(fp)
         self.phone = m["phone"]
         if self.phone:
-            self.view = (560, 1120) if r.v else (430, 860)
+            self.view = (510, 1020) if r.v else (400, 800)
             fw = self.view[0]
         else:
-            self.view = (980, 940) if r.v else (1240, 775)
-            fw = round(self.view[1] * 1.6)
-        self.full = (fw, round(fw * (2 if self.phone else 0.625)))
+            self.view = (980, 940) if r.v else (1140, 712)
+            fw = max(self.view[0], math.ceil(self.view[1] * 1.6))
+        self.full = (fw, max(self.view[1], round(fw * (2 if self.phone else 0.625))))
         # 장면보다 녹화가 길면 조금 빠르게(1.6배까지), 마지막에 누른 결과는 꼭 보이게 앞을 잘라 냅니다
         need = self.dur + 0.3
         self.speed = clamp(m["sec"] / need, 1, 1.6)
@@ -526,7 +526,7 @@ class Scene:
         tx, ty, tz = 0.5 if self.phone else 0.42, 0.45, 1.0
         for at, x, y in self.clicks:
             if at - 0.75 <= t <= at + 0.55:
-                tx, ty, tz = x, y, 1.1 if self.phone else 1.22
+                tx, ty, tz = x, y, 1.03 if self.phone else 1.22
         if self.cam is None:
             self.cam = [tx, ty, 1.0]
         for i, v in enumerate((tx, ty, tz)):
@@ -553,11 +553,11 @@ class Scene:
         e = ease_back(t / 0.42)
         fr = zoom(self.bg, 1.02 + 0.05 * clamp(t / max(self.dur, 0.1))).copy()
         if r.v:
-            px, py = r.W / 2, r.H * (0.455 if self.phone else 0.445)
+            px, py = r.W / 2, r.H * 0.44
         elif self.side:
-            px, py = r.W * 0.74, r.H * 0.49
+            px, py = r.W * 0.74, r.H * 0.455
         else:
-            px, py = r.W / 2, r.H * 0.5
+            px, py = r.W / 2, r.H * 0.478
         paste_c(fr, win, px, py + 150 * (1 - e), 0.84 + 0.16 * e, clamp(t / 0.12), 2.5 * (1 - e))
         for i, im in enumerate(self.lines):
             ee = ease_back((t - 0.15 - i * 0.1) / 0.28)
@@ -703,12 +703,44 @@ class Renderer:
                 for x in range(pitch // 2, im.width, pitch):
                     d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=dot)
             self.sheets[dark] = im
+        if dark and self.wall() is not None:
+            o = int(min(t * 22, 300))
+            return self.sheets["wall"].crop((0, o, self.W, o + self.H))
         o = int(t * 14) % 72
         fr = self.sheets[dark].crop((o, o, o + self.W, o + self.H))
         if not dark:
             lg = self.logo.resize((round(self.logo.width * 46 / self.logo.height), 46), Image.LANCZOS)
             fr.paste(lg, (round(self.W * 0.08) if self.v else 70, 150 if self.v else 60), lg)
         return fr
+
+    def wall(self):
+        """말하는 글자 장면 바탕: 우리가 만든 MVP 화면들을 기울여 어둡게 깔고 천천히 올립니다"""
+        if "wall" not in self.sheets:
+            self.sheets["wall"] = None
+            shots = []
+            for f in sorted(glob.glob(os.path.join(ASSETS, "demo", "*.mp4"))):
+                with open(f[:-4] + ".json") as fp:
+                    if json.load(fp)["phone"]:
+                        continue
+                shots.append(Image.open(io.BytesIO(run_ff(["-ss", "0.4", "-i", f, "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "pipe:1"]))).convert("RGB"))
+            if len(shots) >= 6:
+                W, H = self.W, self.H + 300
+                side = int(math.hypot(W, H)) + 40
+                cw, gap = (620, 30)
+                ch = round(cw * 0.625)
+                big = Image.new("RGB", (side, side), (16, 16, 20))
+                k = 0
+                for c, x in enumerate(range(0, side, cw + gap)):
+                    for y in range(-(c % 2) * ch // 2, side, ch + gap):
+                        th = rounded(shots[k % len(shots)].resize((cw, ch), Image.LANCZOS), 20)
+                        big.paste(th, (x, y), th)
+                        k += 1
+                    k += 2  # 옆 칸과 같은 화면이 나란히 오지 않게
+                big = big.rotate(9, Image.BICUBIC)
+                x, y = (side - W) // 2, (side - H) // 2
+                big = ImageEnhance.Color(big.crop((x, y, x + W, y + H)).filter(ImageFilter.GaussianBlur(2.2))).enhance(0.75)
+                self.sheets["wall"] = Image.blend(big, Image.new("RGB", big.size, (13, 13, 17)), 0.8)
+        return self.sheets["wall"]
 
     # 단어 자막: 짧은 구절로 묶고, 지금 말하는 낱말에 빨간 상자
     def phrases(self, words):
@@ -755,7 +787,7 @@ class Renderer:
         self.cap_cache[k] = im
         return im
 
-    def draw_caption(self, fr, tt, phrases, on_red=False):
+    def draw_caption(self, fr, tt, phrases, on_red=False, low=False):
         for pi, ph in enumerate(phrases):
             end = ph[-1][2] + 0.12
             if pi + 1 < len(phrases):
@@ -763,7 +795,7 @@ class Renderer:
             if ph[0][1] - 0.03 <= tt < end:
                 active = max([i for i, w in enumerate(ph) if w[1] - 0.04 <= tt] or [0])
                 e = ease_back((tt - ph[0][1] + 0.03) / 0.14)
-                paste_c(fr, self.caption(pi, ph, active, on_red), self.W / 2, self.H * (0.735 if self.v else 0.885), 0.82 + 0.18 * e)
+                paste_c(fr, self.caption(pi, ph, active, on_red), self.W / 2, self.H * ((0.778 if low else 0.735) if self.v else 0.905 if low else 0.885), 0.82 + 0.18 * e)
                 return
 
     def end_frame(self, t):
@@ -928,7 +960,7 @@ class Renderer:
                 last = clean
                 if not ending:
                     fr = fr.copy() if fr is clean else fr
-                    self.draw_caption(fr, tt, phrases, scenes[cur].type == "big" and scenes[cur].color == RED)
+                    self.draw_caption(fr, tt, phrases, scenes[cur].type == "big" and scenes[cur].color == RED, scenes[cur].type == "demo")
                 proc.stdin.write(fr.tobytes())
             proc.stdin.close()
         except BrokenPipeError:
