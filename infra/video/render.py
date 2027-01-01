@@ -109,7 +109,7 @@ def tts(text, voice):
         r = json.load(urllib.request.urlopen(req, timeout=180))
     except urllib.error.HTTPError as e:
         detail = e.read()[:300].decode("utf8", "ignore")
-        raise RenderError("voice_quota" if e.code == 429 or "quota" in detail else "voice_key_invalid" if e.code in (401, 403) else "voice_error", f"{e.code} {detail}")
+        raise RenderError("voice_quota" if e.code == 429 or "quota" in detail else "voice_key_invalid" if e.code in (401, 403) or "api_key" in detail else "voice_error", f"{e.code} {detail}")
     pcm = run_ff(["-i", "pipe:0", "-f", "s16le", "-ac", "1", "-ar", str(SR), "pipe:1"], input=base64.b64decode(r["audio_base64"]))
     al = r.get("alignment") or {}
     words, cur, a, b = [], "", 0.0, 0.0
