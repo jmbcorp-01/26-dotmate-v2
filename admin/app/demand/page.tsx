@@ -1,7 +1,7 @@
 "use client";
 
 // 수요 신호: 투자 유치·지원사업 선정·개발자 채용처럼 "곧 개발을 맡길" 신호가 보이는 중소기업·스타트업을 기업별로 보여 줍니다.
-// 매일 09:00에 무료 출처(스타트업 매체 RSS, 네이버 뉴스 API, 사람인 API)만 자동으로 모으고, 웹 검색은 버튼으로만 합니다.
+// 매일 09:00에 무료 출처(스타트업 매체 RSS, 구글 뉴스 검색, K-Startup·기업마당 지원사업 공고)만 자동으로 모으고, 웹 검색은 버튼으로만 합니다.
 // "타겟 기업으로"를 누르면 같은 기업의 신호를 묶어 타겟 기업과 "발굴" 영업 건을 만듭니다.
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { useData } from "@/lib/useData";
 
 type Signal = {
   id: string;
-  source: "rss" | "naver" | "saramin" | "web";
+  source: "rss" | "gnews" | "kstartup" | "bizinfo" | "naver" | "saramin" | "web";
   sourceName?: string;
   company: string;
   companyKey: string;
@@ -19,11 +19,12 @@ type Signal = {
   fit?: number;
   title: string;
   summary?: string;
+  org?: string;
   pitch?: string;
   url: string;
   date?: string;
   deadline?: string;
-  checked?: "ai" | "keyword";
+  checked?: "ai" | "keyword" | "program";
   status: string;
   memo?: string;
   foundAt: string;
@@ -41,22 +42,23 @@ type Run = {
   aiCost: number;
   errors: { source: string; code: string; detail?: string }[];
 };
-type Settings = { feeds: string; news: string; jobs: string; exclude: string; minFit: number; naverId: string; naverSecret: string; saraminKey: string };
+type Settings = { feeds: string; news: string; jobs: string; exclude: string; minFit: number; gnews: boolean; kstartup: boolean; bizinfoKey: string; dataKey?: boolean };
 type Data = { items: Signal[]; meta: (Run & { history?: Run[] }) | null; settings: Settings; status: Record<string, string>; kinds: string[] };
 
-const SOURCE: Record<string, string> = { rss: "스타트업 매체", naver: "네이버 뉴스", saramin: "사람인", web: "웹 검색" };
+const SOURCE: Record<string, string> = { rss: "스타트업 매체", gnews: "구글 뉴스", kstartup: "K-Startup", bizinfo: "기업마당", naver: "네이버 뉴스", saramin: "사람인", web: "웹 검색" };
+const SHOWS_NAME = new Set(["rss", "gnews"]);
 const ERR: Record<string, string> = {
   unreachable: "연결하지 못했습니다.",
-  naver_key_invalid: "네이버 Client ID/Secret이 올바르지 않거나 검색 API가 등록되지 않았습니다.",
-  naver_limit: "네이버 검색 하루 한도를 넘었습니다.",
-  naver_error: "네이버 뉴스 검색 중 오류가 났습니다.",
-  saramin_key_invalid: "사람인 access-key가 올바르지 않거나 아직 승인 전입니다.",
-  saramin_limit: "사람인 API 하루 한도를 넘었습니다.",
-  saramin_error: "사람인 채용공고 조회 중 오류가 났습니다.",
+  gnews_limit: "구글 뉴스가 잠시 요청을 막았습니다. 다음 수집 때 다시 시도합니다.",
+  kstartup_not_registered: "공공데이터포털에서 'K-Startup 조회서비스' 활용신청이 아직 안 됐거나 승인 전입니다(나라장터와 같은 계정으로 신청).",
+  kstartup_limit: "K-Startup API 하루 한도를 넘었습니다.",
+  kstartup_error: "K-Startup 사업공고 조회 중 오류가 났습니다.",
+  bizinfo_key_invalid: "기업마당 API 인증키가 올바르지 않거나 아직 승인 전입니다.",
+  bizinfo_error: "기업마당 지원사업 조회 중 오류가 났습니다.",
   ai_key_missing: "Claude API 키가 없어 기업 이름 뽑기를 건너뛰었습니다(제목만 저장).",
   ai_budget: "이번 달 AI 예산을 다 써서 기업 이름 뽑기를 건너뛰었습니다(제목만 저장).",
 };
-const SRC_LABEL: Record<string, string> = { rss: "RSS", naver: "네이버 뉴스", saramin: "사람인", ai: "AI 정리", web: "웹 검색" };
+const SRC_LABEL: Record<string, string> = { rss: "RSS", gnews: "구글 뉴스", kstartup: "K-Startup", bizinfo: "기업마당", ai: "AI 정리", web: "웹 검색" };
 const errText = (e: { source: string; code: string; detail?: string }) =>
   `${SRC_LABEL[e.source] || e.source}${e.detail ? `(${e.detail})` : ""}: ${ERR[e.code] || (e.code.startsWith("http_") ? `응답 ${e.code.slice(5)}` : e.code)}`;
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }) : "-");
@@ -101,7 +103,7 @@ function GroupCard({ g, statusLabels, onItems }: { g: Group; statusLabels: Recor
       <div className="spread" style={{ alignItems: "flex-start", gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>
-            {g.company || <span className="muted">기업 확인 필요</span>}{" "}
+            {g.company || (top.kind === "지원사업 공고" ? top.org || "지원사업 공고" : <span className="muted">기업 확인 필요</span>)}{" "}
             {kinds.map((k) => (
               <span key={k} className="badge" style={{ marginLeft: 4 }}>
                 {k}
@@ -145,12 +147,12 @@ function GroupCard({ g, statusLabels, onItems }: { g: Group; statusLabels: Recor
       <ul className="small" style={{ margin: "8px 0 0", paddingLeft: 18, display: "grid", gap: 2 }}>
         {g.items.map((x) => (
           <li key={x.id}>
-            <span className="muted">{x.date || x.foundAt.slice(0, 10)} · {x.sourceName && x.source === "rss" ? x.sourceName : SOURCE[x.source]}</span>{" "}
+            <span className="muted">{x.date || x.foundAt.slice(0, 10)} · {x.sourceName && SHOWS_NAME.has(x.source) ? x.sourceName : SOURCE[x.source]}</span>{" "}
             {x.stage && <b>{x.stage} </b>}
             <a href={x.url} target="_blank" rel="noopener noreferrer">
               {x.title}
             </a>
-            {x.deadline && <span className="muted"> (채용 마감 {x.deadline})</span>}
+            {x.deadline && <span className="muted"> ({x.kind === "지원사업 공고" ? "접수 마감" : "채용 마감"} {x.deadline})</span>}
             {x.checked === "keyword" && <span className="muted"> · 제목으로만 고름</span>}
           </li>
         ))}
@@ -258,10 +260,10 @@ export default function Demand() {
         </div>
       </div>
 
-      {s && !s.naverId && !s.saraminKey && (
+      {s && !s.bizinfoKey && (
         <p className="notice" style={{ marginBottom: 8 }}>
-          지금은 스타트업 매체 RSS만 읽습니다. &quot;수집 설정&quot;에 네이버 검색 API 키(투자·선정 뉴스)와 사람인 API 키(채용공고)를 넣으면 훨씬 많이 모입니다.
-          둘 다 무료입니다.
+          스타트업 매체 RSS, 구글 뉴스, K-Startup 사업공고는 키 없이 모읍니다. &quot;수집 설정&quot;에 기업마당 API 키를 넣으면 기업마당 지원사업 공고도 함께
+          받습니다(무료).
         </p>
       )}
       {meta && (
@@ -288,38 +290,37 @@ export default function Demand() {
           <p className="small muted" style={{ margin: 0 }}>
             키는 저장 후 앞뒤 몇 글자만 보입니다. 바꾸려면 새 키를 붙여 넣고, 지우려면 칸을 비우고 저장하세요.
           </p>
-          <div className="row" style={{ alignItems: "flex-end" }}>
-            <label className="field" style={{ flex: 1, minWidth: 200 }}>
-              네이버 검색 API Client ID
-              <input value={st.naverId} onChange={(e) => setSt({ ...st, naverId: e.target.value })} />
-            </label>
-            <label className="field" style={{ flex: 1, minWidth: 200 }}>
-              Client Secret
-              <input value={st.naverSecret} onChange={(e) => setSt({ ...st, naverSecret: e.target.value })} />
-            </label>
-          </div>
-          <p className="small muted" style={{ margin: 0 }}>
-            <a href="https://developers.naver.com/apps/#/register" target="_blank" rel="noopener noreferrer">
-              네이버 개발자센터
-            </a>
-            에서 애플리케이션 등록 → 사용 API &quot;검색&quot; → 환경 &quot;WEB 설정&quot;에 https://admin.dotmate.co.kr. 하루 25,000회 무료.
-          </p>
-          <label className="field">
-            사람인 채용공고 API access-key
-            <input value={st.saraminKey} onChange={(e) => setSt({ ...st, saraminKey: e.target.value })} />
+          <label className="row small" style={{ gap: 6 }}>
+            <input type="checkbox" checked={st.gnews} onChange={(e) => setSt({ ...st, gnews: e.target.checked })} style={{ width: "auto" }} />
+            구글 뉴스 검색으로 투자·선정·채용 기사 모으기 (키 필요 없음)
+          </label>
+          <label className="row small" style={{ gap: 6 }}>
+            <input type="checkbox" checked={st.kstartup} onChange={(e) => setSt({ ...st, kstartup: e.target.checked })} style={{ width: "auto" }} />
+            K-Startup 사업공고 받기 (나라장터 입찰과 같은 공공데이터포털 키 사용{st.dataKey === false ? ", 지금은 서버 키가 없음" : ""})
           </label>
           <p className="small muted" style={{ margin: 0 }}>
-            <a href="https://oapi.saramin.co.kr/" target="_blank" rel="noopener noreferrer">
-              사람인 오픈 API
+            처음이면{" "}
+            <a href="https://www.data.go.kr/data/15125364/openapi.do" target="_blank" rel="noopener noreferrer">
+              공공데이터포털 K-Startup 조회서비스
             </a>
-            에서 이용 신청(승인 후 키 발급, 무료).
+            에서 &quot;활용신청&quot;을 한 번 눌러 주세요(나라장터와 같은 계정, 자동 승인).
           </p>
           <label className="field">
-            뉴스 검색어 (네이버, 쉼표로 구분)
+            기업마당 지원사업 API 인증키
+            <input value={st.bizinfoKey} onChange={(e) => setSt({ ...st, bizinfoKey: e.target.value })} />
+          </label>
+          <p className="small muted" style={{ margin: 0 }}>
+            <a href="https://www.bizinfo.go.kr/apiDetail.do?id=bizinfoApi" target="_blank" rel="noopener noreferrer">
+              기업마당 API 안내
+            </a>
+            에서 &quot;API 사용 신청&quot; 후 받은 키(무료, 공공데이터포털 키와 다름). 창업·기술 분야 공고 중 개발과 이어질 만한 것만 받습니다.
+          </p>
+          <label className="field">
+            뉴스 검색어 (구글 뉴스, 쉼표로 구분)
             <input value={st.news} onChange={(e) => setSt({ ...st, news: e.target.value })} />
           </label>
           <label className="field">
-            채용 검색어 (사람인, 쉼표로 구분)
+            채용 기사 검색어 (구글 뉴스, 쉼표로 구분)
             <input value={st.jobs} onChange={(e) => setSt({ ...st, jobs: e.target.value })} />
           </label>
           <label className="field">
