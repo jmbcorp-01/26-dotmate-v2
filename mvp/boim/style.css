@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@source "./";
+
+@theme {
+  --color-paper: #f4f2ed;
+  --color-sheet: #ffffff;
+  --color-ink: #141414;
+  --color-ink-2: #55524c;
+  --color-ink-3: #8b877f;
+  --color-line: #dcd8cf;
+  --color-line-2: #ebe8e1;
+  --color-red: #c63d1d;
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-serif: "Noto Serif KR", serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+body { margin: 0; }
+button { cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; }
+.serif { font-family: var(--font-serif); letter-spacing: -0.035em; }
+.tight { letter-spacing: -0.03em; }
+.eyebrow { font-size: 12px; letter-spacing: 0.02em; color: var(--color-ink-3); font-weight: 500; }
+.rule { border-color: var(--color-line); }
+.hairline { box-shadow: inset 0 0 0 1px var(--color-line); }
+.photo { filter: saturate(0.82) contrast(1.02); }
+.scroll-x { overflow-x: auto; scrollbar-width: none; }
+.scroll-x::-webkit-scrollbar { display: none; }
+
+/* 좌석 시야 미리보기 */
+.view-cam { perspective: 900px; overflow: hidden; }
+.view-stage { overflow: hidden; position: relative; background: #0b0b0b; }
+.view-stage img { position: absolute; max-width: none; transform-origin: 50% 40%; transition: all 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.35s ease both; }
+
+/* QR 갱신 바 */
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }

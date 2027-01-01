@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "../shared/ui/base.css";
+@source "./";
+@source "../shared/ui";
+
+:root {
+  --radius: 6px;
+  --background: #0d0d0d;
+  --foreground: #f2f1ec;
+  --card: #161616;
+  --muted: #1d1d1d;
+  --muted-foreground: #9b9a94;
+  --primary: #f2f1ec;
+  --primary-foreground: #0d0d0d;
+  --accent: #f2f1ec;
+  --border: #2a2a2a;
+  --input: #3a3a3a;
+  --ring: #f2f1ec;
+  --destructive: #f87171;
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-head: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  color-scheme: dark;
+}
+body { background: var(--background); color: var(--foreground); }
+
+/* 관리자 화면은 밝은 업무용 테마 */
+.admin-light {
+  --background: #ffffff;
+  --foreground: #141414;
+  --card: #ffffff;
+  --muted: #f3f3f1;
+  --muted-foreground: #6b6b66;
+  --primary: #141414;
+  --primary-foreground: #ffffff;
+  --accent: #141414;
+  --border: #e6e6e2;
+  --input: #d4d4cf;
+  --ring: #141414;
+  --destructive: #dc2626;
+  color-scheme: light;
+  color: var(--foreground);
+}

@@ -1051,6 +1051,14 @@ export const handler = async (event) => {
     const items = await portfolio().all();
     return { items: items.filter((x) => x.publish).map(strip) };
   }
+  // 운영용(IAM으로 직접 호출할 때만): 관리자 포트폴리오 사례 여러 개 넣기·고치기 {"job":"portfolio-import","items":[...]}
+  if (event?.job === "portfolio-import" && !event.requestContext) {
+    return { results: await portfolio().importMany(event.items, "claude-import") };
+  }
+  // 운영용: {"job":"portfolio-patch","items":[{"slug":"mvp-x","publish":true,"showUrl":true}]}
+  if (event?.job === "portfolio-patch" && !event.requestContext) {
+    return { results: await portfolio().patchMany(event.items) };
+  }
   const method = event.requestContext?.http?.method || "GET";
   const path = (event.rawPath || "/").replace(/\/+$/, "") || "/";
   if (method === "OPTIONS") return { statusCode: 204 };

@@ -71,6 +71,8 @@ export function cleanCase(b, prev = {}) {
     summary: text(b.summary, 400),
     image: httpsUrl(b.image) || undefined,
     url: httpsUrl(b.url) || undefined,
+    // 홈페이지 사례 상세에 '직접 열어 보기' 링크를 보일지. 값을 보내지 않으면 이전 값을 그대로 둡니다.
+    showUrl: b.showUrl === undefined ? prev.showUrl : b.showUrl === true || undefined,
     status: text(b.status, 20) || undefined,
     ax: b.ax === true || undefined,
     mvp: b.mvp === true || undefined,
@@ -182,5 +184,44 @@ export function makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutComma
     return out;
   }
 
-  return { authed, byRefs, all };
+  // 운영용(IAM으로 직접 호출할 때만): 여러 사례를 한 번에 넣거나 고칩니다. 이미 있는 slug는 내용을 덮어씁니다.
+  async function importMany(items = [], by = "import") {
+    const done = [];
+    for (const b of Array.isArray(items) ? items.slice(0, 30) : []) {
+      const slug = text(b?.slug, 41).toLowerCase();
+      if (!SLUG.test(slug) || ["ai", "image", "capture"].includes(slug)) {
+        done.push({ slug, error: "bad_slug" });
+        continue;
+      }
+      const prev = await get(slug);
+      const item = { ...(prev ?? { createdAt: now(), createdBy: by, source: "admin" }), ...cleanCase(b, prev ?? {}), pk: "PORT", sk: slug, slug, updatedAt: now(), updatedBy: by };
+      if (!item.client || !item.title) {
+        done.push({ slug, error: "bad_request" });
+        continue;
+      }
+      await db.send(new PutCommand({ TableName: TABLE, Item: JSON.parse(JSON.stringify(item)) }));
+      done.push({ slug, ok: true, created: !prev });
+    }
+    return done;
+  }
+
+  // 운영용: 있는 사례의 몇 칸만 바꾸기 (홈페이지에 올리기, 링크 보이기, 제안서 목록 숨김)
+  async function patchMany(items = []) {
+    const done = [];
+    for (const b of Array.isArray(items) ? items.slice(0, 30) : []) {
+      const slug = text(b?.slug, 41).toLowerCase();
+      const prev = SLUG.test(slug) ? await get(slug) : null;
+      if (!prev) {
+        done.push({ slug, error: "not_found" });
+        continue;
+      }
+      const item = { ...prev, updatedAt: now(), updatedBy: "claude-patch" };
+      for (const k of ["publish", "showUrl", "hidden"]) if (typeof b[k] === "boolean") item[k] = k === "publish" ? b[k] : b[k] || undefined;
+      await db.send(new PutCommand({ TableName: TABLE, Item: JSON.parse(JSON.stringify(item)) }));
+      done.push({ slug, ok: true, publish: item.publish === true, showUrl: item.showUrl === true, hidden: item.hidden === true });
+    }
+    return done;
+  }
+
+  return { authed, byRefs, all, importMany, patchMany };
 }
