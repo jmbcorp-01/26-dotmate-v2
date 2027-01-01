@@ -5,7 +5,7 @@ ElevenLabs 음성 → 편집(장면 6종, 단어 자막, 전환, 효과음) → 
 
 ## 처음 한 번 (AWS 콘솔, 사용자 작업)
 1. IAM → 역할 `dotmate-sales-api-role` → 인라인 정책 추가(JSON) → `sales-api-role-add-policy.json`, 이름 `dotmate-youtube-video`
-2. IAM → 사용자 `dotmate-deploy` → 인라인 정책 추가(JSON) → `deploy-user-add-policy.json`, 이름 `dotmate-video-deploy`
+2. IAM → 정책 → 정책 생성(JSON) → `deploy-user-add-policy.json`, 이름 `dotmate-video-deploy` → 사용자 `dotmate-deploy`에 연결 (사용자 인라인 정책은 합계 2,048자 제한이라 넘칩니다)
 
 ## 배포
 - `ASSETS=<assets 폴더> ./build.sh` → `/tmp/dotmate-video.zip`. 그림·글꼴·배경음은 저장소에 넣지 않고 프로젝트 파일 `youtube-daily/assets/`에 있습니다.
