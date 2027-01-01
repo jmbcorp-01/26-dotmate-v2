@@ -36,8 +36,9 @@ const homeLd = {
 };
 
 export default function Home() {
-  // 패럴랙스 안 '사례' 장면에 보여 줄 대표 사례 4건.
+  // 패럴랙스 안 '사례' 장면에 보여 줄 대표 사례 4건. '끝까지 완성한 서비스' 장면이라 개발 중인 사례는 뺍니다.
   const works = sortedProjects()
+    .filter((p) => p.status !== "개발 중")
     .slice(0, 4)
     .map((p) => ({ slug: p.slug, client: p.client.replace(/^\(주\)\s*/, ""), title: p.title, img: p.thumb ?? p.image ?? "" }));
 
