@@ -37,7 +37,7 @@ export default function App() {
   const [inq, setInq, r2] = useStored<Inquiry[]>(`soyeon:q:${TODAY}`, seedInquiries);
   const [sales, setSales, r3] = useStored<Sale[]>(`soyeon:s:${TODAY}`, seedSales);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg]);
   const admin = seg === "admin";
   const c: Ctx = { arts, setArts, inq, setInq, sales, setSales, go };
   return (

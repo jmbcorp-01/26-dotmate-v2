@@ -28,7 +28,7 @@ export default function App() {
   const [bookings, setBookings, r1] = useStored<Booking[]>("doyak:bookings:v3", seedBookings);
   const [programs, setPrograms, r2] = useStored<Program[]>("doyak:programs:v3", seedPrograms);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   return (
     <>
       <Toast />

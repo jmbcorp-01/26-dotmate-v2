@@ -49,7 +49,7 @@ export default function App() {
   const [loaded, setLoaded, r4] = useStored<string[]>("purundeul:loaded:v2", () => []);
   const [paid, setPaid, r5] = useStored<boolean>("purundeul:paid:v2", () => false);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const shared = { orders, setOrders, ships, setShips, alloc, setAlloc, loaded, setLoaded, paid, setPaid };
   return (
     <>

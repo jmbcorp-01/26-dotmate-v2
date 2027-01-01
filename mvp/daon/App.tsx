@@ -33,7 +33,7 @@ export default function App() {
   const [wos, setWos, r1] = useStored<WO[]>(`daon:wos:${TODAY}`, seedWOs);
   const [stations, setStations, r2] = useStored<Record<string, Station>>(`daon:st:${TODAY}`, () => ST);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   const c: Ctx = { wos, setWos, stations, setStations, go };
   return (

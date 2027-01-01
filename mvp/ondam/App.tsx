@@ -49,7 +49,7 @@ export default function App() {
   const [visits, setVisits, r2] = useStored<Visit[]>("ondam:visits:v3", seedVisits);
   const [consults, setConsults, r3] = useStored<Consult[]>("ondam:consults:v3", seedConsults);
   const [seg, sub] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg]);
   const reset = () => (r1(), r2(), r3(), toast("처음 데이터로 되돌렸어요."));
 
   return (

@@ -24,7 +24,7 @@ export default function App() {
   const [route, go] = useHashRoute("");
   const [applies, setApplies, r1] = useStored<Apply[]>(`gaon:applies:${TODAY}`, seedApplies);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   const c: Ctx = { applies, setApplies, go };
   return (

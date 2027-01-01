@@ -38,7 +38,7 @@ export default function App() {
   const [repairs, setRepairs, r2] = useStored<Repair[]>(`taesung:repairs:${TODAY}`, seedRepairs);
   const [parts, setParts, r3] = useStored<Part[]>(`taesung:parts:${TODAY}`, () => PARTS);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   const c: Ctx = { checks, setChecks, repairs, setRepairs, parts, setParts, go };
   return (

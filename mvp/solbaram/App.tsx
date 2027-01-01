@@ -41,7 +41,7 @@ export default function App() {
   const [route, go] = useHashRoute("home");
   const [list, setList, reset] = useStored<Booking[]>("solbaram:bookings:v3", seedBookings);
   const [seg, a1, a2] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, a1]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, a1]);
   const add = (b: NewBooking) => {
     const id = `S${2000 + list.length + Math.floor(Math.random() * 90)}`;
     setList((p) => [...p, { ...b, id, status: "대기", createdAt: ymd(dayOffset(0)) }]);

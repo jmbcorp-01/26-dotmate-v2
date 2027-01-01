@@ -23,7 +23,7 @@ export default function App() {
   const [done, setDone, r4] = useStored<Record<string, number>>("garam:done:v2", () => Object.fromEntries(RUNNING.map((c) => [c.id, c.done])));
   const [big, setBig] = useStored<boolean>("garam:big:v2", () => false);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [route]);
+  useEffect(() => { window.scrollTo(0, 0); }, [route]);
   return (
     <>
       <Toast />

@@ -31,7 +31,7 @@ export default function App() {
     { at: ymd(dayOffset(-44)), subject: "10월 현장 소식: 글공부 교실 준비", n: 46 },
   ]);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   return (
     <>
       <Toast />

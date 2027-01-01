@@ -29,7 +29,7 @@ export default function App() {
   const [notices, setNotices, r3] = useStored<Notice[]>("malgeun:notices:v2", seedNotices);
   const [watch, setWatch, r4] = useStored<Record<number, number>>("malgeun:watch:v2", () => ({ 9: 35 }));
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   return (
     <>
       <Toast />

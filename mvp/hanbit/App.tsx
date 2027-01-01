@@ -31,7 +31,7 @@ export default function App() {
   const [events, setEvents, r3] = useStored<Event[]>("hanbit:events:v3", seedEvents);
   const [reported, setReported, r4] = useStored<string[]>("hanbit:reported:v3", () => GROUPS.filter((_, i) => i % 3 !== 1).map((g) => g.id));
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const p = { families, setFamilies, visits, setVisits, events, setEvents, reported, setReported };
   return (
     <>

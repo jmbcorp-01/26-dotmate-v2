@@ -26,7 +26,7 @@ export default function App() {
   const selected = apps.filter((a) => a.status === "선정");
   const [kpi, setKpi, r2] = useStored<Record<string, Kpi[]>>("batchlab:kpi", () => seedKpi(seedApplicants().filter((a) => a.status === "선정").map((a) => a.id)));
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg]);
   return (
     <>
       <Toast />

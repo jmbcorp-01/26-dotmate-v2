@@ -65,7 +65,7 @@ export default function App() {
   const [st, setSt, reset] = useStored<State>("orot:v3", seed);
   const [supporter, setSupporter] = useStored<string | null>("orot:supporter:v3", () => null);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg]);
   return (
     <>
       <Toast />

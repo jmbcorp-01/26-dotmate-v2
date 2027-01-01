@@ -38,7 +38,7 @@ export default function App() {
   const [asns, setAsns, r2] = useStored<Asn[]>(`saegil:asn:${TODAY}`, () => seedAsns(POS0));
   const [claims, setClaims, r3] = useStored<Claim[]>(`saegil:cl:${TODAY}`, seedClaims);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   const c: Ctx = { pos, setPos, asns, setAsns, claims, setClaims, go };
   return (

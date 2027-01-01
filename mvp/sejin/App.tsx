@@ -27,7 +27,7 @@ export default function App() {
   const [route, go] = useHashRoute("");
   const [issues, setIssues, r1] = useStored<Issue[]>(`sejin:issues:${TODAY}`, seedIssues);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   const c: Ctx = { issues, setIssues, go };
   return (

@@ -45,7 +45,7 @@ export default function App() {
   const [cart, setCart, r6] = useStored<CartItem[]>("saebyeok:cart:v2", () => []);
   const [seg, arg] = route.split("/");
   const isAdmin = seg === "admin";
-  useEffect(() => window.scrollTo(0, 0), [route]);
+  useEffect(() => { window.scrollTo(0, 0); }, [route]);
   useEffect(() => {
     document.documentElement.classList.toggle("admin-light", isAdmin);
   }, [isAdmin]);

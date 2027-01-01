@@ -39,7 +39,7 @@ export default function App() {
   const [reqs, setReqs, r2] = useStored<Request[]>(`yeobaek:r:${TODAY}`, seedRequests);
   const [visits, setVisits, r3] = useStored<Visit[]>(`yeobaek:v:${TODAY}`, seedVisits);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   const c: Ctx = { works, setWorks, reqs, setReqs, visits, setVisits, go };
   return (

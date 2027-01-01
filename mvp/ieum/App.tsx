@@ -32,7 +32,7 @@ export default function App() {
   const [apps, setApps, r1] = useStored<Ap[]>(`ieum:apps:${TODAY}`, seedApps);
   const [interns, setInterns, r2] = useStored<Intern[]>(`ieum:in:${TODAY}`, seedInterns);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   const c: Ctx = { apps, setApps, interns, setInterns, go };
   return (

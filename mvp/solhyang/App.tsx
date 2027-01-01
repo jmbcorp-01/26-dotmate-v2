@@ -39,7 +39,7 @@ export default function App() {
   const [bookings, setBookings, reset] = useStored<Booking[]>("solhyang:bookings:v1", seedBookings);
   const [lang, setLang] = useStored<Lang>("solhyang:lang:v1", () => "ko");
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg]);
   return (
     <>
       <Toast />

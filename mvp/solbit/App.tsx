@@ -36,7 +36,7 @@ export default function App() {
   const [wait, setWait, r2] = useStored<Wait[]>("solbit:wait:v2", seedWait);
   const [shifts, setShifts, r3] = useStored<Shifts>("solbit:shifts:v2", () => Object.fromEntries(BRANCHES.map((b) => [b.id, b.shifts])));
   const [seg, arg, sub] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg, sub]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg, sub]);
   const s: S = { rooms, setRooms, wait, setWait, shifts, setShifts };
   return (
     <>

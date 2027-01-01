@@ -48,7 +48,7 @@ export default function App() {
   const [ovr, setOvr, r3] = useStored<Record<string, string>>("neulgyeot:ovr:v2", () => ({}));
   const [billed, setBilled, r4] = useStored<boolean>("neulgyeot:billed:v2", () => false);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const s: S = { today, setToday, records, setRecords, ovr, setOvr, billed, setBilled };
   const phone = seg === "care" || seg === "family";
   return (

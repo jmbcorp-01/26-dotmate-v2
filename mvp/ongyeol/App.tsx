@@ -31,7 +31,7 @@ export default function App() {
   const [route, go] = useHashRoute("");
   const [tickets, setTickets, reset] = useStored<Ticket[]>(`ongyeol:t:${TODAY}`, seedTickets);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   return (
     <>

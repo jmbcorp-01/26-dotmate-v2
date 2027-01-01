@@ -37,7 +37,7 @@ export default function App() {
   const [temple, setTemple, r4] = useStored<boolean>("hyangdan:temple:v1", () => false);
   const [cart, setCart, r5] = useStored<Line[]>("hyangdan:cart:v1", () => []);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   return (
     <>
       <Toast />

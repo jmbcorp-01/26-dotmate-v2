@@ -33,7 +33,7 @@ export default function App() {
   const [route, go] = useHashRoute("");
   const [bk, setBk, reset] = useStored<Booking[]>(`dasom:bk:${TODAY}`, seedBookings);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const admin = seg === "admin";
   return (
     <>

@@ -36,7 +36,7 @@ export default function App() {
   const [rfqs, setRfqs, r1] = useStored<Rfq[]>("hangyeol:rfqs:v1", seedRfqs);
   const [rates, setRates, r2] = useStored<Rates>("hangyeol:rates:v1", seedRates);
   const [seg, arg] = route.split("/");
-  useEffect(() => window.scrollTo(0, 0), [seg, arg]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seg, arg]);
   const c: Ctx = { rfqs, setRfqs, rates, setRates, go };
   const admin = seg === "admin";
   return (
