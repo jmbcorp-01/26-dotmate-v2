@@ -315,7 +315,7 @@ export function makeYoutubeRoutes(ctx) {
   };
   async function claude(system, input, schema) {
     try {
-      const r = await askClaude({ apiKey: AI_KEY, model: SCRIPT_MODEL, system, input, schema, maxTokens: 8000 });
+      const r = await askClaude({ apiKey: AI_KEY, model: SCRIPT_MODEL, system, input, schema, maxTokens: 16000, effort: "medium" }); // 생각하는 토큰도 한도에 들어가므로 넉넉히
       await addAiUsage(r.cost, "youtube");
       return r;
     } catch (e) {

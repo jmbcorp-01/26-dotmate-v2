@@ -89,16 +89,16 @@ const anthropic = (apiKey) => {
   return claude;
 };
 
-export async function askClaude({ apiKey, model, system, input, schema, maxTokens = 6000 }) {
+export async function askClaude({ apiKey, model, system, input, schema, maxTokens = 6000, effort }) {
   let res;
   try {
     res = await anthropic(apiKey).messages.create({
       model: model.id,
       max_tokens: maxTokens,
-      output_config: { format: { type: "json_schema", schema } },
+      output_config: { ...(effort ? { effort } : {}), format: { type: "json_schema", schema } },
       system,
       messages: [{ role: "user", content: input }],
-    });
+    }, { timeout: 240_000 });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new AiError("ai_key_invalid");
     if (e instanceof Anthropic.RateLimitError) throw new AiError("ai_rate_limited");
