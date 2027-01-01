@@ -1030,6 +1030,17 @@ export const handler = async (event) => {
       dropped: items.filter((x) => x.status === "drop").length,
     };
   }
+  // 운영 점검용(IAM으로 직접 호출할 때만): 홍보 대상 요약 (아침 영업처 추천이 읽음). 활성·추천 묶음의 진행 중인 곳만
+  if (event?.job === "outreach-dump" && !event.requestContext) {
+    const groups = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "OGROUP" } })).filter((g) => g.status !== "보관");
+    const open = ["새로 찾음", "검토", "연락함", "회신", "미팅"];
+    const out = [];
+    for (const g of groups) {
+      const places = (await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": `OG#${g.sk}` } })).filter((x) => x.sk.startsWith("PLACE#") && open.includes(x.status || "새로 찾음"));
+      out.push({ group: g.name, groupStatus: g.status || "", places: places.map((x) => [x.name, x.status || "새로 찾음", x.kind || "", x.website || x.url || "", x.phone || "", x.address || "", String(x.desc || "").slice(0, 200), x.createdAt || ""]) });
+    }
+    return { groups: out };
+  }
   // 타겟 기업 개발 신호를 예약으로 돌리고 싶을 때: 예약 규칙에 {"job":"signals"} 대상을 추가 (지금은 관리자 화면 버튼으로만 실행)
   if (event?.job === "signals" && !event.requestContext) {
     const run = await bids().signals("schedule");
