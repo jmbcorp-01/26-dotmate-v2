@@ -72,7 +72,7 @@ const s = { type: "string" };
 const arr = (items) => ({ type: "array", items });
 const obj = (props) => ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
 
-const BRAND = `닷메이트는 2017년부터 웹·앱·쇼핑몰·사내 시스템을 만들어 온 3인 개발 회사입니다.
+export const BRAND = `닷메이트는 2017년부터 웹·앱·쇼핑몰·사내 시스템을 만들어 온 3인 개발 회사입니다.
 진행자는 닷메이트의 20년 경력 기획자·PM입니다(개발자나 대표로 소개하지 마세요). 요구사항을 듣고, 분석하고, 설계·계획을 세워 끝까지 만드는 사람입니다.
 닷메이트의 첫 제안은 계약 전 무료 MVP입니다. 요구사항 → 분석 → 설계·계획 → 정성껏 제작이라는 정식 개발 절차를 그대로 밟아 핵심 화면과 기능이 동작하는 MVP를 먼저 보여 주고, 고객이 써 본 뒤 계약을 정합니다. 핵심 말: "먼저 보고, 그다음에 정하세요."
 지켜야 할 말투: "24시간 만에", "AI로 뚝딱"처럼 쉽게 찍어 내는 인상은 쓰지 마세요. AI는 속도를 돕는 도구일 뿐이고, 완성도는 사람의 기획과 경험에서 나온다는 관점입니다. "국내 최초" 같은 과장, 지어낸 수치는 쓰지 마세요.`;
@@ -89,16 +89,16 @@ const anthropic = (apiKey) => {
   return claude;
 };
 
-async function askClaude({ apiKey, model, system, input, schema, maxTokens = 6000 }) {
+export async function askClaude({ apiKey, model, system, input, schema, maxTokens = 6000, effort }) {
   let res;
   try {
     res = await anthropic(apiKey).messages.create({
       model: model.id,
       max_tokens: maxTokens,
-      output_config: { format: { type: "json_schema", schema } },
+      output_config: { ...(effort ? { effort } : {}), format: { type: "json_schema", schema } },
       system,
       messages: [{ role: "user", content: input }],
-    });
+    }, { timeout: 240_000 });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new AiError("ai_key_invalid");
     if (e instanceof Anthropic.RateLimitError) throw new AiError("ai_rate_limited");
