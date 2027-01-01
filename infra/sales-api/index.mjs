@@ -21,6 +21,7 @@ import { makeOutreachRoutes } from "./outreach.mjs";
 import { makeBidRoutes } from "./bids.mjs";
 import { makeDemandRoutes } from "./demand.mjs";
 import { makeBroadcastRoutes } from "./broadcast.mjs";
+import { makeYoutubeRoutes } from "./youtube.mjs";
 
 const TABLE = process.env.TABLE_NAME || "dotmate-sales";
 const REGION = process.env.AWS_REGION || "ap-northeast-2";
@@ -658,6 +659,9 @@ const broadcast = () =>
     googleKey: async () => (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "outreach" } }))).Item?.googleKey || process.env.GOOGLE_API_KEY || "",
   }));
 
+let youtubeRoutes;
+const youtube = () => (youtubeRoutes ??= makeYoutubeRoutes({ db, TABLE, HttpError, GetCommand, PutCommand, DeleteCommand, queryAll, strip, now, str, aiUsage, addAiUsage, AI_KEY }));
+
 // ---------- 타겟 DB (국민연금 가입 사업장 자료) ----------
 // 관리자 화면이 공공데이터포털의 월간 CSV를 읽어 산업별로 분류한 행을 500개씩 보내고, 여기서는 저장·검색·등록만 합니다.
 
@@ -886,6 +890,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (seg[0] === "bids") return bids().authed(method, seg, body, user);
   if (seg[0] === "demand") return demand().authed(method, seg, body, user);
   if (seg[0] === "broadcast") return broadcast().authed(method, seg, body, user);
+  if (seg[0] === "youtube") return youtube().authed(method, seg, body, user);
 
   if (method === "GET" && path === "/meta") return { stages: STAGES, industries: INDUSTRIES, scoreItems: SCORE_ITEMS, activityTypes: ACTIVITY_TYPES, leadStatus: LEAD_STATUS };
   if (method === "GET" && path === "/me") return { email: user.email };
@@ -1047,6 +1052,10 @@ export const handler = async (event) => {
   // {"job":"broadcast","force":true}로 부르면 요일과 상관없이 바로 모읍니다(시험용).
   if (event?.job === "broadcast" && !event.requestContext) {
     return { ok: true, run: await broadcast().scheduled({ force: event.force === true }) };
+  }
+  // 유튜브 매일 발행 (같은 규칙의 대상 Id=youtube, 매일 09:00): 오늘 쇼츠·홍보 영상을 만들어 검토 대기로 둡니다.
+  if (event?.job === "youtube" && !event.requestContext) {
+    return { ok: true, run: await youtube().scheduled({ force: event.force === true }) };
   }
   // 운영 점검용(IAM으로 직접 호출할 때만): 방송 준비 요약
   if (event?.job === "broadcast-dump" && !event.requestContext) {

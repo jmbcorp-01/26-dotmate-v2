@@ -208,6 +208,10 @@ async function lookupSource(src) {
       // 방송 설명란의 추적 링크 (관리자 방송 기록 한 회). 회차·제목은 코드에 같이 적혀 있습니다.
       return { label: `방송: ${x.no}화 ${x.title || ""}`.trim().slice(0, 120), broadcast: { episodeId: x.episodeId, no: x.no } };
     }
+    if (x.kind === "youtube") {
+      // 유튜브 매일 발행 영상 설명란의 추적 링크
+      return { label: String(x.label || "유튜브").slice(0, 120), youtube: { code: x.sk, kind: x.videoKind, date: x.date } };
+    }
     if (x.kind === "partner") {
       const p = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "PARTNER", sk: x.partnerId } }));
       return p.Item ? { label: `소개: ${p.Item.name}`, partnerId: x.partnerId } : null;
@@ -242,6 +246,7 @@ async function save(f, proposal, source) {
     srcLabel: source?.label,
     partnerId: source?.partnerId,
     broadcast: source?.broadcast,
+    youtube: source?.youtube,
     outreach: source?.groupId ? { groupId: source.groupId, placeId: source.placeId } : undefined,
     proposalId: proposal?.id,
     proposalTitle: proposal?.title,

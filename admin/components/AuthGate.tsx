@@ -59,7 +59,10 @@ const NAV: { label: string; items: { href: string; label: string }[] }[] = [
   },
   {
     label: "콘텐츠",
-    items: [{ href: "/broadcast/", label: "방송" }],
+    items: [
+      { href: "/broadcast/", label: "방송" },
+      { href: "/youtube/", label: "유튜브" },
+    ],
   },
   {
     label: "등록·설정",
