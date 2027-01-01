@@ -1112,6 +1112,12 @@ html[data-menu-open] .fab-stack { display: none; }
 .px.is-live .px-pins li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: linear-gradient(rgba(255, 255, 255, .85), rgba(255, 255, 255, .35)); transform: scaleY(0); transform-origin: bottom; transition: transform .6s calc(.1s + var(--i) * .55s) ease-out; }
 .px.is-live .px-pins li::after { content: ""; position: absolute; left: -3px; bottom: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
 .px.is-live .px-pins.is-on li { opacity: 1; }
+.px-pins a { color: inherit; }
+.px-pin-t { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .4); text-decoration-thickness: 1px; text-underline-offset: .32em; transition: text-decoration-color .2s; }
+.px-pins a:hover .px-pin-t, .px-pins a:focus-visible .px-pin-t { text-decoration-color: #fff; }
+/* 누르는 자리는 글자보다 넓게, 글자 위치는 그대로. */
+.px.is-live .px-pins li a { display: inline-block; padding: 9px 10px 9px 14px; margin: -9px 0 -9px -14px; }
+.px.is-live .px-pins.is-on li a { pointer-events: auto; }
 .px.is-live .px-pins.is-on li::before { transform: none; }
 @media (max-aspect-ratio: 1/1) { .px.is-live .px-pins li { left: calc(54.5% + var(--i) * 1.3%); top: calc(38% + var(--i) * 4.6%); padding-left: 10px; } }
 

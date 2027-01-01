@@ -29,8 +29,8 @@ type Scene = {
   // 고객이 실제로 하는 말. 누르면 그 상황에 맞는 상담 양식으로 갑니다.
   asks?: { q: string; href: string; to: string }[];
   // 근거: 크몽 바이브코딩 후속 개발 문의 상위 단계(배포·출시, DB·데이터 구조, 버그 수정·안정화, 2026-10-02 발표).
-  // 끊긴 길 위에 하나씩 켜지는 말 (장면 속 위치에 맞춰 놓입니다).
-  pins?: string[];
+  // 끊긴 길 위에 하나씩 켜지는 말 (장면 속 위치에 맞춰 놓입니다). 누르면 그 상황에 맞는 상담 양식으로 갑니다.
+  pins?: { t: string; href: string }[];
   cta?: boolean;
   works?: boolean;
 };
@@ -58,7 +58,11 @@ const SCENES: Scene[] = [
     h: ["AI로 만들었는데,", "여기서 멈추셨나요?"],
     p: "화면은 금방 나왔는데, 출시 앞에서 길이 끊깁니다. 끊긴\u00a0길은 닷메이트가 잇겠습니다.",
     pos: "tl",
-    pins: ["내 컴퓨터에선 되는데, 출시가 안 돼요", "회원·주문 데이터 연결에서 막혔어요", "하나를 고치면 다른 데가 고장 나요"],
+    pins: [
+      { t: "내 컴퓨터에선 되는데, 출시가 안 돼요", href: "/start/review/" },
+      { t: "회원·주문 데이터 연결에서 막혔어요", href: "/start/consult/" },
+      { t: "하나를 고치면 다른 데가 고장 나요", href: "/start/review/" },
+    ],
   },
   {
     id: "s3",
@@ -511,9 +515,11 @@ export default function ParallaxHero({ works = [] }: { works?: Work[] }) {
               </div>
               {s.pins && (
                 <ul className="px-pins">
-                  {s.pins.map((t, i) => (
-                    <li key={t} style={{ ["--i" as string]: i }}>
-                      {t}
+                  {s.pins.map((x, i) => (
+                    <li key={x.t} style={{ ["--i" as string]: i }}>
+                      <Link href={x.href}>
+                        <span className="px-pin-t">{x.t}</span> <span aria-hidden="true">→</span>
+                      </Link>
                     </li>
                   ))}
                 </ul>
