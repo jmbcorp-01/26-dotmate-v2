@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { useData } from "@/lib/useData";
 
-type Scene = { type: string; say: string; cap: string; items: string[]; image: string; mood: string };
+type Scene = { type: string; say: string; cap: string; items: string[]; image: string; demo?: string; mood: string };
 type Item = {
   key: string;
   date: string;
@@ -40,12 +40,12 @@ type Settings = {
   usedIdeas: string[];
   aiLabel: boolean;
 };
-type Data = { today: string; items: Item[]; settings: Settings; status: Record<string, string>; usage: { usd: number; cap: number } };
+type Data = { today: string; items: Item[]; settings: Settings; status: Record<string, string>; demos?: Record<string, string>; usage: { usd: number; cap: number } };
 
 const TABS = ["영상", "주제 창고", "설정"] as const;
 const KIND: Record<string, string> = { shorts: "쇼츠", promo: "홍보 영상" };
 const MOOD: Record<string, string> = { tense: "음악: 긴장", curious: "음악: 궁금함", calm: "음악: 차분함", warm: "음악: 따뜻함", bright: "음악: 밝음", drive: "음악: 경쾌함" };
-const SCENE: Record<string, string> = { say: "말하는 글자", image: "화면 보여 주기", big: "큰 글자", list: "목록 쌓기", compare: "둘 비교", chat: "예시 대화" };
+const SCENE: Record<string, string> = { say: "말하는 글자", demo: "MVP 화면 녹화", image: "사진 보여 주기", big: "큰 글자", list: "목록 쌓기", compare: "둘 비교", chat: "예시 대화" };
 const SOURCE: Record<string, string> = { portfolio: "포트폴리오", faq: "자주 받는 질문", broadcast: "방송 주제", idea: "주제 창고", manual: "직접 입력" };
 const ERR: Record<string, string> = {
   voice_missing: "ElevenLabs 키가 없습니다. 설정 탭에 넣어 주세요.",
@@ -77,7 +77,7 @@ const toInput = (iso: string) => new Date(Date.parse(iso) + 9 * 3600_000).toISOS
 const fromInput = (v: string) => new Date(`${v}:00+09:00`).toISOString();
 const redirectUri = () => `${window.location.origin}/youtube/`;
 
-function VideoCard({ it, status, connected, onChange, onRemoved }: { it: Item; status: Record<string, string>; connected: boolean; onChange: (i: Item) => void; onRemoved: () => void }) {
+function VideoCard({ it, status, demos, connected, onChange, onRemoved }: { it: Item; status: Record<string, string>; demos: Record<string, string>; connected: boolean; onChange: (i: Item) => void; onRemoved: () => void }) {
   const [edit, setEdit] = useState(false);
   const [sc, setSc] = useState(it.script);
   const [at, setAt] = useState(toInput(it.publishAt));
@@ -203,6 +203,16 @@ function VideoCard({ it, status, connected, onChange, onRemoved }: { it: Item; s
                       </option>
                     ))}
                   </select>
+                  {x.type === "demo" && (
+                    <select aria-label="화면 녹화" value={x.demo || ""} onChange={(e) => scene(i, { demo: e.target.value })}>
+                      <option value="">녹화를 고르세요 (없으면 큰 글자로 표시)</option>
+                      {Object.entries(demos).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   {x.type === "image" && (
                     <select aria-label="이미지" value={x.image} onChange={(e) => scene(i, { image: e.target.value })}>
                       <option value="">이미지 없음 (큰 글자로 표시)</option>
@@ -392,6 +402,7 @@ export default function Youtube() {
               key={it.key}
               it={it}
               status={data.status}
+              demos={data.demos || {}}
               connected={data.settings.connected}
               onChange={(n) => setData({ ...data, items: data.items.map((x) => (x.key === n.key ? n : x)) })}
               onRemoved={() => setData({ ...data, items: data.items.filter((x) => x.key !== it.key) })}

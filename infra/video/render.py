@@ -1,7 +1,7 @@
 # 닷메이트 매일 유튜브 영상 렌더러 (쇼츠 9:16, 홍보 영상 16:9)
 #
 # 1) ElevenLabs로 장면마다 대표님 목소리 음성과 글자별 시각을 받고
-# 2) 장면 종류(say 말하는 글자 / image 실제 화면 / big 큰 글자 / list 목록 / compare 비교 / chat 대화)에 맞춰 그린 뒤
+# 2) 장면 종류(say 말하는 글자 / demo MVP를 누르는 화면 녹화 / image 실제 화면 / big 큰 글자 / list 목록 / compare 비교 / chat 대화)에 맞춰 그린 뒤
 # 3) 단어 자막, 장면 전환, 효과음, 말할 때 작아지는 배경음을 더해 mp4와 썸네일을 만듭니다.
 # 캐릭터는 입 모양이 어색해 쓰지 않습니다(2027-01-02 대표님 결정).
 # 의존성: Pillow, ffmpeg 실행 파일
@@ -29,7 +29,7 @@ RED = (216, 46, 40)
 INK = (17, 17, 20)
 WHITE = (255, 255, 255)
 PAPER = (250, 250, 251)
-TYPES = ("say", "image", "big", "list", "compare", "chat")
+TYPES = ("say", "demo", "image", "big", "list", "compare", "chat")
 ASSETS = os.environ.get("VIDEO_ASSETS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
 SIZE = {"shorts": (1080, 1920), "promo": (1920, 1080)}
@@ -281,8 +281,9 @@ class Scene:
         self.words = words  # 전체 시각 기준 [(낱말, a, b)]
         self.img = fetch_image(s.get("image")) if s.get("type") == "image" else None
         t = s.get("type")
+        self.demo = os.path.join(ASSETS, "demo", f"{s.get('demo')}.mp4") if t == "demo" and str(s.get("demo") or "").isalnum() else None
         items = [str(x).strip() for x in s.get("items") or [] if str(x).strip()][:4]
-        if t == "image" and self.img is None:
+        if (t == "image" and self.img is None) or (t == "demo" and not (self.demo and os.path.exists(self.demo))):
             t = "big"
         if t in ("list", "compare", "chat") and len(items) < 2:
             t = "big"
@@ -387,7 +388,7 @@ class Scene:
         y = r.H * (0.2 if r.v else 0.17)
         n = len(self.items)
         for i, it in enumerate(self.items):
-            mine = i % 2 == 1
+            mine = i % 2 == 0  # 고객이 먼저 묻고 외주사가 답합니다
             f, lines = fit(it, "Bold", 70 if r.v else 54, 720 if r.v else 900, 3, 40)
             lh = f.size * 1.34
             w = int(max(width(x, f) for x in lines)) + 96
@@ -400,7 +401,7 @@ class Scene:
             self.bub.append([im, x, y + h / 2, 0.1 + i * self.dur * 0.8 / n, mine])
             y += h + 36
         top = r.H * (0.2 if r.v else 0.17)
-        self.shift = max(0, (r.H * (0.46 if r.v else 0.52)) - (top + y - 36) / 2)  # 화면 가운데로
+        self.shift = max(0, (r.H * (0.42 if r.v else 0.47)) - (top + y - 36) / 2)  # 화면 가운데로
         for b in self.bub:
             b[2] += self.shift
         self.tag = text_img("예시 대화", font("Bold", 36), (130, 135, 146))
@@ -453,6 +454,131 @@ class Scene:
             ee = ease_back((t - 0.2 - i * 0.12) / 0.28)
             paste_c(fr, im, r.W / 2, (250 if r.v else 84) + i * im.height, 0.75 + 0.25 * ee, clamp((t - 0.2 - i * 0.12) / 0.1))
         return fr
+
+    # MVP를 실제로 누르는 화면 녹화: 카메라가 누르는 곳을 따라가며 당겨 줍니다.
+    def _prep_demo(self):
+        r = self.r
+        with open(self.demo[:-4] + ".json") as fp:
+            m = json.load(fp)
+        self.phone = m["phone"]
+        if self.phone:
+            self.view = (560, 1120) if r.v else (430, 860)
+            fw = self.view[0]
+        else:
+            self.view = (980, 940) if r.v else (1240, 775)
+            fw = round(self.view[1] * 1.6)
+        self.full = (fw, round(fw * (2 if self.phone else 0.625)))
+        # 장면보다 녹화가 길면 조금 빠르게(1.6배까지), 마지막에 누른 결과는 꼭 보이게 앞을 잘라 냅니다
+        need = self.dur + 0.3
+        self.speed = clamp(m["sec"] / need, 1, 1.6)
+        skip = 0.0
+        if m["clicks"]:
+            skip = clamp(m["clicks"][-1][0] + 1.8 - need * self.speed, 0, m["clicks"][-1][0] - 0.9)
+        self.clicks = [((t - skip) / self.speed, x, y) for t, x, y in m["clicks"] if t > skip]
+        self.proc = subprocess.Popen(
+            [ffmpeg_bin(), "-loglevel", "error", "-ss", f"{skip:.2f}", "-i", self.demo, "-an", "-vf", f"setpts=PTS/{self.speed:.3f},fps={FPS},scale={self.full[0]}:{self.full[1]}:flags=bicubic", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+            stdout=subprocess.PIPE,
+        )
+        self.n = 0
+        self.cam = None
+        self._next()
+        # 바탕: 어두운 먹색에 붉은 빛이 은은하게 번집니다
+        w8, h8 = r.W // 8, r.H // 8
+        bg = Image.new("RGB", (w8, h8), (22, 22, 28))
+        d = ImageDraw.Draw(bg)
+        left = self.idx % 2 == 0
+        d.ellipse((w8 * (-0.35 if left else 0.55), h8 * 0.62, w8 * (0.5 if left else 1.4), h8 * 1.25), fill=(124, 30, 30))
+        d.ellipse((w8 * (0.6 if left else -0.4), -h8 * 0.3, w8 * (1.3 if left else 0.3), h8 * 0.25), fill=(52, 56, 78))
+        self.bg = bg.filter(ImageFilter.GaussianBlur(w8 * 0.16 if r.v else h8 * 0.2)).resize((r.W, r.H), Image.BICUBIC)
+        side = self.phone and not r.v  # 가로 영상의 휴대폰 화면: 글자는 왼쪽, 휴대폰은 오른쪽
+        f, lines = fit(self.cap, "ExtraBold", 100 if r.v else 112 if side else 72, 940 if r.v else 860 if side else 1500, 1 if r.v or not side else 3) if self.cap else (None, [])
+        self.lines = [text_img(x, f, WHITE) for x in lines]
+        self.side = side
+        self.tag = text_img("닷메이트가 만든 MVP 화면", font("Bold", 34 if r.v else 28), (196, 200, 210))
+        self.pops = [t for t, _, _ in self.clicks if t < self.dur]
+
+    def _next(self):
+        w, h = self.full
+        b = self.proc.stdout.read(w * h * 3) if self.proc else b""
+        if len(b) == w * h * 3:
+            self.pic = Image.frombuffer("RGB", (w, h), b, "raw", "RGB", 0, 1)
+            self.n += 1
+        elif self.proc:
+            self.proc.stdout.close()
+            self.proc.wait()
+            self.proc = None
+            if not self.n:
+                raise RenderError("encode_failed", "demo clip")
+
+    def close(self):
+        if getattr(self, "proc", None):
+            self.proc.kill()
+            self.proc.stdout.close()
+            self.proc.wait()
+            self.proc = None
+
+    def _draw_demo(self, t):
+        r = self.r
+        while self.proc and self.n < t * FPS + 1:
+            self._next()
+        vw, vh = self.view
+        # 카메라 목표: 누르기 직전부터 1초 뒤까지 그 자리를 당겨 보고, 평소엔 전체를 봅니다
+        tx, ty, tz = 0.5 if self.phone else 0.42, 0.45, 1.0
+        for at, x, y in self.clicks:
+            if at - 0.75 <= t <= at + 0.55:
+                tx, ty, tz = x, y, 1.1 if self.phone else 1.22
+        if self.cam is None:
+            self.cam = [tx, ty, 1.0]
+        for i, v in enumerate((tx, ty, tz)):
+            self.cam[i] += (v - self.cam[i]) * 0.085
+        cx, cy, z = self.cam
+        fw, fh = self.full
+        w, h = vw / z, vh / z
+        x, y = clamp(cx * fw - w / 2, 0, fw - w), clamp(cy * fh - h / 2, 0, fh - h)
+        shot = self.pic.resize((vw, vh), Image.BILINEAR, box=(x, y, x + w, y + h))
+        if self.phone:
+            pad = 16
+            win = Image.new("RGB", (vw + pad * 2, vh + pad * 2), (10, 10, 12))
+            inner = rounded(shot, 44)
+            win.paste(inner, (pad, pad), inner)
+            win = rounded(win, 58)
+        else:
+            bar = 50
+            win = Image.new("RGB", (vw, vh + bar), (238, 240, 243))
+            d = ImageDraw.Draw(win)
+            for i, c in enumerate([(255, 95, 87), (254, 188, 46), (40, 200, 64)]):
+                d.ellipse((24 + i * 30, 16, 42 + i * 30, 34), fill=c)
+            win.paste(shot, (0, bar))
+            win = rounded(win, 24)
+        e = ease_back(t / 0.42)
+        fr = zoom(self.bg, 1.02 + 0.05 * clamp(t / max(self.dur, 0.1))).copy()
+        if r.v:
+            px, py = r.W / 2, r.H * (0.455 if self.phone else 0.445)
+        elif self.side:
+            px, py = r.W * 0.74, r.H * 0.49
+        else:
+            px, py = r.W / 2, r.H * 0.5
+        paste_c(fr, win, px, py + 150 * (1 - e), 0.84 + 0.16 * e, clamp(t / 0.12), 2.5 * (1 - e))
+        for i, im in enumerate(self.lines):
+            ee = ease_back((t - 0.15 - i * 0.1) / 0.28)
+            if self.side:
+                lx, ly = r.W * 0.07 + im.width / 2, r.H * 0.42 + (i - (len(self.lines) - 1) / 2) * im.height
+            else:
+                lx, ly = r.W / 2, (py - win.height / 2 - (82 if r.v else 58))
+            paste_c(fr, im, lx, ly, 0.75 + 0.25 * ee, clamp((t - 0.15 - i * 0.1) / 0.1))
+        if r.v:
+            paste_c(fr, self.tag, r.W / 2, py + win.height / 2 + 36, 1, clamp((t - 0.4) / 0.3))
+        elif self.side:
+            paste_c(fr, self.tag, r.W * 0.07 + self.tag.width / 2, r.H * 0.42 + len(self.lines) * (self.lines[0].height if self.lines else 0) / 2 + 40, 1, clamp((t - 0.4) / 0.3))
+        else:
+            paste_c(fr, text_img("닷메이트가 만든 MVP", font("Medium", 24), (110, 116, 128)), px, py - win.height / 2 + 27, 1, clamp((t - 0.45) / 0.2))
+        return fr
+
+    def thumb_shot(self):
+        """썸네일에 쓸 화면 한 장"""
+        if self.type == "demo" and not self.phone:
+            return Image.open(io.BytesIO(run_ff(["-ss", "0.5", "-i", self.demo, "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "pipe:1"]))).convert("RGB")
+        return self.img
 
     # 큰 글자: 진한 바탕에 낱말이 하나씩 꽂힙니다.
     def _prep_big(self):
@@ -517,10 +643,12 @@ class Scene:
             tf, tl = fit(it, "Bold", 62 if r.v else 54, w - 190, 1, 34)
             d.text((150, h / 2), tl[0] if tl else "", font=tf, fill=INK, anchor="lm")
             im.alpha_composite(card, (pad, pad))
-            at = self._say_time(it) if i else 0.25
-            prev = self.rows[-1][1] if self.rows else 0
-            at = at if at is not None and prev < at < self.dur - 0.3 else 0.25 + i * (self.dur * 0.75) / n
-            self.rows.append((im, at))
+            self.rows.append((im, self._say_time(it)))
+        # 말에 맞춰 쌓되, 한 항목만 오래 떠 있거나 순서가 어긋나면 고르게 나눕니다
+        ts = [a for _, a in self.rows]
+        if None in ts or ts[0] > 1.6 or ts[-1] > self.dur - 0.5 or any(not 0.25 < b - a < 2.4 for a, b in zip(ts, ts[1:])):
+            ts = [0.3 + i * self.dur * 0.62 / n for i in range(n)]
+        self.rows = [(im, a) for (im, _), a in zip(self.rows, ts)]
         self.pops = [a for _, a in self.rows]
 
     def _say_time(self, item):
@@ -742,8 +870,8 @@ class Renderer:
         end_start, total = scenes[-1].end, scenes[-1].end + OUTRO
         pcm = silence(INTRO) + voice + silence(OUTRO)
         vo, fx = self.mix(pcm, scenes, end_start, total, workdir)
-        # 말하는 글자·대화 장면은 화면 글자가 곧 자막입니다
-        phrases = [p for s in scenes if s.type not in ("say", "chat") for p in self.phrases(s.words)]
+        # 말하는 글자 장면은 화면 글자가 곧 자막입니다
+        phrases = [p for s in scenes if s.type != "say" for p in self.phrases(s.words)]
         inputs, chains = [], []
         for i, (path, a, b) in enumerate(self.music(job, scenes, total)):
             inputs += ["-stream_loop", "-1", "-i", path]
@@ -805,6 +933,9 @@ class Renderer:
             proc.stdin.close()
         except BrokenPipeError:
             pass
+        finally:
+            for s in scenes:
+                s.close()
         if proc.wait():
             raise RenderError("encode_failed")
         thumb = os.path.join(workdir, f"{self.kind}-thumb.jpg")
@@ -813,7 +944,7 @@ class Renderer:
 
     def thumbnail(self, job, scenes):
         W, H = (1080, 1920) if self.v else (1280, 720)
-        img = next((s.img for s in scenes if s.img is not None), None)
+        img = next((im for im in (s.thumb_shot() for s in scenes) if im is not None), None)
         base = Image.new("RGB", (W, H), INK)
         if img is not None:  # 오른쪽(세로는 아래)에 기울인 실제 화면
             shot = cover(img, *((860, 620) if self.v else (700, 470)), top=True)

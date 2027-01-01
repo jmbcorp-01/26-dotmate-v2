@@ -2,7 +2,7 @@
 //
 // 매일 09:00(한국 시간) 자동:
 //  1) 오늘 주제를 고릅니다. 관리자가 적어 둔 "주제 창고" → 포트폴리오 사례 → 자주 받는 질문 → 방송 주제 순으로 돌리고, 최근 30일에 쓴 소재는 건너뜁니다.
-//  2) Claude가 그 소재의 사실만으로 쇼츠·홍보 영상 대본(장면별 내레이션·화면 문구·이미지·포즈)과 제목·설명·태그를 씁니다.
+//  2) Claude가 그 소재의 사실만으로 쇼츠·홍보 영상 대본(장면별 내레이션·화면 문구·화면 녹화·이미지)과 제목·설명·태그를 씁니다.
 //  3) 영상 Lambda(dotmate-video)가 대표님 목소리(ElevenLabs)로 읽고 움직이는 글자·실제 화면·비교·대화 장면으로 편집해 mp4를 만듭니다.
 // 대표님은 관리자 "유튜브"에서 미리 보고 고친 뒤 "승인"을 누르면, 정해 둔 시간(기본 쇼츠 12:00, 홍보 19:00)에 공개되도록 예약 업로드합니다.
 // 설명란에는 영상마다 추적 링크(무료 점검 신청 ?src=o-…)를 넣어 어떤 영상에서 문의가 왔는지 리드에 남깁니다.
@@ -18,7 +18,7 @@ import { BRAND, askClaude } from "./broadcast.mjs";
 const SITE = "https://dotmate.co.kr";
 const REVIEW_URL = `${SITE}/start/review/`;
 const VIDEO_FN = process.env.VIDEO_FN || "dotmate-video";
-const SCRIPT_MODEL = { id: "claude-sonnet-5-5", price: [2, 10] }; // 대본은 말맛이 중요해 Sonnet (하루 1회, 두 편 합쳐 약 60~100원)
+const SCRIPT_MODEL = { id: "claude-sonnet-5-5", price: [2, 10] }; // 대본은 말맛이 중요해 Sonnet (하루 2회: 쓰기와 말 다듬기, 두 편 합쳐 약 100~200원)
 const KINDS = ["shorts", "promo"];
 const SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
 export const STATUS = {
@@ -59,47 +59,96 @@ const int = { type: "integer" };
 const arr = (items) => ({ type: "array", items });
 const obj = (props) => ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
 
-const TYPES = ["say", "image", "big", "list", "compare", "chat"];
+// 닷메이트가 만든 MVP를 실제로 누르는 화면 녹화 (infra/video/tools/record-demos.cjs → 영상 Lambda assets/demo/<id>.mp4)
+export const DEMOS = {
+  settle: "온라인 판매 운영: 스마트스토어·쿠팡 주문과 매출을 한 화면에서 보고, 정산 금액이 안 맞는 건을 빨갛게 찾아 줌",
+  quote: "가공 공장 견적: 고객이 도면을 올리고 가공 방법을 고르면 견적 요청이 접수됨",
+  floor: "가공 공장 현장판: 장비마다 지금 무엇을 얼마나 깎았는지 보이고, 견적 근거까지 이어짐",
+  knowhow: "사출 공장 노하우: 숙련자 한 사람만 알던 금형 조건을 기록해 누구나 꺼내 봄",
+  counter: "공장 현장 태블릿: 작업자가 큰 버튼으로 양품과 불량을 바로 기록",
+  board: "공장 사무실 현황판: 오늘 생산량, 불량률, 납기 위험을 한눈에 봄",
+  partner: "협력사 납품: 엑셀과 전화 대신 협력사가 직접 출하를 등록",
+  ticket: "공연 예매: 공연을 고르고 상세와 회차를 봄",
+  brand: "공예 장인 브랜드 사이트: 만드는 과정을 스크롤로 보여 주는 고급스러운 화면",
+  booking: "농촌 체험 예약: 체험을 고르고 날짜별 남은 자리를 봄",
+  art: "그림 대여: 작품을 고르고 우리 공간에 걸어 봄",
+  language: "식품 공장 기록: 외국인 직원이 자기 언어로 바꿔 온도를 기록",
+  inspect: "설비 점검 앱(휴대폰): 오늘 점검할 설비와 고장 이력을 봄",
+  order: "식자재 주문 앱(휴대폰): 식당 사장님이 자주 사는 품목을 눌러 담음",
+  repair: "AS 접수 앱(휴대폰): 고장 증상을 눌러 고르고 방문 시간을 정함",
+  campus: "대학 비교과 앱(휴대폰): 출석 QR을 열어 마일리지를 쌓음",
+  defect: "불량 등록(휴대폰): 현장에서 불량 유형을 눌러 바로 등록",
+};
+const DEMO_IDS = Object.keys(DEMOS);
+const TYPES = ["say", "demo", "image", "big", "list", "compare", "chat"];
 const MOODS = ["tense", "curious", "calm", "warm", "bright", "drive"]; // 배경 음악 분위기(infra/video assets/music)
-const SCENE = obj({ type: { type: "string", enum: TYPES }, say: s, cap: s, items: arr(s), image: int, mood: { type: "string", enum: MOODS } });
+const SCENE = obj({ type: { type: "string", enum: TYPES }, say: s, cap: s, items: arr(s), demo: { type: "string", enum: ["", ...DEMO_IDS] }, image: int, mood: { type: "string", enum: MOODS } });
 const VIDEO = obj({ title: s, hook: s, thumb: s, scenes: arr(SCENE), description: s, tags: arr(s) });
 const SCRIPT_SCHEMA = obj({ topic: s, shorts: VIDEO, promo: VIDEO, facts: arr(s) });
 const ONE_SCHEMA = obj({ video: VIDEO });
+const LINES = arr(obj({ n: int, say: s, cap: s, items: arr(s) }));
 
 const RULES = `${BRAND}
 
-당신은 닷메이트 유튜브 채널(@dotmateai)의 작가입니다. 영상의 목소리는 닷메이트 기획자 본인이 1인칭으로 직접 말하는 것처럼 씁니다("저희는", "제가 보기엔").
-- 말로 읽는 글입니다. 짧은 문장, 입말, 존댓말(~요/~습니다 섞기). 한 장면의 say는 1~2문장, 50자 안팎.
-- 영상 전체의 say를 이어서 한 번에 녹음합니다. 장면이 바뀌어도 한 사람이 이야기하듯 이어지게 쓰고(그러면, 그래서, 그런데 같은 이음말), 쉼표는 숨 쉬는 곳에만 아껴 쓰세요.
-- type은 장면 종류입니다. 사람이 편집한 영상처럼 계속 바꿔 주세요(같은 종류를 연달아 쓰지 않기).
-  say: 말하는 글자. say의 낱말이 목소리에 맞춰 하나씩 크게 나타남. 첫 장면과 마지막 장면은 say로. 한 편에 2~4번.
-  image: 실제 화면을 보여 줌. 주어진 이미지가 그 말과 정말 맞을 때만. 맞는 게 없으면 쓰지 마세요.
-  big: 화면 가득 큰 글자 한 방. 반전·핵심 문장에만, 한 편에 1~2번.
-  compare: 흔한 방식과 닷메이트 방식 비교. items에 정확히 2개(앞이 흔한 방식, 뒤가 닷메이트 방식, 각 10자 이내), say에서 두 낱말을 그 순서로 말함. 한 편에 1번까지.
-  chat: 고객과 외주사의 흔한 대화를 말풍선으로 보여 줌. items에 2~4개(각 20자 이내), 첫째·셋째는 외주사, 둘째·넷째는 고객. 화면에 "예시 대화"라고 표시됨. 실제 고객이나 회사 이름은 쓰지 않음. 한 편에 1번까지.
-  list: 항목 2~4개가 말에 맞춰 쌓임. items에 말하는 순서대로 짧게(12자 이내), 첫 낱말은 say에 나오는 낱말과 같게.
-- cap은 화면에 크게 뜨는 핵심 문구(16자 이내, 마침표 없이). 자막이 따로 나오니 say를 그대로 반복하지 마세요. 단, say 장면의 cap은 화면에 뜨지 않고 빨간색으로 강조할 낱말 1~2개를 say에 나온 그대로 띄어쓰기로 적습니다.
-- items는 list·compare·chat이 아니면 빈 배열, image는 image 장면의 이미지 번호(0부터), 아니면 -1.
-- mood는 그 장면에 깔리는 배경 음악입니다. 내용의 흐름에 맞추세요: tense 문제·위기, curious 질문·흔한 실수, calm 차분한 설명·절차, warm 사례·공감, bright 해결책·제안·마무리, drive 빠른 전개·비교.
-  이어지는 장면은 같은 mood를 유지하고, 이야기가 바뀌는 곳에서만 바꿉니다(쇼츠 1번, 홍보 영상 2번까지).
-- 소재에 "고객이 계약했다, 성과가 났다"가 없으면 그렇게 들리게 말하지 마세요. 시안이나 MVP는 시안·MVP라고 말합니다.
-- 주어진 소재에 없는 사실·숫자·고객 이름·기간을 지어내지 마세요. 모르면 일반적인 절차와 관점으로 말하세요.
-- 광고처럼 들리지 않게, 시청자(중소기업 대표·창업자·기획 담당자)의 고민에서 시작해 도움이 되는 관점을 주고, 마지막에만 닷메이트를 짧게 연결합니다.
-- 마지막 장면은 행동 유도: "계약 전 무료 MVP 점검, 설명란 링크에서 신청하실 수 있어요" 같은 한 문장.
-- 매일 올라가는 영상이라 같은 틀로 찍어 낸 느낌이 나지 않게, 시작 방식(질문·사례·반전·숫자 없는 비교 등)과 전개를 소재마다 바꾸세요.
+당신은 닷메이트 유튜브 채널(@dotmateai)의 작가입니다. 닷메이트 기획자가 카메라 앞에서 아는 사장님 한 분에게 이야기하듯 씁니다.
 
-쇼츠(세로, 35~45초): 장면 5~7개, say 합계 230~300자. 첫 장면 2초 안에 궁금증을 거는 문장. title은 40자 이내 + 끝에 " #shorts". hook은 화면 맨 위 제목(14자 이내). thumb은 빈 문자열이어도 됩니다.
-홍보 영상(가로, 70~100초): 장면 8~11개, say 합계 480~650자. 문제 → 흔한 실수 → 닷메이트의 방식(요구사항 → 분석 → 설계·계획 → 제작, 계약 전 무료 MVP) → 사례(소재에 있을 때만) → 행동 유도. title은 50자 이내. hook은 화면 위 제목(20자 이내). thumb은 썸네일 큰 글씨(2줄, 줄당 7자 안팎, 줄바꿈은 \\n).
+[말]
+- 영상 전체를 한 번에 읽어 녹음합니다. say를 모두 이어 붙였을 때 한 사람이 쭉 이야기하는 글이어야 합니다. 앞 문장을 받아 다음 문장이 나오게 쓰세요.
+- 한 영상은 이야기 하나, 주장 하나입니다. 상황 → 왜 그런지 → 그래서 어떻게 → 마무리로 흐르게 하고, 중간에 다른 이야기를 끼우지 마세요.
+- 처음부터 구체적인 장면으로 시작하세요. 누가, 어디서, 무엇을 하다 막혔는지 그림이 그려져야 합니다.
+- 평소 입으로 하는 말만 쓰세요. 소리 내어 읽었을 때 어색하면 고칩니다. 주로 "~요", 가끔 "~습니다". 주어와 서술어가 맞고, 조사를 빼먹지 않습니다.
+- 한 문장에 내용 하나. 15~40자. 단어만 던지는 토막 문장("견적. 제각각입니다.")을 연달아 쓰지 마세요.
+- 아래 같은 말은 쓰지 마세요: 솔루션, 니즈, 프로세스, 최적화, 효율화, 극대화, 혁신, 인사이트, 여정, 핵심 가치, "~의 본질은", "단순한 A가 아니라 B입니다", "~해 보시는 건 어떨까요", "여러분", "놀랍게도", "바로 이것".
+- 나쁜 예: "견적 차이의 본질은 요구사항의 불명확성에 있습니다." → 좋은 예: "같은 걸 부탁했는데 견적이 세 배까지 벌어져요. 서로 다른 걸 상상했기 때문이에요."
+- 나쁜 예: "체계적인 분석 프로세스로 리스크를 최소화합니다." → 좋은 예: "먼저 눌러 보면, 빠진 게 계약 전에 보여요."
+- 숫자와 영어는 읽는 대로 자연스럽게 들리는 것만 씁니다.
+
+[화면]
+type은 장면 종류입니다. 같은 종류를 연달아 쓰지 마세요.
+  demo: 닷메이트가 만든 MVP를 실제로 누르는 화면 녹화. demo에 녹화 이름을 적습니다. 영상의 주인공이니 쇼츠 2번, 홍보 영상 3번 꼭 넣고, 한 영상 안에서 같은 녹화를 두 번 쓰지 마세요. 이때 say는 그 화면에 보이는 일을 말해야 합니다("식당 사장님이 늘 사는 걸 이렇게 눌러 담아요"). 화면과 상관없는 말을 얹지 마세요. 한 장면 4~7초 분량(25~50자).
+  say: 말하는 글자. say의 낱말이 목소리에 맞춰 크게 나타남. 첫 장면과 마지막 장면은 say로. 한 편에 2~3번.
+  image: 소재에 딸린 사진. 그 사례를 말할 때만.
+  big: 화면 가득 큰 글자. 가장 중요한 한 문장에만, 한 편에 1번까지.
+  compare: 둘 비교. items에 정확히 2개(앞이 흔한 방식, 뒤가 닷메이트 방식, 각 10자 이내), say에서 두 낱말을 그 순서로 말함. 한 편에 1번까지.
+  chat: 고객과 외주사의 대화 말풍선("예시 대화"라고 표시됨). items 2~4개(각 20자 이내), 첫째·셋째는 고객, 둘째·넷째는 외주사. 묻고 답하는 말이 실제로 이어져야 합니다. say는 그 대화를 설명합니다. 한 편에 1번까지.
+  list: 항목 2~4개가 말에 맞춰 쌓임. items에 말하는 순서대로 짧게(12자 이내), 각 항목의 첫 낱말은 say에 나오는 낱말과 같게. say 안에서 항목을 모두 차례로 말합니다.
+- cap은 화면에 크게 뜨는 문구(demo는 12자 이내, 나머지 16자 이내, 마침표 없이). 그 자체로 뜻이 통하는 말로 쓰고 say를 그대로 옮기지 마세요. 단, say 장면의 cap은 화면에 뜨지 않고 빨간색으로 강조할 낱말 1~2개를 say에 나온 그대로 띄어쓰기로 적습니다.
+- items는 list·compare·chat이 아니면 빈 배열, demo는 demo 장면이 아니면 빈 문자열, image는 image 장면의 이미지 번호(0부터), 아니면 -1.
+- mood는 그 장면에 깔리는 배경 음악입니다: tense 문제·위기, curious 질문·흔한 실수, calm 차분한 설명·절차, warm 사례·공감, bright 해결책·제안·마무리, drive 빠른 전개·비교. 이어지는 장면은 같은 mood를 유지하고, 이야기가 바뀌는 곳에서만 바꿉니다(쇼츠 1번, 홍보 영상 2번까지).
+
+[사실]
+- demo 화면은 닷메이트가 만든 MVP(먼저 만들어 보는 화면)입니다. "고객사가 쓰고 있다, 성과가 났다"고 말하지 마세요. "저희가 만들어 본 화면", "이런 식으로 먼저 만들어 보여 드려요"처럼 말합니다.
+- 소재에 없는 사실·숫자·고객 이름·기간을 지어내지 마세요. 모르면 일반적인 절차와 관점으로 말하세요. 직접 겪은 일처럼 꾸미지도 마세요("지난주에 만난 대표님이" 금지, "이런 일이 많아요"는 가능).
+- 시청자(중소기업 대표·창업자·기획 담당자)에게 도움이 되는 이야기가 먼저이고, 닷메이트 이야기는 마지막에 짧게.
+- 마지막 장면은 행동 유도 한 문장: 계약 전 무료 MVP 점검을 설명란에서 신청할 수 있다는 내용.
+- 매일 올라가는 영상이라 시작 방식과 전개를 소재마다 바꾸세요.
+
+쇼츠(세로, 35~45초): 장면 6~7개, say 합계 230~300자. 첫 문장은 2초 안에 "내 얘기네" 싶게. title은 40자 이내 + 끝에 " #shorts". hook은 제목 문구(14자 이내). thumb은 빈 문자열이어도 됩니다.
+홍보 영상(가로, 70~100초): 장면 9~11개, say 합계 480~650자. title은 50자 이내. hook은 20자 이내. thumb은 썸네일 큰 글씨(2줄, 줄당 7자 안팎, 줄바꿈은 \\n).
+두 영상은 같은 소재를 다른 각도로 다룹니다. 쇼츠를 늘려 홍보 영상을 만들지 마세요.
 description: 3~5문장 요약(링크는 넣지 마세요, 시스템이 붙입니다). tags: 한국어 태그 6~10개(# 없이).
 facts: 대본에 쓴 사실의 출처를 "소재의 어느 부분" 형태로 짧게.`;
+
+// 두 번째 손질: 쓴 사람이 아닌 편집자 눈으로 소리 내어 읽어 보고 말만 고칩니다(장면 구성은 그대로).
+const EDITOR = `당신은 유튜브 대본을 소리 내어 읽어 보며 고치는 20년 차 한국어 방송 편집자입니다. 말하는 사람은 중소기업 사장님에게 이야기하는 개발 회사 기획자입니다.
+주어진 장면의 say를 처음부터 끝까지 이어 읽고, 아래에 걸리는 곳을 고치세요. 괜찮은 문장은 그대로 두세요.
+1. 앞뒤가 안 이어짐: 앞 문장을 받지 않고 갑자기 나온 말, 이음말이 뜻과 안 맞는 곳
+2. 뜻이 흐림: 무엇을 말하는지 한 번에 안 잡히는 말, 주어가 없거나 서술어와 안 맞는 말, 추상적인 명사를 늘어놓은 말
+3. 입말이 아님: 번역투(~에 대한, ~를 통해, ~되어지는), 보고서 말투, 광고 말투, 토막 난 문장
+4. 같은 말 반복: 같은 낱말이나 같은 문장 끝이 세 번 이상 이어짐
+5. 화면과 안 맞음: demo 장면의 say는 화면 설명에 있는 일을 말해야 함. chat의 items는 묻고 답하는 말이 이어져야 함. list와 compare의 items 첫 낱말은 say에 그 순서로 나와야 함
+지킬 것: 뜻과 사실을 새로 더하지 않기, 길이는 원래의 90~110%, 장면 수와 번호(n) 그대로, cap 길이 늘리지 않기, items 개수 그대로, type이 say인 장면의 cap은 고친 say에 실제로 나오는 낱말 1~2개.
+모든 장면을 n 순서대로 빠짐없이 돌려주세요.`;
 
 const noAngle = (v, n) => String(v || "").replace(/[<>]/g, "").trim().slice(0, n);
 function sceneClean(x, images) {
   const say = String(x?.say || "").trim().slice(0, 240);
   if (!say) return null;
   const i = Number.isInteger(x?.image) ? x.image : Number(x?.image);
+  const demo = x?.type === "demo" && DEMO_IDS.includes(x?.demo) ? x.demo : "";
   return {
-    type: TYPES.includes(x?.type) ? x.type : "say",
+    type: x?.type === "demo" && !demo ? "big" : TYPES.includes(x?.type) ? x.type : "say",
+    demo,
     say,
     cap: String(x?.cap || "").trim().slice(0, 40),
     items: (Array.isArray(x?.items) ? x.items : []).map((v) => String(v).trim().slice(0, 24)).filter(Boolean).slice(0, 4),
@@ -324,10 +373,33 @@ export function makeYoutubeRoutes(ctx) {
       throw e;
     }
   }
+  // 말 다듬기: 실패하거나 장면 수가 어긋나면 원래 대본을 그대로 씁니다
+  async function polish(videos) {
+    const list = Object.entries(videos).filter(([, v]) => v?.scenes?.length);
+    const input = list
+      .map(([k, v]) => `[${k}] 제목: ${v.title}\n${JSON.stringify(v.scenes.map((x, n) => ({ n, type: x.type, say: x.say, cap: x.cap, items: x.items, ...(x.type === "demo" ? { 화면: DEMOS[x.demo] } : {}) })))}`)
+      .join("\n\n");
+    try {
+      const { out, cost } = await claude(EDITOR, input, obj(Object.fromEntries(list.map(([k]) => [k, LINES]))));
+      for (const [k, v] of list) {
+        const fixed = out[k] || [];
+        if (fixed.length !== v.scenes.length || fixed.some((x, n) => x.n !== n || !x.say?.trim())) {
+          console.error("polish mismatch", k, fixed.length, v.scenes.length);
+          continue;
+        }
+        v.scenes = v.scenes.map((x, n) => ({ ...x, say: fixed[n].say, cap: fixed[n].cap, items: fixed[n].items.length === x.items.length ? fixed[n].items : x.items }));
+      }
+      return cost;
+    } catch (e) {
+      console.error("polish", e.code || e.message);
+      return 0;
+    }
+  }
   function topicInput(topic, recentTitles, instruction) {
     return [
       `오늘 소재: ${topic.title}`,
       `소재 내용:\n${topic.facts.map((f) => `- ${f}`).join("\n")}`,
+      `쓸 수 있는 MVP 화면 녹화(demo 이름: 보이는 것). 이야기에 가장 가까운 것을 고르세요:\n${DEMO_IDS.map((k) => `${k}: ${DEMOS[k]}`).join("\n")}`,
       `쓸 수 있는 이미지(번호: 설명):\n${topic.images.map((im, i) => `${i}: ${im.alt || "화면"}`).join("\n") || "(없음: 모든 장면 image=-1)"}`,
       recentTitles.length ? `최근에 올린 제목(겹치지 않게):\n${recentTitles.slice(0, 20).join("\n")}` : "",
       instruction ? `추가 지시: ${instruction}` : "",
@@ -403,7 +475,7 @@ export function makeYoutubeRoutes(ctx) {
   }
 
   // 오늘(또는 지정한 날) 두 편 만들기: 소재 고르기 → 대본 → 렌더 시작
-  async function make({ date = todayKst(), topic: forced = "", kinds, by = "schedule", instruction = "" } = {}) {
+  async function make({ date = todayKst(), topic: forced = "", keep = null, kinds, by = "schedule", instruction = "" } = {}) {
     const st = await settings();
     kinds = (kinds || st.kinds).filter((k) => KINDS.includes(k));
     if (!kinds.length) throw new HttpError(400, "bad_kind");
@@ -413,8 +485,9 @@ export function makeYoutubeRoutes(ctx) {
     const since = ymd(new Date(Date.now() - 30 * 86400_000));
     const recentRefs = new Set(items.filter((x) => x.sk >= since).map((x) => x.topic?.ref).filter(Boolean));
     const recentTitles = [...new Set(items.map((x) => x.script?.title).filter(Boolean))];
-    const topic = await withFillerImages(await pickTopic(st, recentRefs, str(forced, 200)));
-    const { out, cost } = await claude(RULES, topicInput(topic, recentTitles, instruction), SCRIPT_SCHEMA);
+    const topic = keep || (await withFillerImages(await pickTopic(st, recentRefs, str(forced, 200))));
+    const { out, cost: writeCost } = await claude(RULES, topicInput(topic, recentTitles, instruction), SCRIPT_SCHEMA);
+    const cost = writeCost + (await polish(Object.fromEntries(kinds.map((k) => [k, out[k]]))));
     if (topic.idea) await saveSettings({ usedIdeas: [...st.usedIdeas, topic.idea].slice(-300) });
     const made = [];
     for (const kind of kinds) {
@@ -455,7 +528,8 @@ export function makeYoutubeRoutes(ctx) {
     await aiLeft();
     const topic = { title: it.topic?.title || "", facts: it.topic?.material || it.topic?.facts || [], images: it.images || [] };
     const input = `${topicInput(topic, [], instruction)}\n\n지금 대본(${it.kind === "shorts" ? "쇼츠" : "홍보 영상"}):\n${JSON.stringify(it.script)}\n\n위 지시에 맞게 이 ${it.kind === "shorts" ? "쇼츠" : "홍보 영상"} 한 편만 다시 쓰세요.`;
-    const { out, cost } = await claude(RULES, input, ONE_SCHEMA);
+    const { out, cost: writeCost } = await claude(RULES, input, ONE_SCHEMA);
+    const cost = writeCost + (await polish({ video: out.video }));
     const v = out.video || {};
     it.script = {
       title: noAngle(v.title || it.script.title, 100),
@@ -575,6 +649,7 @@ export function makeYoutubeRoutes(ctx) {
       items: items.slice(0, 60).map((it) => view(it, leadsByCode)),
       settings: publicSettings(st),
       status: STATUS,
+      demos: DEMOS,
       usage: await aiUsage(),
     };
   }
@@ -708,5 +783,14 @@ export function makeYoutubeRoutes(ctx) {
     }
   }
 
-  return { authed, scheduled, refreshStats };
+  // 오늘 영상을 같은 소재로 다시 쓰고 다시 만들기 (운영 점검용: Lambda를 {"job":"youtube","remake":true}로 직접 부를 때만)
+  async function remake({ date = todayKst() } = {}) {
+    const have = (await Promise.all(KINDS.map((k) => get("YTV", itemKey(date, k))))).filter((x) => x && !x.youtube?.id);
+    if (!have.length) return { skipped: "nothing_to_remake" };
+    const t = have[0].topic;
+    const made = await make({ date, kinds: have.map((x) => x.kind), by: "remake", keep: { source: t.source, ref: t.ref, title: t.title, facts: t.material || t.facts || [], images: have[0].images || [] } });
+    return { made: made.map((x) => ({ sk: x.sk, status: x.status, aiCost: x.aiCost, topic: x.topic.title, script: x.script })) };
+  }
+
+  return { authed, scheduled, remake, refreshStats };
 }
