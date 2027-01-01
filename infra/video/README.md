@@ -10,7 +10,7 @@ ElevenLabs 음성 → 편집(장면 6종, 단어 자막, 전환, 효과음) → 
 ## 배포
 - `ASSETS=<assets 폴더> ./build.sh` → `/tmp/dotmate-video.zip`. 그림·글꼴·배경음은 저장소에 넣지 않고 프로젝트 파일 `youtube-daily/assets/`에 있습니다.
 - S3 `dotmate-admin-web/_deploy-tmp/`에 올린 뒤 S3에서 함수 코드로 지정합니다.
-- 설정: Python 3.12, x86_64, handler `handler.handler`, 메모리 4096MB, 제한 시간 900초, 임시 저장 2048MB, 역할 `dotmate-sales-api-role`
+- 설정: Python 3.12, x86_64, handler `handler.handler`, 메모리 3008MB(계정 한도), 제한 시간 900초, 임시 저장 2048MB, 역할 `dotmate-sales-api-role`
 - 비동기 재시도 0회(`PutFunctionEventInvokeConfig MaximumRetryAttempts=0`): 음성 비용이 두 번 나가지 않게 합니다.
 
 ## 장면 종류
