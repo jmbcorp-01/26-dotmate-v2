@@ -36,7 +36,7 @@ const MESSAGES: Record<string, string> = {
   capture_page_failed: "MVP 주소를 열지 못했습니다. 주소가 열리는지 확인해 주세요.",
   capture_failed: "화면 캡처에 실패했습니다. 잠시 뒤 다시 시도해 주세요.",
   bad_url: "공개된 https 주소만 캡처할 수 있습니다.",
-  ai_budget: "이번 달 AI 사용 예산을 다 썼습니다. 다음 달에 다시 쓸 수 있습니다.",
+  ai_budget: "이번 달 AI 사용 예산을 다 썼습니다. 등록·설정 > AI 예산에서 한도를 올리거나 다음 달에 다시 쓸 수 있습니다.",
   ai_rate_limited: "AI 요청이 몰렸습니다. 잠시 후 다시 시도해 주세요.",
   ai_unreachable: "Claude API에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   ai_refused: "AI가 이 요청을 처리하지 않았습니다. 기업 정보나 메모를 확인해 주세요.",

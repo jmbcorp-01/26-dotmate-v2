@@ -426,21 +426,72 @@ async function lookupRoutes(method, id, body, user) {
 
 const month = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7); // 한국 시간 기준 월
 
-async function aiUsage() {
-  const r = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "AIUSAGE", sk: month() } }));
-  return { month: month(), usd: r.Item?.usd || 0, calls: r.Item?.calls || 0, cap: AI_MONTHLY_USD };
+// 월 한도: 관리자 화면에서 정한 값(pk=SETTINGS sk=ai) → 없으면 Lambda 환경 변수 AI_MONTHLY_USD
+async function aiSettings() {
+  return (await db.send(new GetCommand({ TableName: TABLE, Key: { pk: "SETTINGS", sk: "ai" } }))).Item || {};
+}
+async function aiCap() {
+  const v = Number((await aiSettings()).monthlyUsd);
+  return v > 0 ? v : AI_MONTHLY_USD;
+}
+// 기능별 모델 (관리자 AI 예산 화면). 저장값이 없거나 잘못된 기능은 기본값
+async function aiModels() {
+  const { MODELS, DEFAULT_MODELS } = await import("./ai-score.mjs");
+  const saved = (await aiSettings()).models || {};
+  return Object.fromEntries(Object.entries(DEFAULT_MODELS).map(([k, v]) => [k, MODELS[saved[k]] ? saved[k] : v]));
 }
 
-async function addAiUsage(usd) {
+async function aiUsage() {
+  const [r, cap] = await Promise.all([db.send(new GetCommand({ TableName: TABLE, Key: { pk: "AIUSAGE", sk: month() } })), aiCap()]);
+  return { month: month(), usd: r.Item?.usd || 0, calls: r.Item?.calls || 0, by: r.Item?.by || {}, cap };
+}
+
+// kind: 어느 기능에서 썼는지 (관리자 AI 예산 화면에서 기능별로 보여 줌)
+async function addAiUsage(usd, kind = "etc") {
   const u = await aiUsage();
+  const by = { ...u.by, [kind]: Math.round(((u.by[kind] || 0) + usd) * 10000) / 10000 };
   await db.send(
-    new PutCommand({ TableName: TABLE, Item: { pk: "AIUSAGE", sk: u.month, usd: Math.round((u.usd + usd) * 10000) / 10000, calls: u.calls + 1, updatedAt: now() } }),
+    new PutCommand({ TableName: TABLE, Item: { pk: "AIUSAGE", sk: u.month, usd: Math.round((u.usd + usd) * 10000) / 10000, calls: u.calls + 1, by, updatedAt: now() } }),
   );
+}
+
+async function aiBudgetRoutes(method, body, user) {
+  const { MODELS } = await import("./ai-score.mjs");
+  if (method === "GET") {
+    const months = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": "AIUSAGE" }, ScanIndexForward: false });
+    const set = await aiSettings();
+    return {
+      usage: await aiUsage(),
+      defaultCap: AI_MONTHLY_USD,
+      models: await aiModels(),
+      modelOptions: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { label: m.label, price: m.price }])),
+      setBy: set.by,
+      setAt: set.updatedAt,
+      months: months.slice(0, 12).map((m) => ({ month: m.sk, usd: m.usd || 0, calls: m.calls || 0 })),
+    };
+  }
+  if (method === "PUT") {
+    const prev = await aiSettings();
+    const item = { ...prev, pk: "SETTINGS", sk: "ai", by: user.email, updatedAt: now() };
+    if (body?.monthlyUsd !== undefined) {
+      const v = Math.round(Number(body.monthlyUsd) * 100) / 100;
+      if (!(v >= 1 && v <= 1000)) throw new HttpError(400, "bad_input");
+      item.monthlyUsd = v;
+    }
+    if (body?.models && typeof body.models === "object") {
+      const cur = await aiModels();
+      for (const [k, v] of Object.entries(body.models)) if (k in cur && MODELS[v]) cur[k] = v;
+      item.models = cur;
+    }
+    await db.send(new PutCommand({ TableName: TABLE, Item: item }));
+    return { usage: await aiUsage(), models: await aiModels() };
+  }
+  throw new HttpError(405, "method_not_allowed");
 }
 
 async function aiScoreRoute(id, user) {
   const usage = await aiUsage();
-  if (usage.usd >= AI_MONTHLY_USD) throw new HttpError(429, "ai_budget");
+  if (usage.usd >= usage.cap) throw new HttpError(429, "ai_budget");
   const company = await getCompany(id);
   const children = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": `CO#${id}` }, ScanIndexForward: false });
   const { scoreCompany, AiError } = await import("./ai-score.mjs");
@@ -454,12 +505,12 @@ async function aiScoreRoute(id, user) {
     });
   } catch (e) {
     if (e instanceof AiError) {
-      if (e.cost) await addAiUsage(e.cost);
+      if (e.cost) await addAiUsage(e.cost, "score");
       throw new HttpError(e.code === "ai_key_missing" ? 503 : 502, e.code);
     }
     throw e;
   }
-  await addAiUsage(draft.cost);
+  await addAiUsage(draft.cost, "score");
   const item = { pk: `CO#${id}`, sk: "AISCORE", companyId: id, ...draft, at: now(), by: user.email };
   await db.send(new PutCommand({ TableName: TABLE, Item: item }));
   return { aiScore: strip(item), usage: await aiUsage() };
@@ -470,7 +521,7 @@ async function aiScoreRoute(id, user) {
 
 async function prepRoute(id, user) {
   const usage = await aiUsage();
-  if (usage.usd >= AI_MONTHLY_USD) throw new HttpError(429, "ai_budget");
+  if (usage.usd >= usage.cap) throw new HttpError(429, "ai_budget");
   const company = await getCompany(id);
   const children = await queryAll({ KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": `CO#${id}` } });
   const { prepareSales } = await import("./ai-prep.mjs");
@@ -481,12 +532,12 @@ async function prepRoute(id, user) {
     r = await prepareSales({ apiKey: AI_KEY, company, contacts: children.filter((c) => c.sk.startsWith("CONTACT#")), fetchPages: process.env.PREP_NO_FETCH !== "1" });
   } catch (e) {
     if (e instanceof AiError) {
-      if (e.cost) await addAiUsage(e.cost);
+      if (e.cost) await addAiUsage(e.cost, "prep");
       throw new HttpError(e.code === "ai_key_missing" ? 503 : 502, e.code);
     }
     throw e;
   }
-  await addAiUsage(r.cost);
+  await addAiUsage(r.cost, "prep");
   const item = { pk: `CO#${id}`, sk: "PREP", companyId: id, ...r.prep, model: r.model, cost: r.cost, searches: r.searches, at: now(), by: user.email };
   await db.send(new PutCommand({ TableName: TABLE, Item: item }));
   return { prep: strip(item), usage: await aiUsage() };
@@ -496,16 +547,16 @@ async function prepRoute(id, user) {
 
 async function aiProposal({ company, template, activities, aiScore, prep, instruction }) {
   const usage = await aiUsage();
-  if (usage.usd >= AI_MONTHLY_USD) throw new HttpError(429, "ai_budget");
+  if (usage.usd >= usage.cap) throw new HttpError(429, "ai_budget");
   const { draftProposal } = await import("./ai-proposal.mjs");
   const { AiError } = await import("./ai-score.mjs");
   try {
     const r = await draftProposal({ apiKey: AI_KEY, company, template, activities, aiScore, prep, instruction });
-    await addAiUsage(r.cost);
+    await addAiUsage(r.cost, "proposal");
     return { ...r, usage: await aiUsage() };
   } catch (e) {
     if (e instanceof AiError) {
-      if (e.cost) await addAiUsage(e.cost);
+      if (e.cost) await addAiUsage(e.cost, "proposal");
       throw new HttpError(e.code === "ai_key_missing" ? 503 : 502, e.code);
     }
     throw e;
@@ -536,17 +587,17 @@ const proposals = () =>
 
 async function aiPortfolio({ basics, examples }) {
   const usage = await aiUsage();
-  if (usage.usd >= AI_MONTHLY_USD) throw new HttpError(429, "ai_budget");
+  if (usage.usd >= usage.cap) throw new HttpError(429, "ai_budget");
   const { draftPortfolio } = await import("./ai-portfolio.mjs");
   const { AiError } = await import("./ai-score.mjs");
   try {
     // PREP_NO_FETCH=1: 웹 페이지 읽기가 막힌 로컬 테스트용
     const r = await draftPortfolio({ apiKey: AI_KEY, basics, examples, fetchPages: process.env.PREP_NO_FETCH !== "1" });
-    await addAiUsage(r.cost);
+    await addAiUsage(r.cost, "portfolio");
     return { draft: r.draft, model: r.model, usage: await aiUsage() };
   } catch (e) {
     if (e instanceof AiError) {
-      if (e.cost) await addAiUsage(e.cost);
+      if (e.cost) await addAiUsage(e.cost, "portfolio");
       throw new HttpError(e.code === "ai_key_missing" ? 503 : 502, e.code);
     }
     throw e;
@@ -854,6 +905,7 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   if (seg[0] === "companies" && seg.length === 3 && seg[2] === "lookup") return lookupRoutes(method, seg[1], body, user);
   if (seg[0] === "companies" && seg.length === 3 && seg[2] === "ai-score" && method === "POST") return aiScoreRoute(seg[1], user);
   if (method === "GET" && path === "/ai/usage") return aiUsage();
+  if (path === "/ai/budget") return aiBudgetRoutes(method, body, user);
   if (seg[0] === "companies" && seg.length === 3 && seg[2] === "prep" && method === "POST") return prepRoute(seg[1], user);
   if (seg[0] === "proposals") return proposals().authed(method, seg, body, user);
   if (seg[0] === "portfolio") return portfolio().authed(method, seg, body, user);
@@ -1009,7 +1061,43 @@ async function route(method, path, body, user, query = new URLSearchParams()) {
   throw new HttpError(404, "not_found");
 }
 
+// 어느 AI 기능의 요청인지: 모델 선택과 사용액 구분에 씁니다.
+function aiKindOf(event) {
+  if (!event?.requestContext) {
+    const j = String(event?.job || "");
+    return j === "bids" ? "bids" : j === "signals" ? "signals" : j.startsWith("demand") ? "demand" : null;
+  }
+  if ((event.requestContext.http?.method || "GET") === "GET") return null;
+  const seg = (event.rawPath || "/").split("/").filter(Boolean);
+  if (seg[0] === "bids") return seg[1] === "signals" ? "signals" : "bids";
+  if (seg[0] === "demand") return "demand";
+  if (seg[0] === "outreach") return "outreach";
+  if (seg[0] === "proposals") return "proposal";
+  if (seg[0] === "portfolio") return "portfolio";
+  if (seg[0] === "companies" && seg[2] === "ai-score") return "score";
+  if (seg[0] === "companies" && seg[2] === "prep") return "prep";
+  return null;
+}
+
 export const handler = async (event) => {
+  const kind = aiKindOf(event);
+  if (!kind) return handle(event);
+  const [{ aiCtx }, models] = await Promise.all([import("./ai-score.mjs"), aiModels()]);
+  return aiCtx.run({ kind, model: models[kind] }, () => handle(event));
+};
+
+async function handle(event) {
+  // 운영 점검용(IAM으로 직접 호출할 때만): 모델 하나로 짧은 호출 (웹 검색 포함 여부 선택). 1센트 안팎
+  if (event?.job === "ai-test" && !event.requestContext) {
+    const { aiCtx } = await import("./ai-score.mjs");
+    const { ask, webSearch } = await import("./outreach-ai.mjs");
+    const schema = { type: "object", properties: { answer: { type: "string" } }, required: ["answer"], additionalProperties: false };
+    return aiCtx.run({ kind: "test", model: event.model || "haiku" }, async () => {
+      const r = await ask({ apiKey: AI_KEY, system: String(event.system || "짧게 한국어로 답합니다."), input: String(event.input || "닷메이트(dotmate.co.kr)는 어떤 회사인지 한 문장으로"), schema, tools: event.web ? [webSearch(1)] : [], maxTokens: 2000 });
+      await addAiUsage(r.cost, "etc");
+      return { model: r.model, out: r.out, cost: r.cost, searches: r.searches };
+    });
+  }
   // 매일 09:00 예약 실행 (EventBridge 규칙 dotmate-bids-daily). Function URL 요청에는 requestContext가 있어 여기로 오지 않습니다.
   if (event?.job === "bids" && !event.requestContext) {
     const run = await bids().collect("schedule");

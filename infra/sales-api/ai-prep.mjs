@@ -1,7 +1,7 @@
 // 영업 준비 (Lambda 제한 90초 안에 끝나도록 검색 5회, 페이지 읽기 3회로 제한): Claude가 웹을 검색해 기업의 공식 연락 창구, 공개된 담당자, 홈페이지 개선점 3가지,
 // 첫 연락·전화·후속 문구를 만듭니다. 모든 사실에는 출처 링크를 붙이고, 개인 휴대폰·개인 메일은 다루지 않습니다.
 import Anthropic from "@anthropic-ai/sdk";
-import { AI_MODEL, AiError, costUsd } from "./ai-score.mjs";
+import { AiError, costUsd, currentModel, fallbackOpts } from "./ai-score.mjs";
 
 const SEARCH_USD = 0.01; // 웹 검색 1회 비용 ($10 / 1,000회)
 
@@ -69,7 +69,7 @@ export async function prepareSales({ apiKey, company, contacts = [], fetchPages 
   try {
     for (let turn = 0; turn < 4; turn++) {
       res = await client.messages.create({
-        model: AI_MODEL,
+        model: currentModel(),
         max_tokens: 8000,
         output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
         tools: [

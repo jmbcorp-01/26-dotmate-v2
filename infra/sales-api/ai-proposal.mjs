@@ -2,7 +2,7 @@
 // 한국어 JSON 9개 블록을 만드는 데 30초 안팎이 걸려 Lambda 제한 시간을 90초로 둡니다 (Function URL은 30초 제한이 없음).
 // 초안은 대표님이 확인하기 전까지 "확인 필요"로 표시되고, 모두 확인해야 발송할 수 있습니다.
 import Anthropic from "@anthropic-ai/sdk";
-import { AI_MODEL, AiError, costUsd } from "./ai-score.mjs";
+import { AiError, costUsd, currentModel, fallbackOpts } from "./ai-score.mjs";
 
 const SYSTEM = `당신은 개발 회사 닷메이트의 제안서 작성자입니다.
 닷메이트는 2017년부터 웹, 앱, 쇼핑몰, 사내 시스템을 만들어 온 개발 회사이고, 중소기업의 쇼핑몰·ERP·앱·홈페이지를 만들고, AI를 써서 빠르게 만듭니다.
@@ -87,10 +87,9 @@ export async function draftProposal({ apiKey, company, template, activities = []
   let res;
   try {
     res = await client.beta.messages.create({
-      model: AI_MODEL,
+      model: currentModel(),
       max_tokens: 6000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      ...fallbackOpts(),
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
       system: SYSTEM,
       messages: [{ role: "user", content: input }],
