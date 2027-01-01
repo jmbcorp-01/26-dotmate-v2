@@ -88,15 +88,17 @@ else
   aws_ lambda add-permission --function-name $FN --statement-id public-invoke --action lambda:InvokeFunction \
     --principal '*' --invoked-via-function-url >/dev/null 2>&1 || true
 fi
-# 4) 입찰 공고 매일 09:00(한국 시간 = UTC 00:00) 자동 수집: EventBridge 규칙 → 이 함수를 {"job":"bids"}로 호출
-#    웹 검색과 타겟 기업 신호({"job":"signals"})는 비용 때문에 관리자 화면 버튼으로만 돌립니다(2026-12-10 결정).
+# 4) 매일 09:00(한국 시간 = UTC 00:00) 자동 수집: EventBridge 규칙 dotmate-bids-daily → 이 함수 호출
+#    입찰 공고 자동 수집({"job":"bids"})은 2026-12-28에 껐습니다(3인 회사라 입찰 자격이 안 되는 경우가 대부분).
+#    입찰 메뉴와 저장된 공고는 그대로이고, 필요하면 관리자 화면 버튼으로 수집합니다.
+#    규칙 이름은 IAM 정책(deploy-user-policy.json)이 이 이름에 걸려 있어 그대로 둡니다.
 RULE=dotmate-bids-daily
 RULE_ARN=$(aws_ events put-rule --name $RULE --schedule-expression "cron(0 0 * * ? *)" --state ENABLED \
-  --description "닷메이트 관리자: 개발 입찰 공고 매일 09:00 KST 수집" --query RuleArn --output text)
-#    같은 규칙의 두 번째 대상으로 수요 신호({"job":"demand"}, 무료 출처만)도 함께 돌립니다. 같은 규칙이라 IAM을 더 바꾸지 않아도 됩니다.
+  --description "닷메이트 관리자: 수요 신호 매일 09:00 KST 수집" --query RuleArn --output text)
+#    수요 신호({"job":"demand"}, 무료 출처만)만 돌립니다. 예전 입찰 대상(Id=sales-api)이 남아 있으면 지웁니다.
 aws_ events put-targets --rule $RULE \
-  --targets "Id=sales-api,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"bids\"}'" \
-            "Id=demand,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"demand\"}'" >/dev/null
+  --targets "Id=demand,Arn=arn:aws:lambda:$REGION:$ACCOUNT:function:$FN,Input='{\"job\":\"demand\"}'" >/dev/null
+aws_ events remove-targets --rule $RULE --ids sales-api >/dev/null 2>&1 || true
 aws_ lambda add-permission --function-name $FN --statement-id bids-daily --action lambda:InvokeFunction \
   --principal events.amazonaws.com --source-arn "$RULE_ARN" >/dev/null 2>&1 || true
 

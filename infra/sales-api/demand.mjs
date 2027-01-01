@@ -6,7 +6,7 @@
 // 매일 09:00 자동(무료 출처만): 스타트업 매체 RSS(플래텀·벤처스퀘어 등), 네이버 뉴스 검색 API(키를 넣었을 때), 사람인 채용공고 API(키를 넣었을 때).
 // 버튼으로만(유료): Claude 웹 검색으로 공개된 선정 명단·외주 개발사 찾는 글 등을 더 찾습니다.
 // 로그인이 필요한 곳은 읽지 않고, 각 서비스가 공개한 API·RSS만 씁니다.
-// 예약 실행: EventBridge 규칙 dotmate-bids-daily의 두 번째 대상이 이 Lambda를 {"job":"demand"}로 호출 (infra/sales-api/deploy.sh)
+// 예약 실행: EventBridge 규칙 dotmate-bids-daily의 대상이 이 Lambda를 {"job":"demand"}로 호출 (infra/sales-api/deploy.sh)
 //
 // 저장:  pk=DEMAND     sk=<url 해시>   신호 한 건 (status·companyId는 관리자 입력, 다시 모아도 유지). AI가 뺀 것은 status=drop으로 남겨 다시 판단하지 않습니다.
 //        pk=DEMANDMETA sk=latest       마지막 실행 결과, 최근 실행 기록

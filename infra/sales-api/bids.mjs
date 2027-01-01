@@ -2,7 +2,7 @@
 //  1) 나라장터(조달청 입찰공고정보서비스, 공공데이터포털 OpenAPI) 용역 공고: 공공기관·공기업이 낸 공고 전부를 받아 개발 관련만 남깁니다.
 //  2) Claude 웹 검색: 나라장터 밖(대기업·중견기업·공기업 자체 구매 포털, 협회 공지)에 공개된 개발 입찰·제안요청 공고.
 //     로그인이 필요한 협력사 포털은 읽지 않습니다. 공개 페이지에서 확인되는 것만 적습니다.
-// 예약 실행: EventBridge 규칙 dotmate-bids-daily → 이 Lambda를 {"job":"bids"}로 호출 (infra/sales-api/deploy.sh)
+// 예약 실행은 2026-12-28에 껐습니다. 지금은 관리자 화면 "지금 가져오기" 버튼으로만 수집합니다 (infra/sales-api/deploy.sh)
 //
 // 저장:  pk=BID      sk=<source>#<id>   공고 한 건 (status·memo는 관리자 입력, 다시 모아도 유지)
 //        pk=BIDMETA  sk=latest          마지막 실행 결과, 최근 실행 기록
