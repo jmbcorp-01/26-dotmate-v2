@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "npx serve out",
-    "lint": "next lint"
+    "lint": "next lint",
+    "prebuild": "npm --prefix mvp ci && npm --prefix mvp run build"
   },
   "dependencies": {
     "next": "16.4.6",

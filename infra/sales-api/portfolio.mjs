@@ -182,5 +182,26 @@ export function makePortfolioRoutes({ db, TABLE, HttpError, GetCommand, PutComma
     return out;
   }
 
-  return { authed, byRefs, all };
+  // 운영용(IAM으로 직접 호출할 때만): 여러 사례를 한 번에 넣거나 고칩니다. 이미 있는 slug는 내용을 덮어씁니다.
+  async function importMany(items = [], by = "import") {
+    const done = [];
+    for (const b of Array.isArray(items) ? items.slice(0, 30) : []) {
+      const slug = text(b?.slug, 41).toLowerCase();
+      if (!SLUG.test(slug) || ["ai", "image", "capture"].includes(slug)) {
+        done.push({ slug, error: "bad_slug" });
+        continue;
+      }
+      const prev = await get(slug);
+      const item = { ...(prev ?? { createdAt: now(), createdBy: by, source: "admin" }), ...cleanCase(b, prev ?? {}), pk: "PORT", sk: slug, slug, updatedAt: now(), updatedBy: by };
+      if (!item.client || !item.title) {
+        done.push({ slug, error: "bad_request" });
+        continue;
+      }
+      await db.send(new PutCommand({ TableName: TABLE, Item: JSON.parse(JSON.stringify(item)) }));
+      done.push({ slug, ok: true, created: !prev });
+    }
+    return done;
+  }
+
+  return { authed, byRefs, all, importMany };
 }

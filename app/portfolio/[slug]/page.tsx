@@ -154,13 +154,14 @@ export default async function CasePage({ params }: Props) {
         <section className="sec">
           <div className="wrap">
             <div className="sec-top rv">
-              <h2>앱 화면</h2>
+              <h2>{p.galleryWeb ? "화면" : "앱 화면"}</h2>
               <span className="mono">Screens</span>
             </div>
-            <ul className="case-gallery">
+            <ul className={p.galleryWeb ? "case-gallery is-web" : "case-gallery"}>
               {p.gallery.map((g) => (
                 <li key={g.src} className="rv">
-                  <img src={g.src} alt={g.alt} loading="lazy" width={600} height={1304} />
+                  <img src={g.src} alt={g.alt} loading="lazy" width={p.galleryWeb ? 1400 : 600} height={p.galleryWeb ? 1960 : 1304} />
+                  {p.galleryWeb && <p className="case-gallery-cap">{g.alt}</p>}
                 </li>
               ))}
             </ul>

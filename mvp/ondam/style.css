@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "../shared/ui/base.css";
+@source "./";
+@source "../shared/ui";
+
+:root {
+  --radius: 16px;
+  --background: #ffffff;
+  --foreground: #191c20;
+  --card: #ffffff;
+  --muted: #f2f4f6;
+  --muted-foreground: #6b7280;
+  --primary: #1f2a37;
+  --primary-foreground: #ffffff;
+  --accent: #3d6b8f;
+  --border: #e5e7eb;
+  --input: #d6d9de;
+  --ring: #3d6b8f;
+  --destructive: #c62828;
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-head: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+}

@@ -1,0 +1,31 @@
+/* 공통 UI 키트 기본값. 각 MVP의 CSS에서 @import "tailwindcss" 다음에 불러오고, :root 변수만 바꿔 테마를 만듭니다. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-head);
+}
+@layer base {
+  * { border-color: var(--border); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-body); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; word-break: keep-all; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+.ui-overlay[data-state="open"] { animation: ui-fade .18s ease-out; }
+.ui-sheet[data-state="open"] { animation: ui-up .24s cubic-bezier(.2,.8,.2,1); }
+@media (min-width: 640px) { .ui-sheet[data-state="open"] { animation: ui-fade .18s ease-out; } }
+@keyframes ui-fade { from { opacity: 0 } }
+@keyframes ui-up { from { transform: translateY(24px); opacity: .4 } }
+@media (prefers-reduced-motion: reduce) { .ui-overlay, .ui-sheet { animation: none !important; } }
+.scroll-x { scrollbar-width: none; } .scroll-x::-webkit-scrollbar { display: none; }

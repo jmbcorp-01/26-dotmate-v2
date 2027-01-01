@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "../shared/ui/base.css";
+@source "./";
+@source "../shared/ui";
+
+:root {
+  --radius: 14px;
+  --background: #ffffff;
+  --foreground: #1b1f1c;
+  --card: #ffffff;
+  --muted: #f3f3f0;
+  --muted-foreground: #6b6f6a;
+  --primary: #2f5d3a;
+  --primary-foreground: #ffffff;
+  --accent: #d8342c;
+  --border: #e6e5e0;
+  --input: #d9d8d2;
+  --ring: #2f5d3a;
+  --destructive: #c62828;
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-head: "Gowun Batang", serif;
+}
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
